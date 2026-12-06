@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Sales Center · Mitra10 Pasar Baru</title>
+<meta name="theme-color" content="#0b4ea2">
+<style>
+  :root{
+    --blue:#0b4ea2; --blue-d:#073a7a; --red:#e2231a; --yellow:#ffcc00;
+    --ink:#1b2430; --muted:#5d6b7c; --line:#e3e8ef; --bg:#f4f6fa; --card:#fff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  a{color:inherit}
+
+  /* Header */
+  header{background:var(--blue);color:#fff;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .stripe{height:5px;background:linear-gradient(90deg,var(--red) 0 33%,var(--yellow) 33% 66%,#fff 66%)}
+  .bar{max-width:1100px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+  .mark{background:#fff;color:var(--blue);font-weight:900;letter-spacing:.5px;padding:6px 10px;border-radius:8px;font-size:18px;line-height:1}
+  .mark b{color:var(--red)}
+  .brand-txt{display:flex;flex-direction:column;line-height:1.15}
+  .brand-txt small{font-size:11px;opacity:.85;letter-spacing:1.5px}
+  .brand-txt strong{font-size:15px;letter-spacing:.5px}
+  nav.top{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+  nav.top a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;opacity:.9}
+  nav.top a:hover,nav.top a.active{background:rgba(255,255,255,.16);opacity:1}
+  .menu-btn{display:none;margin-left:auto;background:none;border:0;color:#fff;font-size:26px;cursor:pointer;padding:4px 8px}
+  @media (max-width:860px){
+    .menu-btn{display:block}
+    nav.top{display:none;position:absolute;left:0;right:0;top:100%;background:var(--blue-d);flex-direction:column;padding:8px}
+    nav.top.open{display:flex}
+    nav.top a{padding:12px}
+  }
+
+  main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:22px 18px 40px}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,var(--blue) 0%,var(--blue-d) 100%);color:#fff;border-radius:var(--radius);padding:26px 24px;position:relative;overflow:hidden;margin-bottom:22px}
+  .hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:var(--yellow);opacity:.18}
+  .hero:before{content:"";position:absolute;right:60px;bottom:-80px;width:160px;height:160px;border-radius:50%;background:var(--red);opacity:.25}
+  .hero h1{margin:0 0 4px;font-size:26px;letter-spacing:.5px;position:relative}
+  .hero p{margin:0;opacity:.9;position:relative}
+  .search{margin-top:16px;position:relative;max-width:420px}
+  .search input{width:100%;padding:11px 14px;border-radius:10px;border:0;font-size:15px;outline:none}
+
+  /* Cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;text-decoration:none;display:flex;flex-direction:column;gap:10px;position:relative;transition:transform .12s,box-shadow .12s;cursor:pointer;min-height:130px}
+  .card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(11,78,162,.12)}
+  .card .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}
+  .card .ic svg{width:24px;height:24px}
+  .card h3{margin:0;font-size:15px;letter-spacing:.3px}
+  .card p{margin:0;color:var(--muted);font-size:13px}
+  .card .count{position:absolute;top:16px;right:16px;font-size:12px;color:var(--muted);font-weight:600}
+  .card.big{min-height:160px;border-top:5px solid var(--c)}
+  .c-blue{--c:var(--blue)} .c-red{--c:var(--red)} .c-yellow{--c:var(--yellow)}
+  .c-blue .ic{background:var(--blue)} .c-red .ic{background:var(--red)} .c-yellow .ic{background:var(--yellow);color:var(--ink)}
+  .badge{align-self:flex-start;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px}
+  .badge.soon{background:#fff4cc;color:#8a6a00}
+  .badge.ok{background:#e3f6e8;color:#1c7a39}
+
+  /* Section head */
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .crumb a{color:var(--blue);text-decoration:none;font-weight:600}
+  .sec-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .sec-head .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff}
+  .sec-head h2{margin:0;font-size:22px}
+  .sec-head p{margin:2px 0 0;color:var(--muted);font-size:14px}
+
+  /* Viewer */
+  .viewer{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .viewer-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .viewer-bar h2{margin:0;font-size:17px;flex:1}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer}
+  .btn.ghost{background:#eef3fb;color:var(--blue)}
+  iframe{display:block;width:100%;height:calc(100vh - 230px);min-height:480px;border:0;background:#fafbfd}
+  .empty{padding:50px 20px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:42px;margin-bottom:8px}
+  .empty code{background:#f0f3f8;padding:2px 6px;border-radius:5px;font-size:13px}
+  .noresult{color:var(--muted);padding:20px 0}
+
+  footer{text-align:center;font-size:12px;color:var(--muted);padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="#/">
+      <span class="mark">MITRA<b>10</b></span>
+      <span class="brand-txt"><small id="h-store"></small><strong id="h-title"></strong></span>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <nav class="top" id="nav"></nav>
+  </div>
+  <div class="stripe"></div>
+</header>
+
+<main id="app"></main>
+<footer id="foot"></footer>
+
+<script src="links.js"></script>
+<script>
+(function(){
+  const S = window.SITE;
+  const app = document.getElementById('app');
+  const nav = document.getElementById('nav');
+
+  const ICONS = {
+    chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+    box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+    tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+    calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+    skill:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>',
+    doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>'
+  };
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+  // Ubah link Google biasa menjadi link yang bisa di-embed
+  function embedUrl(u){
+    try{
+      const url = new URL(u);
+      const h = url.hostname;
+      if(h === 'docs.google.com'){
+        if(/\/forms\//.test(url.pathname)){
+          url.pathname = url.pathname.replace(/\/(edit|viewform)?$/, '/viewform');
+          url.searchParams.set('embedded','true');
+          return url.toString();
+        }
+        if(/\/(spreadsheets|document|presentation)\/d\//.test(url.pathname) && !/\/pub|\/embed/.test(url.pathname)){
+          url.pathname = url.pathname.replace(/\/(edit|view)?$/, '').replace(/\/$/,'') + '/preview';
+          return url.toString();
+        }
+      }
+      if(h === 'drive.google.com' && /\/file\/d\//.test(url.pathname)){
+        url.pathname = url.pathname.replace(/\/(view|edit)?$/, '/preview');
+        return url.toString();
+      }
+      if(h === 'drive.google.com' && /\/drive\/folders\//.test(url.pathname)){
+        const id = url.pathname.split('/folders/')[1].split('/')[0];
+        return 'https://drive.google.com/embeddedfolderview?id=' + id + '#grid';
+      }
+      if(/lookerstudio\.google\.com|datastudio\.google\.com/.test(h) && /^\/reporting\//.test(url.pathname)){
+        url.pathname = '/embed' + url.pathname;
+        return url.toString();
+      }
+      return u;
+    }catch(e){ return u; }
+  }
+
+  const menuById = id => S.menus.find(m => m.id === id);
+
+  function renderNav(active){
+    nav.innerHTML = '<a href="#/" class="'+(!active?'active':'')+'">Home</a>' +
+      S.menus.map(m => '<a href="#/'+m.id+'" class="'+(active===m.id?'active':'')+'">'+esc(m.title)+'</a>').join('');
+  }
+
+  function itemCard(m, it){
+    const ready = !!it.url;
+    return '<a class="card c-'+m.color+'" href="#/'+m.id+'/'+slug(it.title)+'" data-q="'+esc((it.title+' '+it.subtitle+' '+m.title).toLowerCase())+'">'+
+      '<div class="ic">'+ICONS.doc+'</div>'+
+      '<h3>'+esc(it.title)+'</h3><p>'+esc(it.subtitle||'')+'</p>'+
+      '<span class="badge '+(ready?'ok':'soon')+'">'+(ready?'Tersedia':'Segera hadir')+'</span></a>';
+  }
+
+  function home(){
+    renderNav(null);
+    app.innerHTML =
+      '<section class="hero"><h1>'+esc(S.title)+'</h1><p>'+esc(S.store)+' · Portal informasi & tools tim toko</p>'+
+      '<div class="search"><input id="q" type="search" placeholder="Cari menu… (mis. target, stok, jadwal)"></div></section>'+
+      '<div class="grid" id="menus">'+
+      S.menus.map(m => {
+        const n = m.items.length, r = m.items.filter(i=>i.url).length;
+        return '<a class="card big c-'+m.color+'" href="#/'+m.id+'"><span class="count">'+r+'/'+n+' aktif</span>'+
+          '<div class="ic">'+(ICONS[m.icon]||ICONS.doc)+'</div><h3>'+esc(m.title)+'</h3><p>'+esc(m.subtitle)+'</p></a>';
+      }).join('')+
+      '</div><div class="grid" id="results" style="display:none"></div><div class="noresult" id="nores" style="display:none">Menu tidak ditemukan.</div>';
+
+    const all = S.menus.flatMap(m => m.items.map(it => itemCard(m,it))).join('');
+    const res = document.getElementById('results');
+    res.innerHTML = all;
+    document.getElementById('q').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      document.getElementById('menus').style.display = q ? 'none' : '';
+      res.style.display = q ? '' : 'none';
+      let shown = 0;
+      res.querySelectorAll('.card').forEach(c => { const ok = c.dataset.q.includes(q); c.style.display = ok?'':'none'; if(ok) shown++; });
+      document.getElementById('nores').style.display = (q && !shown) ? '' : 'none';
+    });
+  }
+
+  function section(m){
+    renderNav(m.id);
+    app.innerHTML =
+      '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div>'+
+      '<div class="sec-head c-'+m.color+'"><div class="ic" style="background:var(--c);'+(m.color==='yellow'?'color:var(--ink)':'')+'">'+(ICONS[m.icon]||ICONS.doc)+'</div>'+
+      '<div><h2>'+esc(m.title)+'</h2><p>'+esc(m.subtitle)+'</p></div></div>'+
+      '<div class="grid">'+m.items.map(it => itemCard(m,it)).join('')+'</div>';
+  }
+
+  function item(m, it){
+    renderNav(m.id);
+    let body;
+    if(!it.url){
+      body = '<div class="empty"><div class="big">🚧</div><strong>Konten belum tersedia</strong><br>Link untuk menu ini belum diisi.<br><br>'+
+             '<small>Admin: isi <code>url</code> untuk "'+esc(it.title)+'" di file <code>links.js</code>.</small></div>';
+    }else if(it.embed === false){
+      body = '<div class="empty"><div class="big">🔗</div>Konten ini dibuka di tab baru.<br><br><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">Buka '+esc(it.title)+'</a></div>';
+    }else{
+      body = '<iframe src="'+esc(embedUrl(it.url))+'" loading="lazy" allowfullscreen></iframe>';
+    }
+    app.innerHTML =
+      '<div class="crumb"><a href="#/">Home</a> › <a href="#/'+m.id+'">'+esc(m.title)+'</a> › '+esc(it.title)+'</div>'+
+      '<div class="viewer"><div class="viewer-bar"><h2>'+esc(it.title)+'</h2>'+
+      '<a class="btn ghost" href="#/'+m.id+'">← Kembali</a>'+
+      (it.url ? '<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">Buka di tab baru ↗</a>' : '')+
+      '</div>'+body+'</div>';
+  }
+
+  function route(){
+    nav.classList.remove('open');
+    const parts = location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+    const m = parts[0] && menuById(parts[0]);
+    if(!m) home();
+    else if(parts[1]){
+      const it = m.items.find(i => slug(i.title) === parts[1]);
+      it ? item(m,it) : section(m);
+    } else section(m);
+    window.scrollTo(0,0);
+  }
+
+  document.getElementById('h-store').textContent = S.store;
+  document.getElementById('h-title').textContent = S.title;
+  document.title = S.title.replace(/\b\w/g,c=>c) + ' · ' + S.store;
+  document.getElementById('foot').textContent = '© ' + S.store + ' · Digital Sales Center · Update: ' + S.updated;
+  document.getElementById('menuBtn').addEventListener('click', () => nav.classList.toggle('open'));
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
