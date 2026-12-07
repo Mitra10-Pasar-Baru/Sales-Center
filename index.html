@@ -94,6 +94,9 @@
   .g-item img.wide{object-fit:contain;object-position:center;background:#fff}
   .g-cap{padding:9px 10px}
   .g-cap b{display:block;font-size:13px;line-height:1.3}
+  .g-sec{margin:6px 16px 0;padding-top:14px;border-top:1px solid var(--line)}
+  .g-pg{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px}
+  .g-item{position:relative}
   .g-cap span{font-size:11.5px;color:var(--red);font-weight:700}
   .lb{position:fixed;inset:0;background:#0a1220;z-index:50;display:none;flex-direction:column}
   .lb.open{display:flex}
@@ -236,7 +239,11 @@
       body = '<div class="gal-head"><strong>'+esc(g.heading||it.title)+'</strong>'+(g.note?'<p>'+esc(g.note)+'</p>':'')+'</div>'+
         '<div class="gallery">'+g.images.map((im,i)=>
           '<div class="g-item" data-i="'+i+'"><img src="'+esc(im.src)+'" alt="'+esc(im.title)+'" loading="lazy" onload="if(this.naturalWidth>this.naturalHeight)this.classList.add(\'wide\')">'+
-          '<div class="g-cap"><b>'+esc(im.title)+'</b>'+(im.period?'<span>'+esc(im.period)+'</span>':'')+'</div></div>').join('')+'</div>';
+          '<div class="g-cap"><b>'+esc(im.title)+'</b>'+(im.period?'<span>'+esc(im.period)+'</span>':'')+'</div></div>').join('')+'</div>'+
+        (g.docs && g.docs.length ? '<div class="gal-head g-sec"><strong>'+esc(g.docsHeading||'Dokumen')+'</strong><p>Ketuk untuk membaca, tombol Unduh untuk menyimpan PDF</p></div>'+
+        '<div class="gallery">'+g.docs.map((dc,i)=>
+          '<div class="g-item" data-d="'+i+'"><span class="g-pg">PDF · '+dc.pages.length+' hal</span><img src="'+esc(dc.pages[0])+'" alt="'+esc(dc.title)+'" loading="lazy">'+
+          '<div class="g-cap"><b>'+esc(dc.title)+'</b>'+(dc.period?'<span>'+esc(dc.period)+'</span>':'')+'</div></div>').join('')+'</div>' : '');
     }else if(!it.url){
       body = '<div class="empty"><div class="big">🚧</div><strong>Konten belum tersedia</strong><br>Link untuk menu ini belum diisi.<br><br>'+
              '<small>Admin: isi <code>url</code> untuk "'+esc(it.title)+'" di file <code>links.js</code>.</small></div>';
@@ -252,7 +259,11 @@
       (it.url ? '<a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">Buka di tab baru ↗</a>' : '')+
       '</div>'+body+'</div>';
     if(it.gallery){
-      app.querySelectorAll('.g-item').forEach(el => el.addEventListener('click', () => openLB(it.gallery.images, +el.dataset.i)));
+      app.querySelectorAll('.g-item[data-i]').forEach(el => el.addEventListener('click', () => openLB(it.gallery.images, +el.dataset.i)));
+      app.querySelectorAll('.g-item[data-d]').forEach(el => el.addEventListener('click', () => {
+        const dc = it.gallery.docs[+el.dataset.d], n = dc.pages.length;
+        openLB(dc.pages.map((src,k) => ({src, title: dc.title + (n>1 ? ' · Hal '+(k+1)+'/'+n : ''), dl: dc.pdf})), 0);
+      }));
     }
   }
 
@@ -271,7 +282,7 @@
     stage.classList.remove('zoom'); stage.scrollTo(0,0);
     lbImg.src = im.src; lbImg.alt = im.title;
     lb.querySelector('.t').textContent = im.title + (im.period ? ' · ' + im.period : '');
-    const dl = lb.querySelector('[data-a=dl]'); dl.href = im.src; dl.setAttribute('download', im.src.split('/').pop());
+    const dl = lb.querySelector('[data-a=dl]'); const f = im.dl || im.src; dl.href = f; dl.setAttribute('download', f.split('/').pop()); dl.textContent = im.dl ? '⬇ PDF' : '⬇ Unduh';
     lb.querySelector('.lb-count').textContent = (li+1) + ' / ' + L.length + '  ·  ketuk gambar untuk zoom, geser untuk pindah';
     const many = L.length > 1;
     lb.querySelector('.lb-prev').style.display = many ? '' : 'none';

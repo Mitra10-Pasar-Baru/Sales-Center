@@ -72,6 +72,14 @@ window.SITE = {
               { src: "promo/2026-12/05-e-waste-trade-in.jpg", title: "E-Waste / Trade In – Voucher s.d Rp500rb", period: "s.d 31 Des 2026" },
               { src: "promo/2026-12/06-promo-aplikasi-mitra10.jpg", title: "Promo Aplikasi Mitra10 – Potongan Rp29rb", period: "Syarat & ketentuan" },
               { src: "promo/2026-12/07-ongkos-kirim.jpg", title: "Kebijakan Ongkos Kirim", period: "Berlaku nasional" }
+            ],
+            /* DOKUMEN S&K (PDF): "pages" = gambar tiap halaman, "pdf" = file asli untuk diunduh */
+            docsHeading: "Dokumen S&K / SKB Promo",
+            docs: [
+              { title: "SKB Promo HORE (Hebat Obral Rame-rame)", period: "1–31 Des 2026", pdf: "promo/2026-12/skb/skb-hore.pdf", pages: ["promo/2026-12/skb/skb-hore-p-1.jpg"] },
+              { title: "SKB Promo Shopvaganza 2026", period: "1 Okt–31 Des 2026", pdf: "promo/2026-12/skb/skb-shopvaganza.pdf", pages: ["promo/2026-12/skb/skb-shopvaganza-p-1.jpg", "promo/2026-12/skb/skb-shopvaganza-p-2.jpg", "promo/2026-12/skb/skb-shopvaganza-p-3.jpg", "promo/2026-12/skb/skb-shopvaganza-p-4.jpg", "promo/2026-12/skb/skb-shopvaganza-p-5.jpg"] },
+              { title: "SKB Promo 3X Untung – Gratis Voucher 1 Juta", period: "1–11 Des 2026", pdf: "promo/2026-12/skb/skb-3x-untung.pdf", pages: ["promo/2026-12/skb/skb-3x-untung-p-1.jpg", "promo/2026-12/skb/skb-3x-untung-p-2.jpg", "promo/2026-12/skb/skb-3x-untung-p-3.jpg", "promo/2026-12/skb/skb-3x-untung-p-4.jpg"] },
+              { title: "S&K Promo Belanja dengan Aplikasi Mitra10", period: "Cara klaim & flow kasir", pdf: "promo/2026-12/skb/skb-promo-aplikasi.pdf", pages: ["promo/2026-12/skb/skb-promo-aplikasi-p-1.jpg", "promo/2026-12/skb/skb-promo-aplikasi-p-2.jpg", "promo/2026-12/skb/skb-promo-aplikasi-p-3.jpg", "promo/2026-12/skb/skb-promo-aplikasi-p-4.jpg"] }
             ]
           }
         },
