@@ -56,7 +56,25 @@ window.SITE = {
       color: "yellow",
       icon: "tag",
       items: [
-        { title: "Monthly Promotion Booklet", subtitle: "Booklet promosi bulanan", url: "", embed: true },
+        {
+          title: "Monthly Promotion Booklet", subtitle: "Promo & program Desember 2026",
+          /* GALERI: ganti isi daftar ini setiap bulan.
+             Simpan gambar di folder promo/<tahun-bulan>/ lalu tulis path-nya di "src". */
+          gallery: {
+            heading: "Promo & Program Desember 2026",
+            note: "Mitra10 Pasar Baru · Periode 1–31 Desember 2026",
+            images: [
+              { src: "promo/2026-12/00-rekap-promo-desember.jpg", title: "Rekap Promo & Program Desember", period: "1–31 Des 2026" },
+              { src: "promo/2026-12/01-hore-hemat-obral-rame-rame.jpg", title: "HORE – Hemat Obral Rame-rame", period: "1–31 Des 2026" },
+              { src: "promo/2026-12/02-hore-promo-bank.jpg", title: "HORE – Promo Bank & Cicilan 0%", period: "1–31 Des 2026" },
+              { src: "promo/2026-12/03-3x-untung.jpg", title: "3X Untung – Voucher Rp1 Juta", period: "1–11 Des 2026" },
+              { src: "promo/2026-12/04-bispro.jpg", title: "Program Bisnis & Profesional (BISPRO)", period: "1 Jan–31 Des 2026" },
+              { src: "promo/2026-12/05-e-waste-trade-in.jpg", title: "E-Waste / Trade In – Voucher s.d Rp500rb", period: "s.d 31 Des 2026" },
+              { src: "promo/2026-12/06-promo-aplikasi-mitra10.jpg", title: "Promo Aplikasi Mitra10 – Potongan Rp29rb", period: "Syarat & ketentuan" },
+              { src: "promo/2026-12/07-ongkos-kirim.jpg", title: "Kebijakan Ongkos Kirim", period: "Berlaku nasional" }
+            ]
+          }
+        },
         { title: "Annual Promotion Booklet", subtitle: "Booklet promosi tahunan", url: "", embed: true }
       ]
     },
