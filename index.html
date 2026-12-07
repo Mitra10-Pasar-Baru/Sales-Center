@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Digital Sales Center · Mitra10 Pasar Baru</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="theme-color" content="#0b4ea2">
 <style>
   :root{
@@ -129,9 +131,16 @@
 <main id="app"></main>
 <footer id="foot"></footer>
 
-<script src="links.js"></script>
 <script>
+// Selalu ambil links.js terbaru (hindari cache HP)
 (function(){
+  var sc = document.createElement('script');
+  sc.src = 'links.js?v=' + Date.now();
+  sc.onload = function(){ window.startApp(); };
+  sc.onerror = function(){ document.getElementById('app').innerHTML = '<p style="padding:20px">Gagal memuat menu. Periksa koneksi lalu muat ulang.</p>'; };
+  document.head.appendChild(sc);
+})();
+window.startApp = (function(){
   const S = window.SITE;
   const app = document.getElementById('app');
   const nav = document.getElementById('nav');
@@ -332,7 +341,7 @@
   document.getElementById('menuBtn').addEventListener('click', () => nav.classList.toggle('open'));
   window.addEventListener('hashchange', route);
   route();
-})();
+});
 </script>
 </body>
 </html>
