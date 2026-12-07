@@ -259,7 +259,7 @@ window.startApp = (function(){
     }else if(it.embed === false){
       body = '<div class="empty"><div class="big">🔗</div>Konten ini dibuka di tab baru.<br><br><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">Buka '+esc(it.title)+'</a></div>';
     }else{
-      body = '<iframe src="'+esc(embedUrl(it.url))+'" loading="lazy" allowfullscreen></iframe>';
+      body = '<iframe src="'+esc(embedUrl(it.url))+'" loading="lazy" allow="camera; fullscreen" allowfullscreen></iframe>';
     }
     app.innerHTML =
       '<div class="crumb"><a href="#/">Home</a> › <a href="#/'+m.id+'">'+esc(m.title)+'</a> › '+esc(it.title)+'</div>'+

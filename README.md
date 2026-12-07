@@ -18,3 +18,11 @@ Semua menu dan link ada di **`links.js`**. Edit langsung di GitHub (ikon pensil)
 File Google harus dibagikan minimal **"Siapa saja yang memiliki link dapat melihat"** (atau ke akun tim) supaya bisa tampil.
 
 Menambah menu/sub-menu: salin satu baris `{ title: ..., subtitle: ..., url: ..., embed: ... }` ke daftar `items` menu yang diinginkan.
+
+## Aplikasi Absensi (folder `absensi/`)
+Menu **ABSENSI › Aplikasi Absensi** membuka aplikasi absensi QR dari folder `absensi/`.
+Isi folder ini adalah hasil build dari repo `Absensi-Mitra10-Pasar-Baru-2027`
+(`npm run build` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`), jangan diedit manual.
+
+Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Supabase dan hanya bisa dibaca setelah login
+(NIK + kata sandi). Situs ini publik, jadi **jangan pernah** menaruh data karyawan di repo ini.

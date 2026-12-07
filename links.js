@@ -93,6 +93,9 @@ window.SITE = {
       color: "blue",
       icon: "calendar",
       items: [
+        /* Aplikasi absensi QR (folder absensi/), tersambung ke database Supabase toko.
+           Login: NIK + kata sandi (aktivasi dengan kode dari HR). */
+        { title: "Aplikasi Absensi", subtitle: "Scan QR, jadwal, pengajuan & approval", url: "absensi/", embed: true },
         { title: "Schedule", subtitle: "Jadwal kerja karyawan", url: "", embed: true },
         { title: "Perubahan Jadwal", subtitle: "Form tukar / ubah jadwal", url: "", embed: true },
         { title: "Istirahat", subtitle: "Pencatatan jam istirahat", url: "", embed: true },
