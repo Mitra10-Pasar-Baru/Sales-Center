@@ -93,6 +93,9 @@ window.SITE = {
       color: "blue",
       icon: "calendar",
       items: [
+        /* Aplikasi absensi QR (folder absensi/). Saat ini MODE SIMULASI dengan data contoh;
+           akan diganti versi asli setelah server (Supabase) siap. */
+        { title: "Aplikasi Absensi", subtitle: "Scan QR, jadwal, pengajuan & approval (simulasi)", url: "absensi/", embed: true },
         { title: "Schedule", subtitle: "Jadwal kerja karyawan", url: "", embed: true },
         { title: "Perubahan Jadwal", subtitle: "Form tukar / ubah jadwal", url: "", embed: true },
         { title: "Istirahat", subtitle: "Pencatatan jam istirahat", url: "", embed: true },
