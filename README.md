@@ -21,7 +21,8 @@ Menambah menu/sub-menu: salin satu baris `{ title: ..., subtitle: ..., url: ...,
 
 ## Aplikasi Absensi (folder `absensi/`)
 Menu **ABSENSI › Aplikasi Absensi** membuka aplikasi absensi QR dari folder `absensi/`.
-Isi folder ini adalah hasil build dari repo `Absensi-Mitra10-Pasar-Baru-2027` (`npm run build:publik`), jangan diedit manual.
+Isi folder ini adalah hasil build dari repo `Absensi-Mitra10-Pasar-Baru-2027`
+(`npm run build` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`), jangan diedit manual.
 
-Saat ini aplikasi berjalan dalam **mode simulasi**: data contoh (nama karangan) tersimpan di browser masing-masing, tidak ada server.
-Situs ini publik, jadi **jangan pernah** menaruh data karyawan asli di folder ini. Kata sandi semua akun contoh: `rahasia1`.
+Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Supabase dan hanya bisa dibaca setelah login
+(NIK + kata sandi). Situs ini publik, jadi **jangan pernah** menaruh data karyawan di repo ini.
