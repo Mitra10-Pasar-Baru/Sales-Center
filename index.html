@@ -7,6 +7,13 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="theme-color" content="#0b4ea2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sales Center">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root{
     --blue:#0b4ea2; --blue-d:#073a7a; --red:#e2231a; --yellow:#ffcc00;
@@ -112,6 +119,23 @@
   .lb-prev{left:8px}.lb-next{right:8px}
   .lb-count{text-align:center;color:#cfd8e6;font-size:12px;padding:6px}
 
+  /* PWA */
+  .install{display:none;align-items:center;gap:6px;background:var(--yellow);color:var(--ink);border:0;border-radius:9px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+  .install.show{display:inline-flex}
+  @media (max-width:860px){ .install{margin-left:auto;padding:7px 10px;font-size:12px} .install .lbl-long{display:none} .install.show + .menu-btn{margin-left:2px} }
+  @media (max-width:420px){ .brand-txt strong{font-size:13px} .brand-txt small{font-size:9.5px;letter-spacing:1px} .mark{font-size:15px;padding:5px 8px} .bar{gap:10px;padding:10px 12px} }
+  .offline{display:none;background:#fff4cc;color:#8a6a00;text-align:center;font-size:13px;font-weight:600;padding:7px 12px}
+  .offline.show{display:block}
+  .sheet{position:fixed;inset:0;background:rgba(6,14,28,.55);z-index:60;display:none;align-items:flex-end;justify-content:center}
+  .sheet.open{display:flex}
+  .sheet-box{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:20px 20px 28px}
+  .sheet-box h3{margin:0 0 10px;font-size:17px}
+  .sheet-box ol{margin:0 0 16px;padding-left:20px;line-height:1.7;font-size:14px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;z-index:70;display:none;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .toast.show{display:flex}
+  .toast button{background:var(--yellow);border:0;border-radius:7px;padding:6px 10px;font-weight:700;cursor:pointer}
+  @media (display-mode: standalone){ .install{display:none!important} }
+
   footer{text-align:center;font-size:12px;color:var(--muted);padding:18px}
 </style>
 </head>
@@ -122,11 +146,13 @@
       <span class="mark">MITRA<b>10</b></span>
       <span class="brand-txt"><small id="h-store"></small><strong id="h-title"></strong></span>
     </a>
+    <button class="install" id="installBtn" type="button">📲 Pasang<span class="lbl-long">&nbsp;Aplikasi</span></button>
     <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
     <nav class="top" id="nav"></nav>
   </div>
   <div class="stripe"></div>
 </header>
+<div class="offline" id="offline">Sedang offline — menampilkan data terakhir yang tersimpan.</div>
 
 <main id="app"></main>
 <footer id="foot"></footer>
@@ -342,6 +368,55 @@ window.startApp = (function(){
   window.addEventListener('hashchange', route);
   route();
 });
+</script>
+<div class="sheet" id="iosSheet"><div class="sheet-box">
+  <h3>Pasang Sales Center di HP</h3>
+  <ol id="iosSteps"></ol>
+  <button class="btn" id="iosClose" style="width:100%;justify-content:center">Mengerti</button>
+</div></div>
+<div class="toast" id="toast"><span>Versi baru tersedia.</span><button id="toastBtn">Muat ulang</button></div>
+<script>
+// ===== PWA: service worker, tombol pasang, status offline =====
+(function(){
+  var btn = document.getElementById('installBtn'), deferred = null;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ua = navigator.userAgent, isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(ua);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      reg.addEventListener('updatefound', function(){
+        var w = reg.installing;
+        w && w.addEventListener('statechange', function(){
+          if (w.state === 'installed' && navigator.serviceWorker.controller) document.getElementById('toast').classList.add('show');
+        });
+      });
+      setInterval(function(){ reg.update(); }, 60 * 60 * 1000);
+    }).catch(function(){});
+  }
+  document.getElementById('toastBtn').onclick = function(){ location.reload(); };
+
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; if (!standalone) btn.classList.add('show'); });
+  window.addEventListener('appinstalled', function(){ btn.classList.remove('show'); deferred = null; });
+  if (!standalone && (isIOS || inApp)) btn.classList.add('show');
+
+  var sheet = document.getElementById('iosSheet'), steps = document.getElementById('iosSteps');
+  btn.onclick = function(){
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(function(){ deferred = null; btn.classList.remove('show'); }); return; }
+    steps.innerHTML = inApp
+      ? '<li>Ketuk menu <b>⋮</b> atau <b>…</b> di pojok kanan atas.</li><li>Pilih <b>Buka di browser</b> (Chrome / Safari).</li><li>Di browser, ketuk lagi tombol <b>📲 Pasang Aplikasi</b>.</li>'
+      : isIOS
+      ? '<li>Buka halaman ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>'
+      : '<li>Ketuk menu <b>⋮</b> di pojok kanan atas Chrome.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li>';
+    sheet.classList.add('open');
+  };
+  document.getElementById('iosClose').onclick = function(){ sheet.classList.remove('open'); };
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) sheet.classList.remove('open'); });
+
+  var off = document.getElementById('offline');
+  function net(){ off.classList.toggle('show', !navigator.onLine); }
+  window.addEventListener('online', net); window.addEventListener('offline', net); net();
+})();
 </script>
 </body>
 </html>

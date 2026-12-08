@@ -1,0 +1,23 @@
+{
+  "name": "Digital Sales Center · Mitra10 Pasar Baru",
+  "short_name": "Sales Center",
+  "description": "Portal tim Mitra10 Pasar Baru: sales, inventory, promo, absensi, pemakaian HP, upgrade skill.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fa",
+  "theme_color": "#0b4ea2",
+  "lang": "id",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sales Center", "url": "./#/sales-center", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Promo Bulan Ini", "url": "./#/promotion/monthly-promotion-booklet", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Absensi", "url": "./absensi/", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
