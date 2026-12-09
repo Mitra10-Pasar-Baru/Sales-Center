@@ -1,0 +1,64 @@
+# Membangun aplikasi absensi (Vite) dari repo kode sumbernya lalu menaruh hasilnya di folder absensi/.
+# Berjalan otomatis bila absensi-build.json atau file ini berubah, atau manual dari tab Actions.
+name: Build aplikasi absensi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['absensi-build.json', '.github/workflows/build-absensi.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-absensi
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baca pengaturan
+        id: cfg
+        run: |
+          echo "repo=$(jq -r .repo absensi-build.json)" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref absensi-build.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.cfg.outputs.repo }}
+          ref: ${{ steps.cfg.outputs.ref }}
+          path: _absensi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: _absensi/package-lock.json
+
+      - name: Install & build
+        working-directory: _absensi
+        env:
+          VITE_SUPABASE_URL: https://yxflpclvhoxjimeftmmr.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD
+          VITE_LOGIN_EMAIL_DOMAIN: karyawan.mitra10pb.app
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+
+      - name: Salin hasil ke absensi/ dan commit
+        run: |
+          SHA=$(git -C _absensi rev-parse --short HEAD)
+          rm -rf absensi
+          cp -r _absensi/dist absensi
+          rm -rf _absensi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A absensi
+          if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
+          git commit -m "Absensi: build otomatis dari ${{ steps.cfg.outputs.ref }} ($SHA)"
+          git push
