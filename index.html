@@ -38,12 +38,16 @@
   nav.top{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
   nav.top a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;opacity:.9}
   nav.top a:hover,nav.top a.active{background:rgba(255,255,255,.16);opacity:1}
+  nav.top a.logout{display:inline-flex;align-items:center;gap:6px;background:rgba(226,35,26,.9);opacity:1}
+  nav.top a.logout:hover{background:var(--red)}
+  nav.top a.logout small{font-weight:500;opacity:.85}
   .menu-btn{display:none;margin-left:auto;background:none;border:0;color:#fff;font-size:26px;cursor:pointer;padding:4px 8px}
   @media (max-width:860px){
     .menu-btn{display:block}
     nav.top{display:none;position:absolute;left:0;right:0;top:100%;background:var(--blue-d);flex-direction:column;padding:8px}
     nav.top.open{display:flex}
     nav.top a{padding:12px}
+    nav.top a.logout{margin-top:8px;justify-content:center}
   }
 
   main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:22px 18px 40px}
@@ -187,6 +191,7 @@ window.startApp = (function(){
   const nav = document.getElementById('nav');
 
   const ICONS = {
+    logout: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
     chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
     box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
     tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
@@ -233,10 +238,38 @@ window.startApp = (function(){
 
   const menuById = id => S.menus.find(m => m.id === id);
 
-  function renderNav(active){
-    nav.innerHTML = '<a href="#/" class="'+(!active?'active':'')+'">Home</a>' +
-      S.menus.map(m => '<a href="#/'+m.id+'" class="'+(active===m.id?'active':'')+'">'+esc(m.title)+'</a>').join('');
+  // Akun Aplikasi Absensi (satu domain, sesi disimpan di localStorage 'absensi-auth').
+  const AUTH_KEY = 'absensi-auth', SB_URL = 'https://yxflpclvhoxjimeftmmr.supabase.co', SB_KEY = 'sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD';
+  function session(){ try { const v = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return v && v.access_token ? v : null; } catch(e){ return null; } }
+  async function logout(){
+    const ses = session(); if (!ses) return;
+    let msg = 'Keluar dari akun Absensi di perangkat ini?';
+    try { if (localStorage.getItem('lp-snapshot')) msg += '\n\nTablet LP-PK: pastikan tidak ada tanda "scan menunggu dikirim" sebelum keluar.'; } catch(e){}
+    if (!confirm(msg)) return;
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+      await fetch(SB_URL + '/auth/v1/logout?scope=local', { method: 'POST', signal: ctl.signal,
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + ses.access_token } });
+    } catch(e){}
+    try { localStorage.removeItem(AUTH_KEY); } catch(e){}
+    nav.classList.remove('open');
+    if (location.hash.startsWith('#/absensi')) location.reload(); else route();
+    note('Anda sudah keluar dari akun Absensi.');
   }
+  function note(t){
+    const n = document.createElement('div'); n.className = 'toast show'; n.textContent = t;
+    document.body.appendChild(n); setTimeout(() => n.remove(), 3500);
+  }
+
+  function renderNav(active){
+    const ses = session(), nik = ses && ses.user && ses.user.email ? ses.user.email.split('@')[0].toUpperCase() : '';
+    nav.innerHTML = '<a href="#/" class="'+(!active?'active':'')+'">Home</a>' +
+      S.menus.map(m => '<a href="#/'+m.id+'" class="'+(active===m.id?'active':'')+'">'+esc(m.title)+'</a>').join('') +
+      (ses ? '<a href="#" class="logout" id="logoutBtn">'+ICONS.logout+'<span>Keluar'+(nik?' <small>· '+esc(nik)+'</small>':'')+'</span></a>' : '');
+    const lb = document.getElementById('logoutBtn');
+    if (lb) lb.onclick = e => { e.preventDefault(); logout(); };
+  }
+  window.addEventListener('storage', e => { if (e.key === AUTH_KEY) route(); });
 
   function itemCard(m, it){
     const ready = !!(it.url || it.gallery);
