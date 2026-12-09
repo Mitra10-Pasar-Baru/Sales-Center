@@ -96,10 +96,10 @@ window.SITE = {
         /* Aplikasi absensi QR (folder absensi/), tersambung ke database Supabase toko.
            Login: NIK + kata sandi (aktivasi dengan kode dari HR). */
         { title: "Aplikasi Absensi", subtitle: "Scan QR, jadwal, pengajuan & approval", url: "absensi/", embed: true },
-        { title: "Schedule", subtitle: "Jadwal kerja karyawan", url: "", embed: true },
-        { title: "Perubahan Jadwal", subtitle: "Form tukar / ubah jadwal", url: "", embed: true },
-        { title: "Istirahat", subtitle: "Pencatatan jam istirahat", url: "", embed: true },
-        { title: "Dinas Luar", subtitle: "Form izin dinas luar", url: "", embed: true }
+        { title: "Schedule", subtitle: "Jadwal kerja saya", url: "absensi/#/jadwal", embed: true },
+        { title: "Perubahan Jadwal", subtitle: "Form tukar / ubah jadwal", url: "absensi/#/pengajuan/baru?type=tukar_jadwal", embed: true },
+        { title: "Istirahat", subtitle: "Rekap istirahat & keluar hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=absen", embed: true },
+        { title: "Dinas Luar", subtitle: "Form izin dinas luar", url: "absensi/#/pengajuan/baru?type=dinas_luar", embed: true }
       ]
     },
     {
@@ -109,8 +109,8 @@ window.SITE = {
       color: "red",
       icon: "phone",
       items: [
-        { title: "Form Pemakaian HP", subtitle: "Input pemakaian HP", url: "", embed: true },
-        { title: "Rekap Pemakaian HP", subtitle: "Rekap per karyawan", url: "", embed: true }
+        { title: "Form Pemakaian HP", subtitle: "Ajukan izin pakai HP", url: "absensi/#/pengajuan/baru?type=pakai_hp", embed: true },
+        { title: "Rekap Pemakaian HP", subtitle: "Rekap izin pakai HP hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=hp", embed: true }
       ]
     },
     {
