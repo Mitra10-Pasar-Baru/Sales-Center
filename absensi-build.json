@@ -1,6 +1,7 @@
 {
   "repo": "Mitra10-Pasar-Baru/Absensi-Mitra10-Pasar-Baru-2027",
   "ref": "claude/lp-pintu",
-  "catatan": "Ubah 'ref' (nama branch/commit kode absensi) lalu commit file ini untuk membangun ulang folder absensi/ secara otomatis.",
-  "build": "4bba5d9 LP-PK"
+  "catatan": "Ubah 'ref' (branch/commit kode absensi) lalu commit file ini untuk membangun ulang. 'target': absensi (live) atau absensi-uji (uji coba).",
+  "build": "6230ac9 tablet LP-PK + tarik data (uji)",
+  "target": "absensi-uji"
 }

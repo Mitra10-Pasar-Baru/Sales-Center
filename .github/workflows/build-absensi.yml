@@ -26,6 +26,9 @@ jobs:
         run: |
           echo "repo=$(jq -r .repo absensi-build.json)" >> "$GITHUB_OUTPUT"
           echo "ref=$(jq -r .ref absensi-build.json)" >> "$GITHUB_OUTPUT"
+          TARGET=$(jq -r '.target // "absensi"' absensi-build.json)
+          case "$TARGET" in absensi|absensi-uji) ;; *) echo "target tidak dikenal: $TARGET"; exit 1;; esac
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:
@@ -50,15 +53,35 @@ jobs:
           npm run build
           test -f dist/index.html
 
+      - name: Uji file Excel tarikan
+        working-directory: _absensi
+        run: |
+          if [ -f dev/uji-ekspor.mjs ]; then
+            npm i --no-save --no-audit --no-fund exceljs@4.4.0
+            node dev/uji-ekspor.mjs "$RUNNER_TEMP/uji-ekspor"
+          fi
+
       - name: Salin hasil ke absensi/ dan commit
         run: |
           SHA=$(git -C _absensi rev-parse --short HEAD)
-          rm -rf absensi
-          cp -r _absensi/dist absensi
+          TARGET="${{ steps.cfg.outputs.target }}"
+          rm -rf "$TARGET"
+          cp -r _absensi/dist "$TARGET"
           rm -rf _absensi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A absensi
+          git add -A "$TARGET"
           if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
-          git commit -m "Absensi: build otomatis dari ${{ steps.cfg.outputs.ref }} ($SHA)"
+          git commit -m "Absensi ($TARGET): build otomatis dari ${{ steps.cfg.outputs.ref }} ($SHA)"
           git push
+
+      - name: Simpan contoh file Excel ke branch uji-ekspor
+        if: success()
+        run: |
+          if [ -d "$RUNNER_TEMP/uji-ekspor" ]; then
+            cd "$RUNNER_TEMP/uji-ekspor"
+            git init -q -b uji-ekspor
+            git add .
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Contoh file Excel hasil uji build"
+            git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" uji-ekspor
+          fi
