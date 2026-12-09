@@ -2,6 +2,6 @@
   "repo": "Mitra10-Pasar-Baru/Absensi-Mitra10-Pasar-Baru-2027",
   "ref": "claude/lp-pintu",
   "catatan": "Ubah 'ref' (branch/commit kode absensi) lalu commit file ini untuk membangun ulang. 'target': absensi (live) atau absensi-uji (uji coba).",
-  "build": "2927d2a hemat daya tablet (uji)",
-  "target": "absensi-uji"
+  "build": "2927d2a hemat daya tablet LP-PK",
+  "target": "absensi"
 }
