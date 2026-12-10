@@ -38,16 +38,25 @@
   nav.top{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
   nav.top a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:8px 10px;border-radius:8px;opacity:.9}
   nav.top a:hover,nav.top a.active{background:rgba(255,255,255,.16);opacity:1}
-  nav.top a.logout{display:inline-flex;align-items:center;gap:6px;background:rgba(226,35,26,.9);opacity:1}
-  nav.top a.logout:hover{background:var(--red)}
-  nav.top a.logout small{font-weight:500;opacity:.85}
+  .acct{position:relative;display:none;flex:none}
+  .acct.show{display:block}
+  .uchip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;font:inherit;min-height:42px}
+  .uchip:hover{background:rgba(255,255,255,.22)}
+  .uav{width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--blue);font-weight:900;font-size:13px;display:grid;place-items:center;flex:none}
+  .uchip .ut{text-align:left;line-height:1.15}.uchip b{display:block;font-size:13px;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}.uchip small{display:block;font-size:11px;opacity:.85;white-space:nowrap}
+  .udrop{position:absolute;right:0;top:calc(100% + 10px);width:280px;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:14px;z-index:90;display:none}
+  .acct.open .udrop{display:block}
+  .udrop .row{display:flex;gap:10px;align-items:center}.udrop .uav{width:44px;height:44px;font-size:16px;background:var(--blue);color:#fff}
+  .udrop dl{margin:12px 0;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.udrop dt{color:var(--muted)}.udrop dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  .ubtn{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;padding:11px;font-size:14px;cursor:pointer}
   .menu-btn{display:none;margin-left:auto;background:none;border:0;color:#fff;font-size:26px;cursor:pointer;padding:4px 8px}
   @media (max-width:860px){
     .menu-btn{display:block}
     nav.top{display:none;position:absolute;left:0;right:0;top:100%;background:var(--blue-d);flex-direction:column;padding:8px}
     nav.top.open{display:flex}
     nav.top a{padding:12px}
-    nav.top a.logout{margin-top:8px;justify-content:center}
+    .acct{order:2;margin-left:4px}.menu-btn{order:3}.uchip{padding:3px;min-height:0}.uchip .ut,.uchip .caret{display:none}
+    .udrop{position:fixed;right:10px;top:62px}
   }
 
   main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:22px 18px 40px}
@@ -168,6 +177,14 @@
     <button class="install" id="installBtn" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex:none"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 8v6M9 11h6"/></svg><span>Tambahkan ke layar utama</span></button>
     <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
     <nav class="top" id="nav"></nav>
+    <div class="acct" id="acct">
+      <button class="uchip" id="uchip" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Akun"><span class="uav" id="uIni"></span><span class="ut"><b id="uName"></b><small id="uSub"></small></span><span class="caret" aria-hidden="true">▾</span></button>
+      <div class="udrop" id="udrop" role="menu">
+        <div class="row"><span class="uav" id="uIni2"></span><div><b id="uName2"></b><div style="font-size:12px;color:var(--muted)">Masuk di Aplikasi Absensi</div></div></div>
+        <dl><dt>NIK</dt><dd id="uNik"></dd><dt>Jabatan</dt><dd id="uRole"></dd><dt>Bagian</dt><dd id="uDept"></dd></dl>
+        <button class="ubtn" id="uOut" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Keluar dari akun ini</button>
+      </div>
+    </div>
   </div>
   <div class="stripe"></div>
 </header>
@@ -251,7 +268,7 @@ window.startApp = (function(){
       await fetch(SB_URL + '/auth/v1/logout?scope=local', { method: 'POST', signal: ctl.signal,
         headers: { apikey: SB_KEY, Authorization: 'Bearer ' + ses.access_token } });
     } catch(e){}
-    try { localStorage.removeItem(AUTH_KEY); } catch(e){}
+    try { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('absensi-profil'); } catch(e){}
     nav.classList.remove('open');
     if (location.hash.startsWith('#/absensi')) location.reload(); else route();
     note('Anda sudah keluar dari akun Absensi.');
@@ -264,14 +281,34 @@ window.startApp = (function(){
   let navActive = null;
   function renderNav(active){
     navActive = active;
-    const ses = session(), nik = ses && ses.user && ses.user.email ? ses.user.email.split('@')[0].toUpperCase() : '';
     nav.innerHTML = '<a href="#/" class="'+(!active?'active':'')+'">Home</a>' +
-      S.menus.map(m => '<a href="#/'+m.id+'" class="'+(active===m.id?'active':'')+'">'+esc(m.title)+'</a>').join('') +
-      (ses ? '<a href="#" class="logout" id="logoutBtn">'+ICONS.logout+'<span>Keluar'+(nik?' <small>· '+esc(nik)+'</small>':'')+'</span></a>' : '');
-    const lb = document.getElementById('logoutBtn');
-    if (lb) lb.onclick = e => { e.preventDefault(); logout(); };
+      S.menus.map(m => '<a href="#/'+m.id+'" class="'+(active===m.id?'active':'')+'">'+esc(m.title)+'</a>').join('');
+    renderAcct();
   }
-  window.addEventListener('storage', e => { if (e.key === AUTH_KEY) renderNav(navActive); });
+  // Banner akun (chip profil di header): nama, jabatan, bagian; klik -> NIK + tombol Keluar.
+  const acct = document.getElementById('acct');
+  function renderAcct(){
+    const ses = session();
+    if (!ses) { acct.classList.remove('show','open'); return; }
+    let pr = null; try { pr = JSON.parse(localStorage.getItem('absensi-profil') || 'null'); } catch(e){}
+    if (pr && ses.user && pr.uid !== ses.user.id) pr = null;
+    const nik = pr ? pr.nik : (ses.user && ses.user.email ? ses.user.email.split('@')[0].toUpperCase() : '');
+    const name = pr ? pr.name : 'NIK ' + nik, role = pr ? pr.role_label : '', dept = pr ? pr.department : '';
+    const ini = (pr ? pr.name : nik).split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?';
+    const set = (id, v) => { document.getElementById(id).textContent = v; };
+    set('uIni', ini); set('uIni2', ini); set('uName', name); set('uName2', name);
+    set('uSub', [role, dept].filter(Boolean).join(' · ') || 'Aplikasi Absensi');
+    set('uNik', nik || '–'); set('uRole', role || '–'); set('uDept', dept || '–');
+    acct.classList.add('show');
+  }
+  document.getElementById('uchip').addEventListener('click', e => {
+    e.stopPropagation(); const o = acct.classList.toggle('open');
+    document.getElementById('uchip').setAttribute('aria-expanded', o); nav.classList.remove('open');
+  });
+  document.getElementById('udrop').addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => { acct.classList.remove('open'); document.getElementById('uchip').setAttribute('aria-expanded', false); });
+  document.getElementById('uOut').addEventListener('click', () => { acct.classList.remove('open'); logout(); });
+  window.addEventListener('storage', e => { if (e.key === AUTH_KEY || e.key === 'absensi-profil') renderAcct(); });
 
   function itemCard(m, it){
     const ready = !!(it.url || it.gallery);
