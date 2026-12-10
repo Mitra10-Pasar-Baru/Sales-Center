@@ -261,7 +261,9 @@ window.startApp = (function(){
     document.body.appendChild(n); setTimeout(() => n.remove(), 3500);
   }
 
+  let navActive = null;
   function renderNav(active){
+    navActive = active;
     const ses = session(), nik = ses && ses.user && ses.user.email ? ses.user.email.split('@')[0].toUpperCase() : '';
     nav.innerHTML = '<a href="#/" class="'+(!active?'active':'')+'">Home</a>' +
       S.menus.map(m => '<a href="#/'+m.id+'" class="'+(active===m.id?'active':'')+'">'+esc(m.title)+'</a>').join('') +
@@ -269,7 +271,7 @@ window.startApp = (function(){
     const lb = document.getElementById('logoutBtn');
     if (lb) lb.onclick = e => { e.preventDefault(); logout(); };
   }
-  window.addEventListener('storage', e => { if (e.key === AUTH_KEY) route(); });
+  window.addEventListener('storage', e => { if (e.key === AUTH_KEY) renderNav(navActive); });
 
   function itemCard(m, it){
     const ready = !!(it.url || it.gallery);
