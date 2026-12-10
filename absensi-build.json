@@ -2,6 +2,6 @@
   "repo": "Mitra10-Pasar-Baru/Absensi-Mitra10-Pasar-Baru-2027",
   "ref": "claude/lp-pintu",
   "catatan": "Ubah 'ref' (branch/commit kode absensi) lalu commit file ini untuk membangun ulang. 'target': absensi (live) atau absensi-uji (uji coba).",
-  "build": "d457562 suara istirahat (uji)",
+  "build": "57c5d8b suara istirahat (uji 2)",
   "target": "absensi-uji"
 }
