@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek koneksi aplikasi</title>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;color:#1b2430;background:#f4f6f9}
+h1{font-size:20px}.r{background:#fff;border:1px solid #e3e8ef;border-radius:12px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.s{font-weight:800;min-width:80px}.ok{color:#1c7a39}.bad{color:#c62828}.w{color:#a86b00}small{color:#5d6b7c}
+button{background:#0b4ea2;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:700;width:100%;margin-top:8px}
+pre{white-space:pre-wrap;background:#fff;border:1px solid #e3e8ef;border-radius:12px;padding:10px;font-size:12px}</style></head>
+<body><h1>Cek koneksi aplikasi Absensi</h1>
+<p><small>Buka halaman ini dari HP yang tersambung ke WiFi perusahaan, lalu kirim screenshot hasilnya.</small></p>
+<div id="out"></div><button onclick="run()">Cek ulang</button><button onclick="copy()" style="background:#fff;color:#0b4ea2;border:1px solid #9db8e0">Salin hasil</button><pre id="txt"></pre>
+<script>
+var SB='https://yxflpclvhoxjimeftmmr.supabase.co', K='sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD';
+var T=[
+ ['Halaman aplikasi (github.io)', location.origin+'/Sales-Center/absensi/index.html?'+Date.now(), {}],
+ ['Server data: login (supabase.co)', SB+'/auth/v1/health', {headers:{apikey:K}}],
+ ['Server data: database (supabase.co)', SB+'/rest/v1/', {headers:{apikey:K}}],
+ ['Server data: realtime (supabase.co)', SB.replace('https','https')+'/realtime/v1/api/health', {}],
+ ['Excel export (cdn.jsdelivr.net)', 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/package.json', {}]
+];
+function one(t){var t0=performance.now();var c=new AbortController();var to=setTimeout(function(){c.abort()},10000);
+ return fetch(t[1],Object.assign({cache:'no-store',signal:c.signal},t[2])).then(function(r){clearTimeout(to);return {n:t[0],ok:r.status<500,st:'HTTP '+r.status,ms:Math.round(performance.now()-t0)}})
+ .catch(function(e){clearTimeout(to);return {n:t[0],ok:false,st:e.name==='AbortError'?'Timeout 10 dtk':'Diblokir/gagal: '+e.message,ms:Math.round(performance.now()-t0)}})}
+function run(){var o=document.getElementById('out');o.innerHTML='<p>Memeriksa…</p>';
+ Promise.all(T.map(one)).then(function(rs){o.innerHTML='';var lines=['Cek koneksi '+new Date().toLocaleString('id-ID'),navigator.userAgent];
+  rs.forEach(function(r){o.innerHTML+='<div class="r"><span class="s '+(r.ok?'ok':'bad')+'">'+(r.ok?'✓ OK':'✕ GAGAL')+'</span><div><b>'+r.n+'</b><br><small>'+r.st+' · '+r.ms+' ms</small></div></div>';lines.push((r.ok?'OK   ':'GAGAL ')+r.n+' — '+r.st+' ('+r.ms+' ms)')});
+  document.getElementById('txt').textContent=lines.join('\n')})}
+function copy(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('txt').textContent)}
+run();
+</script></body></html>
