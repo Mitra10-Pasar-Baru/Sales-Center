@@ -59,6 +59,26 @@
     .udrop{position:fixed;right:10px;top:62px}
   }
 
+
+  /* Header ringkas (Alternatif C): ☰ Menu · logo · breadcrumb · akun */
+  .bar{max-width:1240px;padding:5px 18px;gap:10px}
+  .mark{font-size:14px;padding:5px 8px;border-radius:7px}
+  .brand-txt{display:none}
+  .menu-btn{display:inline-flex!important;order:-1;margin:0;font-size:13px;font-weight:700;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:8px;padding:6px 10px;line-height:1}
+  .menu-btn:hover{background:rgba(255,255,255,.22)}
+  nav.top{display:none;position:absolute;left:18px;right:auto;top:calc(100% + 4px);background:#fff;flex-direction:column;flex-wrap:nowrap;padding:6px;border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.25);min-width:230px;margin:0;gap:2px}
+  nav.top.open{display:flex}
+  nav.top a{color:var(--ink);padding:10px 12px;opacity:1}
+  nav.top a:hover{background:#f1f4f8}nav.top a.active{background:#e6effb;color:var(--blue)}
+  .hcrumb{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+  .hcrumb a{color:#fff;opacity:.75;text-decoration:none;font-weight:500}.hcrumb a:hover{opacity:1}.hcrumb b{font-weight:700}
+  main .crumb{display:none}
+  .acct{margin-left:auto}
+  .uchip{min-height:0;padding:2px;gap:0}.uchip .ut,.uchip .caret{display:none}.uav{width:28px;height:28px;font-size:11px}
+  .install{padding:6px 9px!important}.install span{display:none}
+  .stripe{height:3px}
+  @media (max-width:860px){ nav.top{left:8px;right:8px;top:calc(100% + 4px)} nav.top a{padding:12px} .udrop{top:52px} .bar{padding:5px 10px;gap:8px} .menu-btn span{display:none} }
+
   main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:22px 18px 40px}
 
   /* Hero */
@@ -174,8 +194,9 @@
       <span class="mark">MITRA<b>10</b></span>
       <span class="brand-txt"><small id="h-store"></small><strong id="h-title"></strong></span>
     </a>
+    <div class="hcrumb" id="hcrumb"></div>
     <button class="install" id="installBtn" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex:none"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 8v6M9 11h6"/></svg><span>Tambahkan ke layar utama</span></button>
-    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰ <span>Menu</span></button>
     <nav class="top" id="nav"></nav>
     <div class="acct" id="acct">
       <button class="uchip" id="uchip" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Akun"><span class="uav" id="uIni"></span><span class="ut"><b id="uName"></b><small id="uSub"></small></span><span class="caret" aria-hidden="true">▾</span></button>
@@ -444,6 +465,9 @@ window.startApp = (function(){
       const it = m.items.find(i => slug(i.title) === parts[1]);
       it ? item(m,it) : section(m);
     } else section(m);
+    // Breadcrumb dipindah ke header (Alternatif C).
+    const mc = document.querySelector('main .crumb'), hc = document.getElementById('hcrumb');
+    if (hc) hc.innerHTML = mc ? mc.innerHTML.replace(/›\s*([^›<]+)\s*$/, '› <b>$1</b>') : '<b>Beranda</b>';
     window.scrollTo(0,0);
   }
 
@@ -451,7 +475,8 @@ window.startApp = (function(){
   document.getElementById('h-title').textContent = S.title;
   document.title = S.title.replace(/\b\w/g,c=>c) + ' · ' + S.store;
   document.getElementById('foot').textContent = '© ' + S.store + ' · Digital Sales Center · Update: ' + S.updated;
-  document.getElementById('menuBtn').addEventListener('click', () => nav.classList.toggle('open'));
+  document.getElementById('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); nav.classList.toggle('open'); });
+  document.addEventListener('click', (e) => { if (!nav.contains(e.target)) nav.classList.remove('open'); });
   window.addEventListener('hashchange', route);
   route();
 });
