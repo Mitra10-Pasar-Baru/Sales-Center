@@ -502,7 +502,8 @@ window.startApp = (function(){
 
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; offer(); });
   window.addEventListener('appinstalled', function(){ hideAll(); deferred = null; });
-  if (!standalone && (isIOS || inApp)) offer();
+  // Chrome tidak selalu memberi prompt otomatis (mis. di tablet): tetap tawarkan dengan langkah manual.
+  if (!standalone) setTimeout(function(){ if (!deferred) offer(); }, (isIOS || inApp) ? 0 : 4000);
 
   var sheet = document.getElementById('iosSheet'), steps = document.getElementById('iosSteps');
   btn.onclick = function(){
