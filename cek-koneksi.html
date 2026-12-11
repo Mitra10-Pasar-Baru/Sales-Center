@@ -21,8 +21,12 @@ var T=[
 function one(t){var t0=performance.now();var c=new AbortController();var to=setTimeout(function(){c.abort()},10000);
  return fetch(t[1],Object.assign({cache:'no-store',signal:c.signal},t[2])).then(function(r){clearTimeout(to);return {n:t[0],ok:r.status<500,st:'HTTP '+r.status,ms:Math.round(performance.now()-t0)}})
  .catch(function(e){clearTimeout(to);return {n:t[0],ok:false,st:e.name==='AbortError'?'Timeout 10 dtk':'Diblokir/gagal: '+e.message,ms:Math.round(performance.now()-t0)}})}
+function bridge(){var t0=performance.now();return fetch('jembatan.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
+ if(!j||!j.url)return {n:'Jembatan Google (Apps Script)',ok:false,st:'Belum dipasang',ms:0};
+ return fetch(j.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({p:'/auth/v1/health',m:'GET',h:{apikey:K},b:null})}).then(function(r){return r.json()}).then(function(x){return {n:'Jembatan Google (Apps Script)',ok:x.status<500,st:'Server data via Google: HTTP '+x.status,ms:Math.round(performance.now()-t0)}})
+ .catch(function(e){return {n:'Jembatan Google (Apps Script)',ok:false,st:'Gagal: '+e.message,ms:Math.round(performance.now()-t0)}})})}
 function run(){var o=document.getElementById('out');o.innerHTML='<p>Memeriksa…</p>';
- Promise.all(T.map(one)).then(function(rs){o.innerHTML='';var lines=['Cek koneksi '+new Date().toLocaleString('id-ID'),navigator.userAgent];
+ Promise.all(T.map(one).concat([bridge()])).then(function(rs){o.innerHTML='';var lines=['Cek koneksi '+new Date().toLocaleString('id-ID'),navigator.userAgent];
   rs.forEach(function(r){o.innerHTML+='<div class="r"><span class="s '+(r.ok?'ok':'bad')+'">'+(r.ok?'✓ OK':'✕ GAGAL')+'</span><div><b>'+r.n+'</b><br><small>'+r.st+' · '+r.ms+' ms</small></div></div>';lines.push((r.ok?'OK   ':'GAGAL ')+r.n+' — '+r.st+' ('+r.ms+' ms)')});
   document.getElementById('txt').textContent=lines.join('\n')})}
 function copy(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('txt').textContent)}
