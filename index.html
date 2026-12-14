@@ -212,6 +212,53 @@
   .um-row .st{font-size:11px;color:#5d6b7c;white-space:nowrap}
   .um-act{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
   .um-err{color:var(--red);font-size:13px;margin:6px 0 0}
+  /* Menu satu layar (14 Des 2026): Beranda & sub menu muat satu layar HP tanpa gulir */
+  .card .ic svg,.ii svg{stroke-linecap:round;stroke-linejoin:round}
+  .card.big .ic{width:64px;height:64px;border-radius:18px;box-shadow:0 6px 14px -6px rgba(11,78,162,.45)}
+  .card.big .ic svg{width:36px;height:36px;stroke-width:1.8}
+  .card.big{border-top:1px solid var(--line)}
+  .card .count{background:#f1f4f8;border-radius:999px;padding:3px 8px}
+  .card .count.on{background:#e3f6e8;color:#1c7a39}
+  .card.it{gap:6px}
+  .card.it .top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+  .card.it .badge{white-space:nowrap}
+  .ii{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+  .ii svg{width:25px;height:25px}
+  .t0 .ii{background:#e6eefa;color:var(--blue)}.t1 .ii{background:#fde8e7;color:#c81d15}.t2 .ii{background:#fff4cc;color:#8a6a00}
+  .hero .st{opacity:.85;font-size:13px;position:relative}
+  @media (max-width:700px){
+    body.fit{height:100vh;height:100dvh;min-height:0}
+    body.fit main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px 12px}
+    body.fit footer{display:none}
+    body.fit .hero{margin:0;padding:12px 14px;flex:none;border-radius:14px}
+    body.fit .hero:before,body.fit .hero:after{display:none}
+    body.fit .hero .hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+    body.fit .hero h1{font-size:19px;margin:0}
+    body.fit .hero p{display:none}
+    body.fit .search{margin-top:8px;max-width:none}
+    body.fit .search input{height:44px;font-size:16px}
+    body.fit #menus{flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(140px,1fr));gap:10px}
+    body.fit #menus .card{min-height:0;padding:12px;gap:4px}
+    body.fit #menus .card h3{margin-top:auto;font-size:15.5px}
+    body.fit #menus .card p{font-size:12.5px;line-height:1.3}
+    body.fit #menus .count{top:12px;right:12px}
+    body.fit #results{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    body.fit .sec-head{margin:0;flex:none;gap:10px}
+    body.fit .sec-head .ic{width:40px;height:40px}
+    body.fit .sec-head .ic svg{width:22px;height:22px}
+    body.fit .sec-head h2{font-size:18px}
+    body.fit .sec-head p{font-size:12.5px;margin:0}
+    body.fit .grid.sub{flex:1;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(96px,1fr));gap:8px}
+    body.fit .grid.sub .card,body.fit #results .card{min-height:0;padding:10px;border-radius:12px}
+    body.fit .grid.sub.c2 .card:last-child:nth-child(odd){grid-column:span 2}
+    body.fit .card.it h3{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    body.fit .card.it p{font-size:12px;line-height:1.3}
+    body.fit .grid.sub.dense .card.it p{display:none}
+    body.fit .grid.sub.roomy .ii{width:56px;height:56px;border-radius:16px}
+    body.fit .grid.sub.roomy .ii svg{width:32px;height:32px}
+    body.fit .grid.sub.roomy .card.it h3{margin-top:auto;font-size:16px}
+    body.fit .grid.sub.c3 .badge{font-size:10px;padding:2px 6px}
+  }
 </style>
 </head>
 <body>
@@ -358,28 +405,61 @@ window.startApp = (function(){
   document.getElementById('uOut').addEventListener('click', () => { acct.classList.remove('open'); logout(); });
   window.addEventListener('storage', e => { if (e.key === AUTH_KEY || e.key === 'absensi-profil') renderAcct(); });
 
-  function itemCard(m, it){
+  // Ikon tiap sub menu (kunci = slug judul). Menu baru tanpa ikon memakai ikon dokumen.
+  const IP = {
+    'dashboard-sales-person':'M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-3.3 2.7-6 6-6M15 20v-6M19 20V10M11 20v-3',
+    'target':'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8zM12 12h.01',
+    'item-fokus':'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
+    'target-master-brand':'M12 3a6 6 0 100 12 6 6 0 000-12zM8.5 14l-1.5 7 5-3 5 3-1.5-7',
+    'growth-master-brand':'M3 17l6-6 4 4 8-8M15 7h6v6',
+    'target-pb':'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4',
+    'growth-pb':'M4 20h16M7 16v-4M12 16V8M17 16V5',
+    'achievement':'M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 21h8M9 17h6',
+    'outstanding-sales-by-sales-person':'M9 3h6v4H9zM9 5H5v16h14V5h-4M12 11v4l3 2',
+    'rekap-mipro':'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6',
+    'skema-incentive-sales':'M3 7h15a3 3 0 013 3v8H3zM3 7l12-4 2 4M16 13h2',
+    'stock-terupdate':'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
+    'lokasi-wms':'M12 21s-7-6.3-7-12a7 7 0 0114 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+    'outstanding':'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
+    'monthly-promotion-booklet':'M2 5h7a3 3 0 013 3v12a2 2 0 00-2-2H2zM22 5h-7a3 3 0 00-3 3v12a2 2 0 012-2h8z',
+    'annual-promotion-booklet':'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1.5S9 9 12 9zM12 9c2-4 6-4 6-1.5S15 9 12 9z',
+    'aplikasi-absensi':'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2',
+    'schedule':'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2',
+    'perubahan-jadwal':'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
+    'istirahat':'M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 11h2a2 2 0 010 4h-2M8 3v3M12 3v3',
+    'dinas-luar':'M3 8h18v12H3zM9 8V5h6v3M3 13h18M11 13v2h2v-2',
+    'form-pemakaian-hp':'M7 2h10v20H7zM11 18h2M12 7v6M9 10h6',
+    'rekap-pemakaian-hp':'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+    'basic-selling-step':'M3 20h5v-5h5v-5h5V5h3',
+    'product-knowledge':'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z',
+    'video-training':'M4 5h16v14H4zM10 9l5 3-5 3z',
+    'quiz-evaluasi':'M4 4h16v16H4zM8 12l3 3 5-6'
+  };
+  const itemIcon = it => { const d = IP[slug(it.title)]; return d ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+d+'"/></svg>' : ICONS.doc; };
+
+  function itemCard(m, it, i){
     const ready = !!(it.url || it.gallery);
-    return '<a class="card c-'+m.color+'" href="#/'+m.id+'/'+slug(it.title)+'" data-q="'+esc((it.title+' '+it.subtitle+' '+m.title).toLowerCase())+'">'+
-      '<div class="ic">'+ICONS.doc+'</div>'+
-      '<h3>'+esc(it.title)+'</h3><p>'+esc(it.subtitle||'')+'</p>'+
-      '<span class="badge '+(ready?'ok':'soon')+'">'+(ready?'Tersedia':'Segera hadir')+'</span></a>';
+    return '<a class="card it t'+((i||0)%3)+'" href="#/'+m.id+'/'+slug(it.title)+'" data-q="'+esc((it.title+' '+it.subtitle+' '+m.title).toLowerCase())+'">'+
+      '<div class="top"><span class="ii">'+itemIcon(it)+'</span>'+
+      '<span class="badge '+(ready?'ok':'soon')+'">'+(ready?'Tersedia':'Segera hadir')+'</span></div>'+
+      '<h3>'+esc(it.title)+'</h3><p>'+esc(it.subtitle||'')+'</p></a>';
   }
 
   function home(){
     renderNav(null);
+    document.body.classList.add('fit');
     app.innerHTML =
-      '<section class="hero"><h1>'+esc(S.title)+'</h1><p>'+esc(S.store)+' · Portal informasi & tools tim toko</p>'+
+      '<section class="hero"><div class="hrow"><h1>'+esc(S.title)+'</h1></div><p>'+esc(S.store)+' · Portal informasi & tools tim toko</p>'+
       '<div class="search"><input id="q" type="search" placeholder="Cari menu… (mis. target, stok, jadwal)"></div></section>'+
       '<div class="grid" id="menus">'+
       S.menus.map(m => {
         const n = m.items.length, r = m.items.filter(i=>i.url||i.gallery).length;
-        return '<a class="card big c-'+m.color+'" href="#/'+m.id+'"><span class="count">'+r+'/'+n+' aktif</span>'+
+        return '<a class="card big c-'+m.color+'" href="#/'+m.id+'"><span class="count'+(r?' on':'')+'">'+r+'/'+n+' aktif</span>'+
           '<div class="ic">'+(ICONS[m.icon]||ICONS.doc)+'</div><h3>'+esc(m.title)+'</h3><p>'+esc(m.subtitle)+'</p></a>';
       }).join('')+
       '</div><div class="grid" id="results" style="display:none"></div><div class="noresult" id="nores" style="display:none">Menu tidak ditemukan.</div>';
 
-    const all = S.menus.flatMap(m => m.items.map(it => itemCard(m,it))).join('');
+    const all = S.menus.flatMap(m => m.items.map((it,i) => itemCard(m,it,i))).join('');
     const res = document.getElementById('results');
     res.innerHTML = all;
     document.getElementById('q').addEventListener('input', e => {
@@ -394,11 +474,13 @@ window.startApp = (function(){
 
   function section(m){
     renderNav(m.id);
+    document.body.classList.add('fit');
+    const n = m.items.length, cols = n > 12 ? 3 : 2, rows = Math.ceil(n / cols);
     app.innerHTML =
       '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div>'+
       '<div class="sec-head c-'+m.color+'"><div class="ic" style="background:var(--c);'+(m.color==='yellow'?'color:var(--ink)':'')+'">'+(ICONS[m.icon]||ICONS.doc)+'</div>'+
       '<div><h2>'+esc(m.title)+'</h2><p>'+esc(m.subtitle)+'</p></div></div>'+
-      '<div class="grid">'+m.items.map(it => itemCard(m,it)).join('')+'</div>';
+      '<div class="grid sub c'+cols+(n > 8 ? ' dense' : '')+(n <= 6 ? ' roomy' : '')+'" style="--cols:'+cols+';--rows:'+rows+'">'+m.items.map((it,i) => itemCard(m,it,i)).join('')+'</div>';
   }
 
   function item(m, it){
@@ -646,6 +728,7 @@ window.startApp = (function(){
 
   function route(){
     nav.classList.remove('open');
+    document.body.classList.remove('fit');
     const parts = location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
     const m = parts[0] && menuById(parts[0]);
     if(!m) home();
