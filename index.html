@@ -189,6 +189,29 @@
   @media (display-mode: standalone){ .install{display:none!important} }
 
   footer{text-align:center;font-size:12px;color:var(--muted);padding:18px}
+
+  /* Unggah promo (Manager, Store Manager & TL CS-PnD) */
+  .up-new{position:absolute;top:8px;left:8px;background:var(--yellow);color:var(--ink);font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px}
+  .up-del{position:absolute;bottom:10px;right:10px;width:30px;height:30px;border-radius:8px;border:0;background:#fde2e2;color:var(--red);font-size:15px;font-weight:800;cursor:pointer;z-index:2}
+  .pdf-thumb{width:100%;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fff4f4;color:var(--red);font-weight:800}
+  .pdf-thumb svg{width:56px;height:56px}
+  .um{position:fixed;inset:0;background:rgba(10,18,32,.55);z-index:60;display:none;align-items:flex-end;justify-content:center}
+  .um.open{display:flex}
+  .um-box{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 22px}
+  @media(min-width:640px){.um{align-items:center}.um-box{border-radius:18px}}
+  .um-box h3{margin:0 0 4px;font-size:18px}
+  .um-box .sub{margin:0 0 14px;color:#5d6b7c;font-size:13px}
+  .um-f{display:block;margin:0 0 12px;font-size:13px;font-weight:700;color:#1b2430}
+  .um-f select,.um-f input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;font-weight:400}
+  .um-drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed #b9c6d8;border-radius:12px;padding:18px;text-align:center;cursor:pointer;color:var(--blue);font-weight:700;background:#f7f9fc}
+  .um-drop small{color:#5d6b7c;font-weight:400}
+  .um-list{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+  .um-row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .um-row img,.um-row .pf{width:46px;height:60px;object-fit:cover;border-radius:6px;flex:none;background:#fff4f4;color:var(--red);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+  .um-row input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .um-row .st{font-size:11px;color:#5d6b7c;white-space:nowrap}
+  .um-act{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .um-err{color:var(--red);font-size:13px;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -383,7 +406,7 @@ window.startApp = (function(){
     let body;
     if(it.gallery){
       const g = it.gallery;
-      body = '<div class="gal-head"><strong>'+esc(g.heading||it.title)+'</strong>'+(g.note?'<p>'+esc(g.note)+'</p>':'')+'</div>'+
+      body = '<div id="upArea"></div><div class="gal-head"><strong>'+esc(g.heading||it.title)+'</strong>'+(g.note?'<p>'+esc(g.note)+'</p>':'')+'</div>'+
         '<div class="gallery">'+g.images.map((im,i)=>
           '<div class="g-item" data-i="'+i+'"><img src="'+esc(im.src)+'" alt="'+esc(im.title)+'" loading="lazy" onload="if(this.naturalWidth>this.naturalHeight)this.classList.add(\'wide\')">'+
           '<div class="g-cap"><b>'+esc(im.title)+'</b>'+(im.period?'<span>'+esc(im.period)+'</span>':'')+'</div></div>').join('')+'</div>'+
@@ -402,9 +425,11 @@ window.startApp = (function(){
     app.innerHTML =
       '<div class="crumb"><a href="#/">Home</a> › <a href="#/'+m.id+'">'+esc(m.title)+'</a> › '+esc(it.title)+'</div>'+
       '<div class="viewer'+(body.startsWith('<iframe') ? ' emb' : '')+'"><div class="viewer-bar"><h2>'+esc(it.title)+'</h2>'+
+      (it.gallery ? '<button class="btn" id="upBtn" type="button" hidden>⬆ Unggah file</button>' : '')+
       '<a class="btn ghost" href="#/'+m.id+'">← Kembali</a>'+
       '</div>'+body+'</div>';
     if(it.gallery){
+      promoUploads();
       app.querySelectorAll('.g-item[data-i]').forEach(el => el.addEventListener('click', () => openLB(it.gallery.images, +el.dataset.i)));
       app.querySelectorAll('.g-item[data-d]').forEach(el => el.addEventListener('click', () => {
         const dc = it.gallery.docs[+el.dataset.d], n = dc.pages.length;
@@ -412,6 +437,166 @@ window.startApp = (function(){
       }));
     }
   }
+
+
+  // ===== Unggah file Monthly Promotion (Manager, Store Manager & TL CS-PnD) =====
+  // File di Supabase Storage (bucket publik "promo"), daftar di tabel promo_files. Hak unggah/hapus dijaga di database.
+  const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const ymNow = (add) => { const d = new Date(Date.now() + 7*3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + (add||0)); return d.toISOString().slice(0,7); };
+  const ymText = ym => BULAN[+ym.slice(5,7)-1] + ' ' + ym.slice(0,4);
+  const pubUrl = path => SB_URL + '/storage/v1/object/public/promo/' + path.split('/').map(encodeURIComponent).join('/');
+  const PDF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
+  async function token(){
+    let ses = session(); if (!ses) return null;
+    if (!ses.expires_at || ses.expires_at*1000 < Date.now() + 60e3) {
+      try {
+        const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:{ apikey: SB_KEY, 'content-type':'application/json' }, body: JSON.stringify({ refresh_token: ses.refresh_token }) });
+        if (!r.ok) return null;
+        const n = await r.json(); ses = Object.assign({}, ses, n, { expires_at: n.expires_at || Math.floor(Date.now()/1000) + (n.expires_in||3600) });
+        localStorage.setItem(AUTH_KEY, JSON.stringify(ses));
+      } catch(e){ return null; }
+    }
+    return ses.access_token;
+  }
+  async function sbRpc(name, args, auth){
+    const h = { apikey: SB_KEY, 'content-type':'application/json' };
+    if (auth) { const t = await token(); if (!t) throw new Error('Sesi login habis. Masuk lagi di Aplikasi Absensi.'); h.Authorization = 'Bearer ' + t; }
+    const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method:'POST', headers:h, body: JSON.stringify(args||{}) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && (j.message || j.error)) || ('Gagal (' + r.status + ')'));
+    return j;
+  }
+  let canUp = null, upFiles = [];
+  async function promoUploads(){
+    const area = document.getElementById('upArea'), btn = document.getElementById('upBtn');
+    if (!area) return;
+    if (canUp === null && session()) { try { canUp = !!(await sbRpc('promo_can_upload', {}, true)); } catch(e){ canUp = false; } }
+    if (btn && canUp) { btn.hidden = false; btn.onclick = openUp; }
+    try {
+      const months = [ymNow(0), ymNow(1)];
+      const r = await fetch(SB_URL + '/rest/v1/promo_files?select=id,month,kind,title,period,path,created_at&month=in.(' + months.join(',') + ')&order=created_at.desc',
+        { headers: { apikey: SB_KEY } });
+      upFiles = r.ok ? await r.json() : [];
+    } catch(e){ upFiles = []; }
+    if (!document.getElementById('upArea')) return;
+    drawUploads();
+  }
+  function drawUploads(){
+    const area = document.getElementById('upArea'); if (!area) return;
+    const by = {}; upFiles.forEach(f => (by[f.month] = by[f.month] || []).push(f));
+    const fresh = f => Date.now() - Date.parse(f.created_at) < 7*864e5;
+    area.innerHTML = Object.keys(by).sort().map(ym =>
+      '<div class="gal-head"><strong>Unggahan ' + (ym === ymNow(0) ? 'bulan ini' : 'bulan depan') + ' · ' + ymText(ym) + '</strong><p>Diunggah Manager / TL CS-PnD · ' + by[ym].length + ' file</p></div>' +
+      '<div class="gallery">' + by[ym].map(f =>
+        '<div class="g-item" data-u="' + f.id + '">' + (fresh(f) ? '<span class="up-new">Baru</span>' : '') +
+        (canUp ? '<button class="up-del" type="button" data-del="' + f.id + '" aria-label="Hapus ' + esc(f.title) + '" title="Hapus">🗑</button>' : '') +
+        (f.kind === 'dokumen' ? '<span class="g-pg">PDF</span><div class="pdf-thumb">' + PDF_IC + '<span>PDF</span></div>'
+                              : '<img src="' + esc(pubUrl(f.path)) + '" alt="' + esc(f.title) + '" loading="lazy" onload="if(this.naturalWidth>this.naturalHeight)this.classList.add(\'wide\')">') +
+        '<div class="g-cap"><b>' + esc(f.title) + '</b>' + (f.period ? '<span>' + esc(f.period) + '</span>' : '') + '</div></div>').join('') + '</div>' +
+      '<div class="g-sec" style="margin-bottom:0"></div>').join('');
+    area.querySelectorAll('.g-item[data-u]').forEach(el => el.addEventListener('click', e => {
+      if (e.target.closest('[data-del]')) return;
+      const f = upFiles.find(x => x.id == el.dataset.u);
+      if (f.kind === 'dokumen') { window.open(pubUrl(f.path), '_blank', 'noopener'); return; }
+      const imgs = upFiles.filter(x => x.month === f.month && x.kind === 'gambar');
+      openLB(imgs.map(x => ({ src: pubUrl(x.path), title: x.title, period: x.period })), imgs.indexOf(f));
+    }));
+    area.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async e => {
+      e.stopPropagation();
+      const f = upFiles.find(x => x.id == b.dataset.del);
+      if (!confirm('Hapus "' + f.title + '" dari Monthly Promotion?')) return;
+      try {
+        const path = await sbRpc('promo_delete', { p_id: f.id }, true);
+        const t = await token();
+        await fetch(SB_URL + '/storage/v1/object/promo/' + path, { method:'DELETE', headers:{ apikey: SB_KEY, Authorization:'Bearer ' + t } }).catch(() => {});
+        upFiles = upFiles.filter(x => x.id !== f.id); drawUploads(); note('File dihapus.');
+      } catch(err){ alert(err.message); }
+    }));
+  }
+
+  // Lembar unggah
+  const um = document.createElement('div'); um.className = 'um';
+  um.innerHTML = '<div class="um-box" role="dialog" aria-label="Unggah file promo"><h3>Unggah file promo</h3>' +
+    '<p class="sub">Gambar (JPG/PNG) atau dokumen S&amp;K (PDF), maks. 15 MB per file. Langsung tampil untuk semua tim.</p>' +
+    '<label class="um-f">Bulan promo<select id="umMonth"></select></label>' +
+    '<label class="um-drop" for="umFile">⬆ Pilih file<small>Bisa pilih beberapa sekaligus</small></label>' +
+    '<input id="umFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>' +
+    '<div class="um-list" id="umList"></div>' +
+    '<label class="um-f">Periode promo (opsional)<input id="umPeriod" type="text" maxlength="60" placeholder="mis. 1–31 Des 2026"></label>' +
+    '<p class="um-err" id="umErr"></p>' +
+    '<div class="um-act"><button class="btn ghost" type="button" id="umCancel">Batal</button><button class="btn" type="button" id="umGo" disabled>Unggah</button></div></div>';
+  document.body.appendChild(um);
+  let pick = [], busy = false;
+  const umList = um.querySelector('#umList'), umGo = um.querySelector('#umGo'), umErr = um.querySelector('#umErr');
+  function openUp(){
+    if (busy) { um.classList.add('open'); return; }
+    um.querySelector('#umMonth').innerHTML = [0,1].map(k => '<option value="' + ymNow(k) + '">' + ymText(ymNow(k)) + (k ? ' (bulan depan)' : ' (bulan ini)') + '</option>').join('');
+    pick = []; umList.innerHTML = ''; umErr.textContent = ''; um.querySelector('#umPeriod').value = ''; umGo.disabled = true; umGo.textContent = 'Unggah';
+    um.classList.add('open');
+  }
+  const closeUp = () => { if (!busy) um.classList.remove('open'); };
+  um.addEventListener('click', e => { if (e.target === um) closeUp(); });
+  um.querySelector('#umCancel').addEventListener('click', closeUp);
+  um.querySelector('#umFile').addEventListener('change', e => {
+    const bad = [];
+    [...e.target.files].forEach(f => {
+      if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)) { bad.push(f.name + ' (jenis tidak didukung)'); return; }
+      if (f.size > 15*1024*1024) { bad.push(f.name + ' (lebih dari 15 MB)'); return; }
+      pick.push({ f, title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) });
+    });
+    e.target.value = ''; umErr.textContent = bad.length ? 'Dilewati: ' + bad.join(', ') : '';
+    drawPick();
+  });
+  function drawPick(){
+    umList.innerHTML = pick.map((p, i) => '<div class="um-row">' +
+      (p.f.type === 'application/pdf' ? '<span class="pf">PDF</span>' : '<img alt="" src="' + (p.url = p.url || URL.createObjectURL(p.f)) + '">') +
+      '<input type="text" data-t="' + i + '" value="' + esc(p.title) + '" maxlength="120" aria-label="Judul file ' + (i+1) + '">' +
+      '<span class="st" data-s="' + i + '">' + (p.st || (Math.round(p.f.size/1024) + ' KB')) + '</span></div>').join('');
+    umList.querySelectorAll('[data-t]').forEach(inp => inp.addEventListener('input', () => { pick[+inp.dataset.t].title = inp.value; }));
+    umGo.disabled = !pick.length || busy;
+    umGo.textContent = pick.length ? 'Unggah ' + pick.length + ' file' : 'Unggah';
+  }
+  // Gambar besar diperkecil (maks. 1800 px, JPEG) agar cepat dibuka di HP.
+  function shrink(file){
+    return new Promise(res => {
+      if (file.type === 'application/pdf') return res(file);
+      const img = new Image(), u = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (k === 1 && file.size < 1.5*1024*1024) { URL.revokeObjectURL(u); return res(file); }
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => { URL.revokeObjectURL(u); res(b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type:'image/jpeg' }) : file); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(u); res(file); };
+      img.src = u;
+    });
+  }
+  umGo.addEventListener('click', async () => {
+    const month = um.querySelector('#umMonth').value, period = um.querySelector('#umPeriod').value.trim();
+    if (pick.some(p => !p.title.trim())) { umErr.textContent = 'Isi judul untuk setiap file.'; return; }
+    busy = true; umGo.disabled = true; umErr.textContent = '';
+    let ok = 0;
+    for (let i = 0; i < pick.length; i++) {
+      const p = pick[i]; if (p.done) { ok++; continue; }
+      const st = s2 => { p.st = s2; const el = umList.querySelector('[data-s="' + i + '"]'); if (el) el.textContent = s2; };
+      try {
+        st('Menyiapkan…');
+        const f = await shrink(p.f), ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
+        const path = month + '/' + Date.now() + '-' + (slug(p.title) || 'promo').slice(0, 50) + '.' + ext;
+        const t = await token(); if (!t) throw new Error('Sesi login habis. Masuk lagi di Aplikasi Absensi.');
+        st('Mengunggah…');
+        const r = await fetch(SB_URL + '/storage/v1/object/promo/' + path, { method:'POST', headers:{ apikey: SB_KEY, Authorization:'Bearer ' + t, 'content-type': f.type, 'x-upsert':'false', 'cache-control':'31536000' }, body: f });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || j.error || ('Gagal unggah (' + r.status + ')')); }
+        await sbRpc('promo_add', { p_month: month, p_title: p.title.trim(), p_period: period, p_path: path, p_mime: f.type, p_size_kb: Math.round(f.size/1024) }, true);
+        p.done = true; ok++; st('✓ Terunggah');
+      } catch(err){ st('Gagal'); umErr.textContent = p.title + ': ' + err.message; }
+    }
+    busy = false;
+    if (ok === pick.length) { um.classList.remove('open'); note(ok + ' file promo terunggah.'); }
+    else { umGo.disabled = false; umGo.textContent = 'Coba lagi yang gagal'; }
+    promoUploads();
+  });
 
   // Lightbox (layar penuh, zoom, geser)
   const lb = document.createElement('div');
