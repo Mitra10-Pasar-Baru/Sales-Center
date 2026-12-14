@@ -254,9 +254,22 @@
     body.fit .card.it h3{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     body.fit .card.it p{font-size:12px;line-height:1.3}
     body.fit .grid.sub.dense .card.it p{display:none}
-    body.fit .grid.sub.roomy .ii{width:56px;height:56px;border-radius:16px}
-    body.fit .grid.sub.roomy .ii svg{width:32px;height:32px}
-    body.fit .grid.sub.roomy .card.it h3{margin-top:auto;font-size:16px}
+    /* 5–8 menu: kotak 2 kolom tinggi tetap; 1–4 menu: daftar satu kolom (tidak memenuhi layar) */
+    body.fit .grid.sub.fixed,body.fit .grid.sub.list{flex:none;grid-template-rows:none}
+    body.fit .grid.sub.fixed{grid-auto-rows:150px;gap:10px}
+    body.fit .grid.sub.fixed .ii{width:48px;height:48px;border-radius:14px}
+    body.fit .grid.sub.fixed .ii svg{width:27px;height:27px}
+    body.fit .grid.sub.fixed .card.it h3{margin-top:auto;font-size:15px}
+    body.fit .grid.sub.fixed .card.it p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    body.fit .grid.sub.list{grid-template-columns:minmax(0,1fr);gap:10px}
+    body.fit .grid.sub.list .card.it{display:grid;grid-template-columns:56px minmax(0,1fr) 20px;grid-template-areas:"i t c" "i p c" "i b c";column-gap:12px;row-gap:2px;align-items:center;padding:12px;border-radius:14px}
+    body.fit .grid.sub.list .top{display:contents}
+    body.fit .grid.sub.list .ii{grid-area:i;width:56px;height:56px;border-radius:16px}
+    body.fit .grid.sub.list .ii svg{width:30px;height:30px}
+    body.fit .grid.sub.list .card.it h3{grid-area:t;font-size:16px;font-weight:800}
+    body.fit .grid.sub.list .card.it p{grid-area:p;font-size:13px}
+    body.fit .grid.sub.list .badge{grid-area:b;justify-self:start;margin-top:4px}
+    body.fit .grid.sub.list .card.it:after{content:"";grid-area:c;width:9px;height:9px;border-right:2.4px solid #8a96a6;border-top:2.4px solid #8a96a6;transform:rotate(45deg);justify-self:center}
     body.fit .grid.sub.c3 .badge{font-size:10px;padding:2px 6px}
   }
 </style>
@@ -480,7 +493,7 @@ window.startApp = (function(){
       '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div>'+
       '<div class="sec-head c-'+m.color+'"><div class="ic" style="background:var(--c);'+(m.color==='yellow'?'color:var(--ink)':'')+'">'+(ICONS[m.icon]||ICONS.doc)+'</div>'+
       '<div><h2>'+esc(m.title)+'</h2><p>'+esc(m.subtitle)+'</p></div></div>'+
-      '<div class="grid sub c'+cols+(n > 8 ? ' dense' : '')+(n <= 6 ? ' roomy' : '')+'" style="--cols:'+cols+';--rows:'+rows+'">'+m.items.map((it,i) => itemCard(m,it,i)).join('')+'</div>';
+      '<div class="grid sub c'+(n <= 4 ? 1 : cols)+(n > 8 ? ' dense' : n <= 4 ? ' list' : ' fixed')+'" style="--cols:'+cols+';--rows:'+rows+'">'+m.items.map((it,i) => itemCard(m,it,i)).join('')+'</div>';
   }
 
   function item(m, it){
