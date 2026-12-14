@@ -98,7 +98,7 @@ window.SITE = {
         { title: "Aplikasi Absensi", subtitle: "Scan QR, jadwal, pengajuan & approval", url: "absensi/", embed: true },
         { title: "Schedule", subtitle: "Jadwal kerja saya", url: "absensi/#/jadwal", embed: true },
         { title: "Perubahan Jadwal", subtitle: "Form tukar / ubah jadwal", url: "absensi/#/pengajuan/baru?type=tukar_jadwal", embed: true },
-        { title: "Istirahat", subtitle: "Rekap istirahat & keluar hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=absen", embed: true },
+        { title: "Istirahat", subtitle: "Rekap istirahat & keluar hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=istirahat", embed: true },
         { title: "Dinas Luar", subtitle: "Form izin dinas luar", url: "absensi/#/pengajuan/baru?type=dinas_luar", embed: true }
       ]
     },
