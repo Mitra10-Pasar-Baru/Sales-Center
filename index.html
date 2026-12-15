@@ -496,7 +496,7 @@ window.startApp = (function(){
       '<div class="grid sub c'+(n <= 4 ? 1 : cols)+(n > 8 ? ' dense' : n <= 4 ? ' list' : ' fixed')+'" style="--cols:'+cols+';--rows:'+rows+'">'+m.items.map((it,i) => itemCard(m,it,i)).join('')+'</div>';
   }
 
-  function item(m, it){
+  function item(m, it, sub){
     renderNav(m.id);
     let body;
     if(it.gallery){
@@ -515,7 +515,8 @@ window.startApp = (function(){
     }else if(it.embed === false){
       body = '<div class="empty"><div class="big">🔗</div>Konten ini dibuka di tab baru.<br><br><a class="btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">Buka '+esc(it.title)+'</a></div>';
     }else{
-      body = '<iframe src="'+esc(embedUrl(it.url))+'" loading="lazy" allow="camera; fullscreen" allowfullscreen></iframe>';
+      const src = sub && sub.startsWith('/') && /^absensi\//.test(it.url) ? it.url.split('#')[0]+'#'+sub : embedUrl(it.url);
+      body = '<iframe src="'+esc(src)+'" loading="lazy" allow="camera; fullscreen" allowfullscreen></iframe>';
     }
     app.innerHTML =
       '<div class="crumb"><a href="#/">Home</a> › <a href="#/'+m.id+'">'+esc(m.title)+'</a> › '+esc(it.title)+'</div>'+
@@ -747,7 +748,9 @@ window.startApp = (function(){
     if(!m) home();
     else if(parts[1]){
       const it = m.items.find(i => slug(i.title) === parts[1]);
-      it ? item(m,it) : section(m);
+      // Sisa alamat setelah menu (#/absensi/aplikasi-absensi/pengajuan/12) = halaman di dalam aplikasi tersemat.
+      const sub = location.hash.replace(/^#\/?/,'').slice((parts[0]+'/'+parts[1]).length);
+      it ? item(m,it,sub) : section(m);
     } else section(m);
     // Breadcrumb dipindah ke header (Alternatif C).
     const mc = document.querySelector('main .crumb'), hc = document.getElementById('hcrumb');
