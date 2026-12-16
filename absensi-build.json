@@ -2,6 +2,6 @@
   "repo": "Mitra10-Pasar-Baru/Absensi-Mitra10-Pasar-Baru-2027",
   "ref": "claude/lp-pintu",
   "catatan": "Ubah 'ref' (branch/commit kode absensi) lalu commit file ini untuk membangun ulang. 'target': absensi (live) atau absensi-uji (uji coba).",
-  "build": "4a00aca live: reset kata sandi oleh Manager on duty/HR, SM tanpa scan hanya saat Libur/Cuti",
+  "build": "13e17e0 live: rekan lain di detail approval hanya jabatan & bagian yang sama",
   "target": "absensi"
 }
