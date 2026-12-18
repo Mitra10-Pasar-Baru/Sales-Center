@@ -1,9 +1,10 @@
 /* Service worker — Digital Sales Center Mitra10 Pasar Baru
    - Halaman & links.js: ambil dari internet dulu (selalu terbaru), cadangan offline dari cache.
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
+   - Folder aplikasi-sales/: selalu ambil dari internet (data harian), cache hanya cadangan offline.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v13';
+const VERSION = 'sc-v14';
 const CORE = ['./', 'index.html', 'links.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
@@ -28,7 +29,8 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith(scopePath + 'absensi/')) return; // diurus service worker absensi
 
   const isPage = req.mode === 'navigate';
-  const isFresh = isPage || /\/(index\.html|links\.js|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath;
+  const isFresh = isPage || /\/(index\.html|links\.js|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
+    || url.pathname.startsWith(scopePath + 'aplikasi-sales/'); // data sales selalu terbaru
 
   if (isFresh) {
     // network-first; simpan tanpa ?v= supaya cadangan offline selalu ketemu

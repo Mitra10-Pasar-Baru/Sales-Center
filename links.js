@@ -20,21 +20,28 @@ window.SITE = {
     {
       id: "sales-center",
       title: "SALES CENTER",
-      subtitle: "Dashboard, target & achievement sales",
+      subtitle: "Dashboard, target & achievement sales · khusus tim sales",
       color: "blue",
       icon: "chart",
+      access: "sales",
       items: [
-        { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "", embed: true },
-        { title: "Target", subtitle: "Target sales toko & per orang", url: "", embed: true },
-        { title: "Item Fokus", subtitle: "Daftar item fokus bulan berjalan", url: "", embed: true },
-        { title: "Target Master Brand", subtitle: "Target per master brand", url: "", embed: true },
-        { title: "Growth Master Brand", subtitle: "Pertumbuhan per master brand", url: "", embed: true },
-        { title: "Target PB", subtitle: "Target private brand", url: "", embed: true },
-        { title: "Growth PB", subtitle: "Pertumbuhan private brand", url: "", embed: true },
-        { title: "Achievement", subtitle: "Pencapaian vs target", url: "", embed: true },
-        { title: "Outstanding Sales by Sales Person", subtitle: "Order outstanding per sales person", url: "", embed: true },
-        { title: "Rekap MIPRO", subtitle: "Rekap penjualan MIPRO", url: "", embed: true },
-        { title: "Skema Incentive Sales", subtitle: "Skema & ketentuan insentif", url: "", embed: true }
+        /* Aplikasi tim sales (folder aplikasi-sales/) dan laporan sub menu (aplikasi-sales/laporan.html#<halaman>).
+           Data TIDAK disimpan di situs ini: dibaca dari database toko setelah login Aplikasi Absensi,
+           dibatasi menurut peran & zona. Update data (upload Excel) lewat tombol di tiap sub menu, khusus TL ke atas.
+           access: "sales" = menu hanya bisa dibuka tim sales, Manager, Store Manager dan HR.
+           color = warna ikon sub menu (sama dengan warna halaman laporannya). */
+        { title: "Aplikasi Sales", subtitle: "Target harian, stok & pareto, follow up transaksi", url: "aplikasi-sales/", embed: true, color: "#1c2230" },
+        { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "aplikasi-sales/laporan.html#dashboard-sales-person", embed: true, color: "#1f6feb" },
+        { title: "Target", subtitle: "Target sales toko & per orang", url: "aplikasi-sales/laporan.html#target", embed: true, color: "#6a3fd1" },
+        { title: "Item Fokus", subtitle: "Daftar item fokus bulan berjalan", url: "aplikasi-sales/laporan.html#item-fokus", embed: true, color: "#d97706" },
+        { title: "Target Master Brand", subtitle: "Target per master brand", url: "aplikasi-sales/laporan.html#target-master-brand", embed: true, color: "#0f766e" },
+        { title: "Growth Master Brand", subtitle: "Pertumbuhan per master brand", url: "aplikasi-sales/laporan.html#growth-master-brand", embed: true, color: "#1a7f37" },
+        { title: "Target PB", subtitle: "Target private brand", url: "aplikasi-sales/laporan.html#target-pb", embed: true, color: "#be185d" },
+        { title: "Growth PB", subtitle: "Pertumbuhan private brand", url: "aplikasi-sales/laporan.html#growth-pb", embed: true, color: "#0891b2" },
+        { title: "Achievement", subtitle: "Pencapaian vs target", url: "aplikasi-sales/laporan.html#achievement", embed: true, color: "#ea580c" },
+        { title: "Outstanding Sales by Sales Person", subtitle: "Order outstanding per sales person", url: "aplikasi-sales/laporan.html#outstanding-sales-by-sales-person", embed: true, color: "#c62828" },
+        { title: "Rekap MIPRO", subtitle: "Rekap penjualan MIPRO", url: "aplikasi-sales/laporan.html#rekap-mipro", embed: true, color: "#4338ca" },
+        { title: "Skema Incentive Sales", subtitle: "Skema & ketentuan insentif", url: "aplikasi-sales/laporan.html#skema-incentive-sales", embed: true, color: "#854d0e" }
       ]
     },
     {
