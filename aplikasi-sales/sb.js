@@ -4,29 +4,87 @@
 (function (root) {
   const SB_URL = 'https://yxflpclvhoxjimeftmmr.supabase.co', SB_KEY = 'sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD', AUTH_KEY = 'absensi-auth';
   const ses = () => { try { const v = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return v && v.access_token ? v : null; } catch (e) { return null; } };
+  // satu pembaruan token untuk semua permintaan yang berjalan bersamaan (refresh token hanya sekali pakai)
+  let refP = null;
   async function token() {
-    let s = ses(); if (!s) return null;
-    if (!s.expires_at || s.expires_at * 1000 < Date.now() + 60e3) {
-      try {
-        const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
-        if (!r.ok) return null;
-        const n = await r.json(); s = Object.assign({}, s, n, { expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
-        localStorage.setItem(AUTH_KEY, JSON.stringify(s));
-      } catch (e) { return null; }
-    }
-    return s.access_token;
+    const s = ses(); if (!s) return null;
+    if (s.expires_at && s.expires_at * 1000 >= Date.now() + 60e3) return s.access_token;
+    if (!refP) refP = (async () => {
+      let r;
+      try { r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) }); }
+      catch (e) { throw new NetErr(); }
+      if (r.status >= 500) throw new NetErr();   // server sedang bermasalah: bukan berarti keluar akun
+      if (!r.ok) return null;
+      const n = await r.json(); const v = Object.assign({}, s, n, { expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
+      localStorage.setItem(AUTH_KEY, JSON.stringify(v));
+      return v.access_token;
+    })().finally(() => { refP = null; });
+    return refP;
   }
   class NoLogin extends Error {}
+  class NetErr extends Error { constructor() { super('Tidak ada koneksi internet'); this.net = true; } }
   async function rpc(name, args) {
     const t = await token(); if (!t) throw new NoLogin('Masuk dulu di Aplikasi Absensi (menu ABSENSI › Aplikasi Absensi) dengan NIK dan kata sandi.');
-    const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(args || {}) });
+    let r;
+    try { r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(args || {}) }); }
+    catch (e) { throw new NetErr(); }
     const j = await r.json().catch(() => null);
     if (!r.ok) throw new Error((j && (j.message || j.error)) || ('Gagal memuat (' + r.status + ')'));
     return j;
   }
+
+  /* ---------- data terakhir disimpan di HP (IndexedDB), per akun ----------
+     Halaman bisa langsung tampil dari data terakhir, lalu diperbarui dari internet.
+     Saat sinyal hilang, data terakhir tetap bisa dibuka. Data akun lain di HP yang sama dibuang. */
+  const uid = () => { const s = ses(); return s && s.user && s.user.id || null; };
+  let dbP = null;
+  // sudah keluar akun: hapus data yang tersimpan di HP
+  if (!ses()) { try { indexedDB.deleteDatabase('sales-cache'); } catch (e) { /* abaikan */ } }
+  const idb = () => dbP || (dbP = new Promise((ok, no) => {
+    try { const q = indexedDB.open('sales-cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }
+    catch (e) { no(e); }
+  }).then(db => { const u = uid(); if (u) prune(db, u); return db; }).catch(() => { dbP = null; return null; }));
+  function prune(db, u) {
+    try { const st = db.transaction('kv', 'readwrite').objectStore('kv'); const q = st.getAllKeys();
+      q.onsuccess = () => q.result.forEach(k => { if (String(k).indexOf(u + '|') !== 0) st.delete(k); }); } catch (e) { /* abaikan */ }
+  }
+  const ckey = (name, args) => { const u = uid(); return u ? u + '|' + name + '|' + JSON.stringify(args || {}) : null; };
+  async function cget(name, args) {
+    const k = ckey(name, args), db = k && await idb(); if (!db) return null;
+    return new Promise(ok => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  }
+  async function cput(name, args, v) {
+    const k = ckey(name, args), db = k && await idb(); if (!db) return;
+    try { db.transaction('kv', 'readwrite').objectStore('kv').put({ v, t: Date.now() }, k); } catch (e) { /* penyimpanan penuh: abaikan */ }
+  }
+  // ambil dari internet dan simpan; bila tidak ada koneksi pakai data terakhir (hasil diberi tanda lewat SALES.offline)
+  async function rpcC(name, args) {
+    try { const v = await rpc(name, args); cput(name, args, v); root.SALES.offline = 0; return v; }
+    catch (e) { if (!e.net) throw e; const c = await cget(name, args); if (!c) throw e; root.SALES.offline = c.t; return c.v; }
+  }
+  // tampil cepat: cb(data, {cached:true, t}) dari HP dulu, lalu cb(data, {cached:false}) dari internet bila berbeda.
+  // Hasil promise: data terbaru (atau data HP bila offline).
+  async function swr(name, args, cb) {
+    const c = await cget(name, args); let sc = null;
+    if (c) { sc = JSON.stringify(c.v); try { cb(c.v, { cached: true, t: c.t }); } catch (e) { console.error(e); } }
+    let v;
+    try { v = await rpc(name, args); }
+    catch (e) { if (e.net && c) { root.SALES.offline = c.t; cb(c.v, { cached: true, t: c.t, offline: true }); return c.v; } throw e; }
+    root.SALES.offline = 0;
+    if (JSON.stringify(v) !== sc) { cput(name, args, v); cb(v, { cached: false, changed: !!c }); }
+    return v;
+  }
+
+  const accChk = a => { if (!a || !a.ok) { const e = new Error(a && a.msg || 'Menu Sales Center hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.'); e.denied = true; throw e; } return a; };
   let accP = null;
-  const access = () => accP || (accP = rpc('sales_access').then(a => { if (!a || !a.ok) { const e = new Error(a && a.msg || 'Menu Sales Center hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.'); e.denied = true; throw e; } return a; }));
-  const get = kind => rpc('sales_get', { p_kind: kind });
+  const access = () => accP || (accP = rpcC('sales_access').then(accChk).catch(e => { accP = null; throw e; }));
+  const get = kind => rpcC('sales_get', { p_kind: kind });
+  const watch = (kind, cb) => swr('sales_get', { p_kind: kind }, cb);
+  // simpan ulang data di HP setelah diubah di layar (mis. tanda follow up)
+  const keep = (kind, v) => cput('sales_get', { p_kind: kind }, v);
+  // tandai nota sudah di-follow up (undo=true membatalkan tanda hari ini milik sendiri)
+  const cached = (name, args) => cget(name, args);
+  const fuMark = (np, undo) => rpc('sales_fu_mark', { p_np: np, p_undo: !!undo });
   const upload = (key, kind, meta, data, files) => rpc('sales_upload', { p_key: key, p_kind: kind, p_meta: meta, p_data: data, p_files: files });
   const nn = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
   // gabungkan data harian beberapa bulan menjadi daftar salesperson dengan isi per bulan (p.s[bulan] = {g, d})
@@ -40,5 +98,5 @@
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p></div>';
   }
-  root.SALES = { rpc, access, get, upload, people, nn, page, NoLogin, SB_URL };
+  root.SALES = { rpc, cached, access, get, watch, keep, fuMark, upload, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);
