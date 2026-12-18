@@ -38,6 +38,8 @@
      Saat sinyal hilang, data terakhir tetap bisa dibuka. Data akun lain di HP yang sama dibuang. */
   const uid = () => { const s = ses(); return s && s.user && s.user.id || null; };
   let dbP = null;
+  // sudah keluar akun: hapus data yang tersimpan di HP
+  if (!ses()) { try { indexedDB.deleteDatabase('sales-cache'); } catch (e) { /* abaikan */ } }
   const idb = () => dbP || (dbP = new Promise((ok, no) => {
     try { const q = indexedDB.open('sales-cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }
     catch (e) { no(e); }
