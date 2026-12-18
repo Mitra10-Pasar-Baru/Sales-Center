@@ -1,0 +1,180 @@
+/* Pengolah file Excel untuk Aplikasi Sales & laporan Sales Center.
+   Dipakai di browser (window.XLSX dari SheetJS) dan bisa diuji di Node (require('xlsx')).
+   Setiap fungsi menerima workbook SheetJS (dibaca dengan {cellDates:true}) dan mengembalikan JSON
+   dengan bentuk yang sama seperti yang dibaca halaman. */
+(function (root) {
+  const ZM = { 'FLOORING AND WALL': 'ZONA 1', 'BATHROOM': 'ZONA 2', 'PLUMBING': 'ZONA 2', 'APPLIANCES': 'ZONA 3', 'KITCHEN': 'ZONA 3',
+    'HOUSEWARE & HOBBIES': 'ZONA 3', 'MISCELLANEOUS': 'ZONA 3', 'PAINT AND SUNDRIES': 'ZONA 4', 'BUILDING MATERIAL': 'ZONA 4',
+    'ELECTRICAL AND LIGHTING': 'ZONA 5', 'HARDWARE': 'ZONA 5', 'TOOLS': 'ZONA 5', 'DOORS AND WINDOWS': 'ZONA 5' };
+  const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const num = x => (typeof x === 'number' && isFinite(x)) ? Math.round(x) : null;
+  const rat = x => (typeof x === 'number' && isFinite(x)) ? Math.round(x * 1e4) / 1e4 : null;
+  const rb = x => (typeof x === 'number' && isFinite(x)) ? Math.round(x / 1000) : 0;          // rupiah -> ribu
+  const tc = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
+  const nn = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');                       // kunci nama: huruf saja
+  const isId = v => typeof v === 'string' && /^S\d{5}-\d+/.test(v.trim());
+  const pad = n => String(n).padStart(2, '0');
+
+  function X() { const x = root.XLSX || (typeof require === 'function' ? require('xlsx') : null); if (!x) throw new Error('Pustaka Excel belum termuat'); return x; }
+  function rows(wb, name) {
+    const ws = wb.Sheets[name];
+    if (!ws) throw new Error('Sheet "' + name + '" tidak ditemukan. Pastikan file yang dipilih benar.');
+    // indeks kolom/baris selalu dari A1 (sama seperti di Excel), walau sheet mulai di kolom lain
+    const rg = X().utils.decode_range(ws['!ref'] || 'A1');
+    const out = X().utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
+    const pre = new Array(rg.s.c).fill(null);
+    return new Array(rg.s.r).fill(null).map(() => []).concat(rg.s.c ? out.map(r => pre.concat(r)) : out);
+  }
+  const first = wb => rows(wb, wb.SheetNames[0]);
+  const findHead = (R, col0, max = 15) => { for (let i = 0; i < Math.min(max, R.length); i++) if (R[i] && R[i].some(c => typeof c === 'string' && c.trim() === col0)) return i; return -1; };
+  const colIdx = (head, name) => head.findIndex(c => typeof c === 'string' && c.replace(/\s+/g, ' ').trim().toLowerCase() === name.toLowerCase());
+  function toDate(v) {
+    if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    if (typeof v === 'number') { const d = X().SSF.parse_date_code(v); return d ? new Date(d.y, d.m - 1, d.d) : null; }
+    if (typeof v === 'string') { const m = v.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]); }
+    return null;
+  }
+  const iso = d => d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : null;
+  const tgl = d => d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
+
+  /* ---------- KPI New Concept (target, penjualan harian, laporan) ---------- */
+  function kpi(wb) {
+    for (const s of ['SALES', 'SALPER + PROTECTION', 'DAILY SALPER']) if (!wb.Sheets[s]) throw new Error('Ini bukan file KPI New Concept: sheet "' + s + '" tidak ada.');
+    const S = rows(wb, 'SALES');
+    let m0 = null; for (let i = 0; i < 4 && !m0; i++) for (const c of (S[i] || [])) { const d = toDate(c); if (d && c instanceof Date) { m0 = d; break; } }
+    if (!m0) throw new Error('Bulan laporan tidak terbaca di sheet SALES (sel tanggal di baris 2).');
+    const y = m0.getFullYear(), m = m0.getMonth(), days = new Date(y, m + 1, 0).getDate(), key = y + '-' + pad(m + 1);
+    // penjualan harian per salesperson
+    const D = rows(wb, 'DAILY SALPER'); const hd = findHead(D, 'SALES PERSON ID');
+    const H = D[hd]; const c1 = H.findIndex(c => c === 1);
+    const harian = []; let upto = 0;
+    const sp = {}; rows(wb, 'SALPER + PROTECTION').forEach(r => { if (isId(r[1])) sp[r[1].trim()] = r; });
+    for (const r of D.slice(hd + 1)) {
+      if (!isId(r[1])) continue;
+      const id = r[1].trim(), P = sp[id] || [];
+      const d = []; for (let k = 0; k < days; k++) { const v = r[c1 + k]; d.push(rb(v)); if (typeof v === 'number' && v !== 0) upto = Math.max(upto, k + 1); }
+      const pb = String(r[2] || '').toUpperCase() === 'PRIVATE BRAND';
+      harian.push({ id, n: tc(r[3]), t: pb ? 'Private Brand' : 'SPP', b: String(P[4] || (pb ? 'PRIVATE BRAND' : '')).trim().toUpperCase(), k: String(r[4] || P[5] || '').trim(), z: String(r[5] || P[6] || '').trim(), g: rb(r[6] || P[7]), d });
+    }
+    harian.forEach(p => p.d = p.d.slice(0, upto));
+    if (!harian.length) throw new Error('Sheet DAILY SALPER tidak berisi data salesperson.');
+    // laporan (sheet SALES baris pertama = MTD)
+    const cat = [];
+    for (const r of S.slice(4)) { const k = r[3]; if (!k || /total/i.test(k)) break; cat.push({ k, z: ZM[k] || '', a: num(r[4]), b: num(r[5]), ly: num(r[7]), pa: num(r[11]), pb: num(r[12]), ply: num(r[13]), pj: num(r[17]), pjly: num(r[18]), pinv: num(r[26]), pval: num(r[27]), inv: num(r[32]), invly: num(r[33]) }); }
+    const pbs = {}; if (wb.Sheets['SALPER PB']) rows(wb, 'SALPER PB').forEach(r => { if (isId(r[1])) pbs[r[1].trim()] = r; });
+    const spl = Object.values(sp).map(r => {
+      const d = { id: r[1].trim(), n: tc(r[3]), t: r[2] === 'PRIVATE BRAND' ? 'PB' : 'SPP', br: String(r[4] || '').trim(), k: r[5], z: r[6], bm: num(r[7]), bmtd: num(r[8]), a: num(r[9]), ipd: rat(r[13]), bs: num(r[14]), ipi: rat(r[15]), upt: num(r[16]),
+        prb: num(r[17]), pri: num(r[18]), prv: num(r[19]), pins: num(r[21]), bty: num(r[22]), bly: num(r[25]), bsal: num(r[27]) };
+      const p = pbs[d.id]; if (p) Object.assign(d, { pbm: num(p[6]), pbmtd: num(p[7]), pba: num(p[8]) });
+      return d;
+    });
+    const brand = [];
+    if (wb.Sheets['MS BRAND']) for (const r of rows(wb, 'MS BRAND').slice(4)) if (r[4] && ((r[5] || 0) !== 0 || (r[6] || 0) !== 0) && typeof r[5] === 'number') brand.push({ k: r[1], z: r[2], b: r[4], ty: num(r[5]), ly: num(r[6]) });
+    const per = 'MTD 1–' + upto + ' ' + BULAN[m] + ' ' + y;
+    return { key, meta: { y, m: m + 1, days, upto, lab: BLN[m], per }, harian, laporan: { upd: upto + ' ' + BLN[m] + ' ' + y, per, cat, sp: spl, brand } };
+  }
+
+  /* ---------- Stock Qty and Value + Sales Detail Report (stok & pareto) ---------- */
+  function stok(wbStock, wbSales) {
+    const R = first(wbStock); const h = findHead(R, 'Item No');
+    if (h < 0 || colIdx(R[h], 'Quantity') < 0) throw new Error('File stok harus "Stock Qty and Value" (kolom Item No dan Quantity).');
+    const H = R[h], ci = n => colIdx(H, n);
+    const C = { cat: ci('Category Name'), sub: ci('Sub Category Name'), mb: ci('Master Brand Name'), no: ci('Item No'), nm: ci('Item Name'), q: ci('Quantity'), bl: ci('Blocked'), u: ci('UoM') };
+    let sdate = ''; const t = String((R[0] || [])[0] || '');
+    const tm = t.match(/(\d{1,2}) (\w+) (\d{4}) (\d{1,2}):(\d{2})(?::\d{2})? ?(AM|PM)?/i);
+    if (tm) { let hh = +tm[4]; if (tm[6] && /pm/i.test(tm[6]) && hh < 12) hh += 12; if (tm[6] && /am/i.test(tm[6]) && hh === 12) hh = 0;
+      const mi = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(tm[2].slice(0, 3).toLowerCase()); sdate = tm[1] + ' ' + BLN[mi] + ' ' + tm[3] + ', ' + pad(hh) + '.' + tm[5]; }
+    const items = new Map();
+    for (const r of R.slice(h + 1)) { const no = r[C.no]; if (!no) continue;
+      items.set(String(no).trim(), { c: r[C.cat], s: r[C.sub], m: String(r[C.mb] || '').trim(), nm: r[C.nm], q: typeof r[C.q] === 'number' ? r[C.q] : 0, u: r[C.u], bl: /yes/i.test(r[C.bl] || '') ? 1 : 0, v: 0, sq: 0, pq: 0, inc: 0, ty: -1, st: true }); }
+    // penjualan
+    let dmin = null, dmax = null; const sc = {}; const pbM = new Set();
+    for (const wb of wbSales) {
+      const S = first(wb); const hs = findHead(S, 'Receipt Date');
+      if (hs < 0) throw new Error('File penjualan harus "Sales Detail Report" (kolom Receipt Date).');
+      const HS = S[hs], cs = n => colIdx(HS, n);
+      const K = { d: cs('Receipt Date'), no: cs('Item No'), nm: cs('Item Name'), q: cs('Qty'), inc: cs('Amount Include Sales'), exc: cs('Amount Exclude Sales'), cat: cs('Category'), sub: cs('Sub Category'), mb: cs('Master Brand'), tb: cs('Master Type Brand'), sid: cs('Salescode ID'), sn: cs('Salescode Name') };
+      for (const r of S.slice(hs + 1)) {
+        const no = r[K.no]; if (!no) continue; const key = String(no).trim();
+        const d = toDate(r[K.d]); if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; }
+        let it = items.get(key);
+        if (!it) { it = { c: r[K.cat], s: r[K.sub], m: String(r[K.mb] || '').trim(), nm: r[K.nm], q: null, u: null, bl: 0, v: 0, sq: 0, pq: 0, inc: 0, ty: -1, st: false }; items.set(key, it); }
+        it.v += r[K.exc] || 0; it.sq += r[K.q] || 0; if ((r[K.q] || 0) > 0) { it.pq += r[K.q]; it.inc += r[K.inc] || 0; }
+        const tb = String(r[K.tb] || ''); const ty = /^private/i.test(tb) ? 1 : /^exclusive/i.test(tb) ? 2 : 0;
+        if (it.ty < ty) it.ty = ty; if (ty === 1) pbM.add(it.m);
+        if (isId(r[K.sid]) && r[K.sn]) sc[nn(r[K.sn])] = r[K.sid].trim();
+      }
+    }
+    if (!dmin) throw new Error('Tidak ada baris penjualan yang terbaca di Sales Detail Report.');
+    const L = () => { const a = [], ix = new Map(); return { a, i: v => { v = v == null ? '' : String(v).trim(); if (!ix.has(v)) { ix.set(v, a.length); a.push(v); } return ix.get(v); } }; };
+    const lc = L(), ls = L(), lm = L(), lu = L();
+    const all = [...items.entries()].filter(([, it]) => (it.st || it.pq) && !SKIP.test(it.c || ''));
+    // urutkan daftar agar stabil
+    [...new Set(all.map(([, i]) => i.c))].sort().forEach(lc.i); [...new Set(all.map(([, i]) => i.s))].sort().forEach(ls.i);
+    [...new Set(all.map(([, i]) => i.m))].sort().forEach(lm.i); [...new Set(all.filter(([, i]) => i.u).map(([, i]) => i.u))].sort().forEach(lu.i);
+    const r = all.map(([no, it]) => { const mi = lm.i(it.m);
+      return [lc.i(it.c), ls.i(it.s), mi, mi, no, it.nm, it.st ? it.q : null, it.u ? lu.i(it.u) : 0, it.bl, rb(it.v), Math.round(it.sq * 100) / 100, it.pq ? Math.round(it.inc / it.pq) : 0, it.ty]; });
+    const days = Math.round((dmax - dmin) / 864e5) + 1;
+    return { d: sdate, sd: tgl(dmin).replace(/ \d{4}$/, dmin.getFullYear() === dmax.getFullYear() ? '' : ' ' + dmin.getFullYear()) + ' s.d. ' + tgl(dmax), days, c: lc.a, s: ls.a, m: lm.a, u: lu.a,
+      pb: [...pbM].map(m => lm.a.indexOf(m)).filter(i => i >= 0).sort((a, b) => a - b), r, sc };
+  }
+
+  /* ---------- Report Outstanding Nota Penjualan ---------- */
+  function os(wb, stokObj, people) {
+    const R = first(wb); const h = findHead(R, 'NPno');
+    if (h < 0) throw new Error('File harus "Report Outstanding Nota Penjualan WMS dan NAV" (kolom NPno).');
+    const H = R[h], ci = n => colIdx(H, n);
+    const K = { np: ci('NPno'), od: ci('Order Date'), pd: ci('Promised Delievery Date') >= 0 ? ci('Promised Delievery Date') : ci('Promised Delivery Date'), rc: ci('Receipt No'), sn: ci('Sales Person Name'), ty: ci('NPType'), cu: ci('Customer Name'),
+      ph: ci('Phone No'), hp: ci('Cellular Phone'), no: ci('Item No'), nm: ci('Item Name'), q: ci('Quantity Base'), oq: ci('Outstanding Qty Base'), sh: ci('Qty Shipped'), w: ci('Status WMS'), cm: ci('Comment'), u: ci('UOM'), um: ci('Status Umur NP'),
+      trf: ci('Transfer Request From Code'), trn: ci('Transfer Request NO'), tro: ci('Outstanding Qty Transfer Request'), ven: ci('Vendor name'), pon: ci('Purchase Order No'), poo: ci('Qty Outstanding PO') };
+    const price = {}; if (stokObj && stokObj.r) stokObj.r.forEach(x => { if (x[11]) price[x[4]] = x[11]; });
+    const ids = Object.assign({}, (stokObj && stokObj.sc) || {}); (people || []).forEach(p => { if (!ids[nn(p.n)]) ids[nn(p.n)] = p.id; });
+    const mask = v => { const d = String(v || '').replace(/\D/g, '').replace(/^62/, '0'); return d.length >= 8 ? d.slice(0, 4) + '-xxxx-' + d.slice(-3) : ''; };
+    const by = new Map(); let upd = '';
+    const t = String((R[0] || [])[0] || ''); const tm = t.match(/(\d{1,2})-(\w{3})-(\d{4})/);
+    if (tm) { const mi = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(tm[2].toLowerCase()); upd = tm[3] + '-' + pad(mi + 1) + '-' + pad(tm[1]); }
+    for (const r of R.slice(h + 1)) {
+      const np = r[K.np]; if (!np) continue;
+      let o = by.get(np);
+      if (!o) { const sn = String(r[K.sn] || '').replace(/\s+/g, ' ').trim();
+        o = { np, rc: r[K.rc], od: iso(toDate(r[K.od])), pd: iso(toDate(r[K.pd])), sid: ids[nn(sn)] || null, sn, ty: r[K.ty], cu: tc(r[K.cu]), ph: mask(r[K.hp] || r[K.ph]), cm: String(r[K.cm] || '').replace(/;\s*$/, '').trim(), um: r[K.um] || '', l: [] };
+        by.set(np, o); }
+      const no = String(r[K.no] || '').trim(), f = v => typeof v === 'number' ? v : (v == null || v === '' ? 0 : +v || 0);
+      o.l.push({ nm: r[K.nm], q: f(r[K.q]), oq: f(r[K.oq]), sh: f(r[K.sh]), w: r[K.w] || '', u: r[K.u] || '', pr: price[no] || 0,
+        tr: r[K.trn] ? [String(r[K.trf] || '').trim(), r[K.trn], f(r[K.tro])] : null, po: r[K.pon] ? [r[K.ven] || '', r[K.pon], f(r[K.poo])] : null });
+    }
+    const list = [...by.values()];
+    if (!list.length) throw new Error('Tidak ada nota yang terbaca.');
+    return { d: upd || iso(new Date()), n: list };
+  }
+
+
+  /* ---------- tabel bebas (Item Fokus, Rekap MIPRO, Skema Incentive): sheet pertama apa adanya ---------- */
+  function tabel(wb, people) {
+    const nm = wb.SheetNames.find(n => { const R = rows(wb, n); return R.some(r => r && r.filter(c => c != null && c !== '').length >= 2); });
+    if (!nm) throw new Error('File kosong: tidak ada tabel yang terbaca.');
+    const R = rows(wb, nm).map(r => r || []);
+    const nS = r => r.filter(c => typeof c === 'string' && c.trim()).length; let h = -1, hb = 1;
+    R.slice(0, 20).forEach((r, i) => { if (nS(r) > hb) { hb = nS(r); h = i; } });
+    if (h < 0) throw new Error('Baris judul kolom tidak ditemukan (minimal 2 kolom berjudul).');
+    const cell = v => v instanceof Date ? iso(toDate(v)) : typeof v === 'number' ? (Math.round(v * 100) / 100) : v == null ? '' : String(v).replace(/\s+/g, ' ').trim();
+    let H = R[h].map(c => cell(c));
+    const body = R.slice(h + 1).map(r => H.map((_, i) => cell(r[i]))).filter(r => r.some(c => c !== ''));
+    let last = H.length; while (last > 0 && !H[last - 1] && body.every(r => r[last - 1] === '')) last--;
+    let c0 = 0; while (c0 < last && !H[c0] && body.every(r => r[c0] === '')) c0++;
+    H = H.slice(c0, last).map((x, i) => x || 'Kolom ' + (i + 1));
+    const find = re => H.findIndex(x => re.test(x));
+    const iz = find(/^zona?|zone/i), ik = find(/kategori|category/i), isn = find(/sales.*(name|nama)|nama.*sales|salesperson|sales person|^salper/i);
+    const pz = {}; (people || []).forEach(p => pz[nn(p.n)] = p.z);
+    const r = body.slice(0, 5000).map(row => { const c = row.slice(c0, last), o = { c };
+      let z = iz >= 0 ? String(c[iz]).toUpperCase().replace(/^ZONE?\s*/, 'ZONA ').replace(/^ZONA\s*/, 'ZONA ') : '';
+      if (!/^ZONA [1-5]$/.test(z)) z = ik >= 0 ? (ZM[String(c[ik]).toUpperCase()] || '') : '';
+      if (isn >= 0 && c[isn]) { o.n = tc(c[isn]); if (!z && pz[nn(c[isn])]) z = pz[nn(c[isn])]; }
+      if (z) o.z = z; return o; });
+    return { sheet: nm, h: H, r, total: body.length };
+  }
+  var SKIP = /^(MISCELLANEOUS|MARKETING ITEM|OPERATIONAL ITEM|SERVICE|HOUSEWARE & HOBBIES)$/i; // kategori di luar salesperson
+  root.OLAH = { kpi, stok, os, tabel, ZM, nn };
+  if (typeof module === 'object' && module.exports) module.exports = root.OLAH;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -210,17 +210,18 @@ body{background:#fff}
 .hero .big,.kpi .num,.sku .st .num,.trx .val{font-weight:800}
 .btn{border-radius:.6rem}
 .pill{border-radius:999px;font-size:11.5px}
+#srcTxt a{color:var(--acc);font-weight:600}
 </style>
 
 <header class="strip gut">
   <div class="in">
     <div>
-      <h1>Aplikasi Sales <span class="uji">Prototipe uji</span></h1>
-      <p>Pilih salesperson, bulan dan tanggal akses untuk mencoba. Data: target Nov &amp; Des, penjualan s.d. 13 Des, stok 9 Des, nota outstanding 18 Des.</p>
+      <h1>Aplikasi Sales</h1>
+      <p id="srcTxt"></p>
     </div>
     <div class="ctl">
-      <label for="selP">Masuk sebagai<select id="selP"></select></label>
-      <div class="seg" role="group" aria-label="Bulan"><button id="mN" aria-pressed="false">Nov</button><button id="mD" aria-pressed="true">Des</button></div>
+      <label for="selP">Salesperson<select id="selP"></select></label>
+      <div class="seg" role="group" aria-label="Bulan" id="segM"></div>
       <label for="selD">Tanggal akses: <span id="lblD"></span><input id="selD" type="range" min="1" max="14" value="14"></label>
       <div class="seg" role="group" aria-label="Tampilan" hidden><button id="vD" aria-pressed="true">Desktop</button><button id="vM" aria-pressed="false">HP</button></div>
     </div>
@@ -230,17 +231,21 @@ body{background:#fff}
 <section class="stage gut"><div class="in" id="stage"></div></section>
 
 
+<script src="sb.js"></script>
 <script>
-fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(DATA=>{
+SALES.access().then(ACC=>SALES.get("harian").then(H=>[ACC,H])).then(([ACC,H])=>{
+const {months,DATA}=SALES.people(H);
+if(!DATA.length){const e=new Error("Data penjualan belum diunggah. Team Leader ke atas bisa mengunggah file KPI New Concept di Sales Center › Target › Update data.");e.nodata=1;throw e}
 const ZN={"ZONA 1":"Zona 1","ZONA 2":"Zona 2","ZONA 3":"Zona 3","ZONA 4":"Zona 4","ZONA 5":"Zona 5"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tc=s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 const rp=k=>"Rp "+Math.round(k).toLocaleString("id-ID")+".000";
 const rpS=k=>{const r=k*1000;if(Math.abs(r)>=1e9)return "Rp "+(r/1e9).toLocaleString("id-ID",{maximumFractionDigits:2})+" M";if(Math.abs(r)>=1e6)return "Rp "+(r/1e6).toLocaleString("id-ID",{maximumFractionDigits:1})+" jt";return r?"Rp "+Math.round(r/1000).toLocaleString("id-ID")+" rb":"Rp 0"};
 const pc=x=>(x*100).toLocaleString("id-ID",{maximumFractionDigits:1})+"%";
-const MON={nov:{m:10,days:30,max:30,def:18,lab:"Nov",arr:p=>p.d,tg:p=>p.g},des:{m:11,days:31,max:14,def:14,lab:"Des",arr:p=>p.dd,tg:p=>p.gd}};
-let MO=MON.des;
-const dlab=(D,o)=>new Date(2026,MO.m,D).toLocaleDateString("id-ID",o||{weekday:"long",day:"numeric",month:"long"});
+const MON={};months.forEach(M=>{const m=M.meta||{},k=M.key,up=m.upto||((M.p&&M.p[0]&&M.p[0].d)||[]).length,mx=Math.max(1,Math.min(m.days,up+1));
+  MON[k]={y:m.y,m:m.m-1,days:m.days,max:mx,def:mx,lab:m.lab,arr:p=>(p.s[k]||{}).d||[],tg:p=>(p.s[k]||{}).g||0}});
+const MK=Object.keys(MON).sort();let MO=MON[MK[MK.length-1]];
+const dlab=(D,o)=>new Date(MO.y,MO.m,D).toLocaleDateString("id-ID",o||{weekday:"long",day:"numeric",month:"long"});
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)%2147483646+1};
 const rng=seed=>{let s=seed;return()=>(s=s*16807%2147483647)/2147483647};
 
@@ -285,7 +290,7 @@ function dummyStock(p){
 }
 const stPill={"Tanpa data stok":"p-mute","Tidak laku":"p-mute",Ready:"p-good","Ada di gudang":"p-acc",Menipis:"p-warn",Habis:"p-bad",Inden:"p-mute","Sisa sedikit":"p-warn","Stok minus":"p-bad",Diblokir:"p-mute"};
 let STK=null;
-fetch("stok.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{STK=j;draw()}).catch(()=>{STK={err:1};draw()});
+SALES.get("stok").then(j=>{STK=j||{err:1};draw()}).catch(()=>{STK={err:1};draw()});
 const realCache={};
 function realStock(p){
   if(!STK||STK.err)return null;
@@ -310,8 +315,8 @@ const qf=q=>Number(q).toLocaleString("id-ID",{maximumFractionDigits:2});
 
 /* ---------- open transactions (real: Report Outstanding Nota Penjualan) ---------- */
 let OS=null;
-fetch("os.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{OS=j;draw()}).catch(()=>{OS=[];draw()});
-const OSD=new Date(2026,11,18);
+let OSD=new Date();OSD.setHours(0,0,0,0);
+SALES.get("os").then(j=>{OS=(j&&j.n)||[];if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{OS=[];draw()});
 const pdt=s=>{const a=s.split("-");return new Date(+a[0],a[1]-1,+a[2])};
 const ddiff=(a,b)=>Math.round((a-b)/864e5);
 const fdate=s=>s?pdt(s).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):"-";
@@ -363,17 +368,23 @@ function perf(p,D){
 }
 
 /* ---------- state ---------- */
-const S={pi:(()=>{let n="";try{n=(JSON.parse(localStorage.getItem("absensi-profil")||"null")||{}).name||""}catch(_){}n=n.trim().toLowerCase();return n?DATA.findIndex(p=>p.n.toLowerCase()===n):0})(),D:14,view:"a",tab:"home",f:"all",q:"",lim:60,done:{},sheet:null,toast:""};
+const ME=DATA.findIndex(p=>SALES.nn(p.n)===SALES.nn(ACC.name));
+if(ACC.lock&&ME<0){const e=new Error("Nama "+ACC.name+" belum ada di data target sales bulan ini. Hubungi Team Leader Anda.");e.nodata=1;throw e}
+const S={pi:ME>=0?ME:0,D:MO.def,view:"a",tab:"home",f:"all",q:"",lim:60,done:{},sheet:null,toast:""};
 if(S.pi<0)S.pi=0;
 const selP=document.getElementById("selP"),selD=document.getElementById("selD");
-const byZ={};DATA.forEach((p,i)=>(byZ[p.z]=byZ[p.z]||[]).push(i));
+const byZ={};DATA.forEach((p,i)=>{if(!ACC.lock||i===ME)(byZ[p.z]=byZ[p.z]||[]).push(i)});
+if(ACC.lock)selP.disabled=true;
+selD.max=MO.max;selD.value=MO.def;
 selP.innerHTML=Object.keys(byZ).sort().map(z=>`<optgroup label="${esc(ZN[z]||z)}">${byZ[z].sort((a,b)=>DATA[a].n.localeCompare(DATA[b].n)).map(i=>`<option value="${i}">${esc(DATA[i].n)} · ${esc(brandName(DATA[i]))}</option>`).join("")}</optgroup>`).join("");
 selP.value=S.pi;
 selP.onchange=()=>{S.pi=+selP.value;S.sheet=null;S.lim=60;S.q="";draw(true)};
 selD.oninput=()=>{S.D=+selD.value;draw()};
-const mN=document.getElementById("mN"),mD=document.getElementById("mD");
-const setMo=k=>{MO=MON[k];S.D=MO.def;selD.max=MO.max;selD.value=MO.def;mN.setAttribute("aria-pressed",k==="nov");mD.setAttribute("aria-pressed",k==="des");draw()};
-mN.onclick=()=>setMo("nov");mD.onclick=()=>setMo("des");
+const segM=document.getElementById("segM");
+segM.innerHTML=MK.map(k=>`<button data-mo="${k}" aria-pressed="${MON[k]===MO}">${esc(MON[k].lab)}</button>`).join("");
+segM.onclick=e=>{const b=e.target.closest("button[data-mo]");if(!b)return;MO=MON[b.dataset.mo];S.D=MO.def;selD.max=MO.max;selD.value=MO.def;segM.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()};
+const lastM=MON[MK[MK.length-1]],fl=(months[months.length-1]||{}).files||[];
+document.getElementById("srcTxt").innerHTML="Data penjualan s.d. "+esc(new Date(lastM.y,lastM.m,lastM.max-1).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}))+(fl.length?" · file: "+esc(fl.join(", ")):"")+(ACC.upload?' · <a href="laporan.html#update">Update data</a>':"");
 const vD=document.getElementById("vD"),vM=document.getElementById("vM");
 vD.onclick=()=>{S.view="d";frame()};vM.onclick=()=>{S.view="m";frame()};
 const stage=document.getElementById("stage");
@@ -555,7 +566,9 @@ stage.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;S.li
 const ro=new ResizeObserver(()=>{if(S.tab==="tgt"){const p=DATA[S.pi],P=perf(p,S.D);const n=app&&app.querySelector("#cum");if(n&&n.nextElementSibling)n.nextElementSibling.remove();drawCum(p,P)}});
 ro.observe(stage);
 frame();
-}).catch(()=>{document.getElementById("stage").innerHTML='<p class="nodata">Data aplikasi sales belum tersedia.</p>'});
+}).catch(e=>{const c=document.querySelector(".ctl");if(c)c.style.display="none";
+  document.getElementById("stage").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":e.denied?"Khusus tim sales":e.nodata?"Data belum tersedia":"Gagal memuat data",esc0(e.message))});
+function esc0(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 </script>
 </body>
 </html>

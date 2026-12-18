@@ -27,8 +27,16 @@ Isi folder ini adalah hasil build dari repo `Absensi-Mitra10-Pasar-Baru-2027`
 Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Supabase dan hanya bisa dibaca setelah login
 (NIK + kata sandi). Situs ini publik, jadi **jangan pernah** menaruh data karyawan di repo ini.
 
-## Aplikasi Sales (folder `aplikasi-sales/`) · prototipe uji
-Menu **SALES CENTER › Aplikasi Sales**: target harian per salesperson, stok & pareto item, dan nota outstanding yang perlu di-follow up.
-Halaman membaca tiga file data di folder yang sama: `data.json` (target & penjualan harian per salesperson), `stok.json` (stok & pareto) dan `os.json` (nota outstanding).
-Sub menu Sales Center lainnya (Dashboard Sales Person, Target, Achievement, dll.) membuka `aplikasi-sales/laporan.html#<halaman>`, yang membaca `laporan.json` (ringkasan KPI New Concept) dan `os.json`.
-File data ini berisi nama karyawan dan pelanggan, jadi **tidak** di-commit (lihat `aplikasi-sales/.gitignore`). Tanpa data, halaman menampilkan "Data aplikasi sales belum tersedia".
+## Menu SALES CENTER (folder `aplikasi-sales/`)
+- **Aplikasi Sales** (`aplikasi-sales/`): target harian per salesperson, stok & pareto item, nota outstanding yang perlu di-follow up.
+- Sub menu lain (Dashboard Sales Person, Target, Achievement, dll.) membuka `aplikasi-sales/laporan.html#<halaman>`. Baris rekap bisa diketuk untuk melihat rincian.
+- **Data tidak ada di repo ini.** Halaman membaca data dari database toko (Supabase yang sama dengan Aplikasi Absensi) lewat fungsi
+  `sales_access`, `sales_get`, `sales_upload` (`aplikasi-sales/sb.js`), setelah login Aplikasi Absensi.
+- **Hak akses** (dijaga di database, fungsi `sales_scope_`): Manager, Store Manager, HR dan TL Sales tanpa zona melihat semua;
+  karyawan Sales dengan zona ZONA 1–5 (TL maupun staff) hanya melihat zonanya; staff Sales lain hanya datanya sendiri; bagian lain tidak bisa membuka.
+  Di Aplikasi Sales, staff terkunci pada namanya sendiri.
+- **Update data**: tombol "Update" di bawah tiap sub menu (atau `aplikasi-sales/laporan.html#update`), khusus Team Leader ke atas.
+  File Excel dibaca di browser (`aplikasi-sales/olah.js` + SheetJS) lalu disimpan ke database bersama nama file sumbernya:
+  KPI New Concept (target, harian, laporan), Stock Qty and Value + Sales Detail Report (stok), Report Outstanding Nota Penjualan (nota),
+  serta tabel bebas untuk Item Fokus, Rekap MIPRO dan Skema Incentive.
+- File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.

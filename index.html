@@ -224,6 +224,7 @@
   .card.it .badge{white-space:nowrap}
   .ii{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
   .ii svg{width:25px;height:25px}
+  .it[style*="--ic"] .ii{background:color-mix(in srgb,var(--ic) 13%,#fff)!important;color:var(--ic)!important}.it[style*="--ic"]{border-top:3px solid var(--ic)}
   .t0 .ii{background:#e6eefa;color:var(--blue)}.t1 .ii{background:#fde8e7;color:#c81d15}.t2 .ii{background:#fff4cc;color:#8a6a00}
   .hero .st{opacity:.85;font-size:13px;position:relative}
   @media (max-width:700px){
@@ -453,7 +454,7 @@ window.startApp = (function(){
 
   function itemCard(m, it, i){
     const ready = !!(it.url || it.gallery);
-    return '<a class="card it t'+((i||0)%3)+'" href="#/'+m.id+'/'+slug(it.title)+'" data-q="'+esc((it.title+' '+it.subtitle+' '+m.title).toLowerCase())+'">'+
+    return '<a class="card it t'+((i||0)%3)+'"'+(it.color?' style="--ic:'+esc(it.color)+'"':'')+' href="#/'+m.id+'/'+slug(it.title)+'" data-q="'+esc((it.title+' '+it.subtitle+' '+m.title).toLowerCase())+'">'+
       '<div class="top"><span class="ii">'+itemIcon(it)+'</span>'+
       '<span class="badge '+(ready?'ok':'soon')+'">'+(ready?'Tersedia':'Segera hadir')+'</span></div>'+
       '<h3>'+esc(it.title)+'</h3><p>'+esc(it.subtitle||'')+'</p></a>';
@@ -741,11 +742,31 @@ window.startApp = (function(){
   window.addEventListener('hashchange', closeLB);
 
 
+  // Menu khusus (access: "sales"): dicek ke database (fungsi sales_access) memakai login Aplikasi Absensi.
+  let salesOk = false;
+  function gate(m){
+    if (!m.access || salesOk) return false;
+    const h = location.hash;
+    renderNav(m.id);
+    app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div>Memeriksa akses…</div>';
+    const done = a => {
+      if (location.hash !== h) return;
+      if (a && a.ok) { salesOk = true; route(); return; }
+      const login = !session() || (a && a.login);
+      app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div><strong>'+
+        (login ? 'Masuk dulu' : 'Khusus tim sales')+'</strong><br>'+esc((a && a.msg) || 'Menu ini hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.')+
+        (login ? '<br><br><a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' : '')+'</div>';
+    };
+    if (!session()) done({ ok:false, login:true, msg:'Menu Sales Center khusus tim sales. Masuk dulu di Aplikasi Absensi dengan NIK dan kata sandi.' });
+    else sbRpc('sales_access', {}, true).then(done, e => done({ ok:false, msg: e.message }));
+    return true;
+  }
   function route(){
     nav.classList.remove('open');
     document.body.classList.remove('fit');
     const parts = location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
     const m = parts[0] && menuById(parts[0]);
+    if(m && gate(m)) return;
     if(!m) home();
     else if(parts[1]){
       const it = m.items.find(i => slug(i.title) === parts[1]);
