@@ -235,14 +235,14 @@ body{background:#fff}
 <script src="sb.js"></script>
 <script>
 /* Buka cepat: tampilkan data terakhir yang tersimpan di HP, lalu cek data terbaru dari internet. */
-const NET={offline:0,newer:false,cached:0};
+const NET={offline:0,newer:false,cached:0,err:0};
 (async()=>{
   const [ca,ch]=await Promise.all([SALES.cached("sales_access"),SALES.cached("sales_get",{p_kind:"harian"})]);
   const net=Promise.all([SALES.access(),SALES.get("harian")]);
   if(ca&&ch&&ca.v&&ca.v.ok&&ch.v){
     NET.cached=ch.t;start(ca.v,ch.v);
     net.then(([a,h])=>{if(SALES.offline){NET.offline=SALES.offline}else{NET.cached=0;if(JSON.stringify(a)!==JSON.stringify(ca.v)||JSON.stringify(h)!==JSON.stringify(ch.v))NET.newer=true}
-      if(window.SALES_redraw)SALES_redraw()}).catch(e=>{if(e.net){NET.offline=ch.t;if(window.SALES_redraw)SALES_redraw()}else if(e instanceof SALES.NoLogin||e.denied)fail(e)});
+      if(window.SALES_redraw)SALES_redraw()}).catch(e=>{if(e.net){NET.offline=ch.t;if(window.SALES_redraw)SALES_redraw()}else if(e instanceof SALES.NoLogin||e.denied)fail(e);else{NET.err=1;if(window.SALES_redraw)SALES_redraw()}});
   }else{const [a,h]=await net;if(SALES.offline)NET.offline=SALES.offline;start(a,h)}
 })().catch(fail);
 function start(ACC,H){
@@ -252,6 +252,7 @@ const HAT=(H||[]).reduce((m,x)=>x.at&&x.at>m?x.at:m,"");
 function netBar(){
   if(NET.newer)return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-left:4px solid var(--acc)"><span style="font-size:13px">Ada data penjualan terbaru.</span><button class="btn pri" data-reload="1">Muat ulang</button></div>`;
   if(NET.offline)return `<div class="card" style="padding:10px 12px;border-left:4px solid var(--warn,#d97706);font-size:13px">Tidak ada koneksi. Menampilkan data yang tersimpan di HP (dibuka terakhir ${esc(fdt(NET.offline))}).</div>`;
+  if(NET.err)return `<div class="card" style="padding:10px 12px;border-left:4px solid var(--warn);font-size:13px">Data belum bisa diperbarui dari server. Menampilkan data yang tersimpan di HP.</div>`;
   return "";
 }
 const ZN={"ZONA 1":"Zona 1","ZONA 2":"Zona 2","ZONA 3":"Zona 3","ZONA 4":"Zona 4","ZONA 5":"Zona 5"};

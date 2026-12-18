@@ -41,7 +41,7 @@
   const idb = () => dbP || (dbP = new Promise((ok, no) => {
     try { const q = indexedDB.open('sales-cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }
     catch (e) { no(e); }
-  }).then(db => { const u = uid(); if (u) prune(db, u); return db; }).catch(() => null));
+  }).then(db => { const u = uid(); if (u) prune(db, u); return db; }).catch(() => { dbP = null; return null; }));
   function prune(db, u) {
     try { const st = db.transaction('kv', 'readwrite').objectStore('kv'); const q = st.getAllKeys();
       q.onsuccess = () => q.result.forEach(k => { if (String(k).indexOf(u + '|') !== 0) st.delete(k); }); } catch (e) { /* abaikan */ }
@@ -64,7 +64,7 @@
   // Hasil promise: data terbaru (atau data HP bila offline).
   async function swr(name, args, cb) {
     const c = await cget(name, args); let sc = null;
-    if (c) { sc = JSON.stringify(c.v); cb(c.v, { cached: true, t: c.t }); }
+    if (c) { sc = JSON.stringify(c.v); try { cb(c.v, { cached: true, t: c.t }); } catch (e) { console.error(e); } }
     let v;
     try { v = await rpc(name, args); }
     catch (e) { if (e.net && c) { root.SALES.offline = c.t; cb(c.v, { cached: true, t: c.t, offline: true }); return c.v; } throw e; }
