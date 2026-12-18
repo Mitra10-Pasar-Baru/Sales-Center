@@ -90,6 +90,7 @@ tr[data-open] td:first-child b::after{content:"›";color:var(--c);font-weight:7
 .m{display:block;font-size:11.5px;color:var(--mute)}
 .hint{font-size:12px;color:var(--mute);margin:-4px 2px 10px}
 /* panel rincian */
+.ov[hidden]{display:none}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(28,34,48,.38);display:flex;justify-content:flex-end}
 .sheet{background:#fff;width:min(560px,100%);height:100%;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
 .sheet>header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:3px solid var(--c)}
@@ -368,7 +369,7 @@ function sheetHTML(key){
 function openSheet(key){const h=sheetHTML(key);if(!h)return;SH=key;let o=$("ov");if(!o){o=document.createElement("div");o.id="ov";o.className="ov";document.body.appendChild(o)}
   o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(h[0])}"><header><div style="flex:1"><h2>${esc(h[0])}<small>${h[1]}</small></h2></div><button class="x" data-x="1" aria-label="Tutup">${svg("x")}</button></header><div class="body">${h[2]}</div></div>`;
   o.hidden=false;document.body.style.overflow="hidden";o.querySelector(".x").focus()}
-function closeSheet(){const o=$("ov");if(o){o.hidden=true;o.innerHTML=""}SH=null;document.body.style.overflow=""}
+function closeSheet(){const o=$("ov");if(o)o.remove();SH=null;document.body.style.overflow=""}
 document.addEventListener("click",e=>{const o=$("ov");if(!o||o.hidden)return;
   if(e.target===o||e.target.closest("[data-x]")){closeSheet();return}
   const so=e.target.closest("[data-sheet-o]");if(so){const id=so.dataset.sheetO;closeSheet();setTimeout(()=>openSheet("o:"+id),50);return}

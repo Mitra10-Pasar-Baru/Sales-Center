@@ -4,7 +4,7 @@
    - Folder aplikasi-sales/: selalu ambil dari internet (data harian), cache hanya cadangan offline.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v14';
+const VERSION = 'sc-v15';
 const CORE = ['./', 'index.html', 'links.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
