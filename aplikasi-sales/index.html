@@ -148,6 +148,7 @@ tr.me td{background:var(--accSoft);font-weight:600}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .btn{font:600 13.5px var(--f);padding:9px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
 .btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box}
 .btn:hover{filter:brightness(.96)}
 .sect{font:600 13px var(--f);color:var(--mute);margin:14px 2px 8px;display:flex;justify-content:space-between}
 .calc{display:grid;gap:8px}
@@ -233,9 +234,26 @@ body{background:#fff}
 
 <script src="sb.js"></script>
 <script>
-SALES.access().then(ACC=>SALES.get("harian").then(H=>[ACC,H])).then(([ACC,H])=>{
+/* Buka cepat: tampilkan data terakhir yang tersimpan di HP, lalu cek data terbaru dari internet. */
+const NET={offline:0,newer:false,cached:0};
+(async()=>{
+  const [ca,ch]=await Promise.all([SALES.cached("sales_access"),SALES.cached("sales_get",{p_kind:"harian"})]);
+  const net=Promise.all([SALES.access(),SALES.get("harian")]);
+  if(ca&&ch&&ca.v&&ca.v.ok&&ch.v){
+    NET.cached=ch.t;start(ca.v,ch.v);
+    net.then(([a,h])=>{if(SALES.offline){NET.offline=SALES.offline}else{NET.cached=0;if(JSON.stringify(a)!==JSON.stringify(ca.v)||JSON.stringify(h)!==JSON.stringify(ch.v))NET.newer=true}
+      if(window.SALES_redraw)SALES_redraw()}).catch(e=>{if(e.net){NET.offline=ch.t;if(window.SALES_redraw)SALES_redraw()}else fail(e)});
+  }else{const [a,h]=await net;if(SALES.offline)NET.offline=SALES.offline;start(a,h)}
+})().catch(fail);
+function start(ACC,H){
 const {months,DATA}=SALES.people(H);
 if(!DATA.length){const e=new Error("Data penjualan belum diunggah. Team Leader ke atas bisa mengunggah file KPI New Concept di Sales Center › Target › Update data.");e.nodata=1;throw e}
+const HAT=(H||[]).reduce((m,x)=>x.at&&x.at>m?x.at:m,"");
+function netBar(){
+  if(NET.newer)return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-left:4px solid var(--acc)"><span style="font-size:13px">Ada data penjualan terbaru.</span><button class="btn pri" data-reload="1">Muat ulang</button></div>`;
+  if(NET.offline)return `<div class="card" style="padding:10px 12px;border-left:4px solid var(--warn,#d97706);font-size:13px">Tidak ada koneksi. Menampilkan data yang tersimpan di HP (dibuka terakhir ${esc(fdt(NET.offline))}).</div>`;
+  return "";
+}
 const ZN={"ZONA 1":"Zona 1","ZONA 2":"Zona 2","ZONA 3":"Zona 3","ZONA 4":"Zona 4","ZONA 5":"Zona 5"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tc=s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
@@ -290,7 +308,7 @@ function dummyStock(p){
 }
 const stPill={"Tanpa data stok":"p-mute","Tidak laku":"p-mute",Ready:"p-good","Ada di gudang":"p-acc",Menipis:"p-warn",Habis:"p-bad",Inden:"p-mute","Sisa sedikit":"p-warn","Stok minus":"p-bad",Diblokir:"p-mute"};
 let STK=null;
-SALES.get("stok").then(j=>{STK=j||{err:1};draw()}).catch(()=>{STK={err:1};draw()});
+SALES.watch("stok",j=>{STK=j||{err:1};for(const k in realCache)delete realCache[k];draw()}).catch(()=>{if(!STK){STK={err:1};draw()}});
 const realCache={};
 function realStock(p){
   if(!STK||STK.err)return null;
@@ -316,7 +334,13 @@ const qf=q=>Number(q).toLocaleString("id-ID",{maximumFractionDigits:2});
 /* ---------- open transactions (real: Report Outstanding Nota Penjualan) ---------- */
 let OS=null;
 let OSD=new Date();OSD.setHours(0,0,0,0);
-SALES.get("os").then(j=>{OS=(j&&j.n)||[];if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{OS=[];draw()});
+let OSJ=null,FU={};
+SALES.watch("os",j=>{OSJ=j;OS=(j&&j.n)||[];FU=Object.assign({},(j&&j.fu)||{});if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{if(!OS){OS=[];draw()}});
+/* status follow up: disimpan di database, terlihat juga oleh TL */
+const fuT=id=>{const f=FU[id];return f&&new Date(f.at).toDateString()===new Date().toDateString()?f:null};
+const hm=d=>new Date(d).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+const fdt=d=>new Date(d).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function keepOS(){if(OSJ){OSJ.fu=FU;SALES.keep("os",OSJ)}}
 const pdt=s=>{const a=s.split("-");return new Date(+a[0],a[1]-1,+a[2])};
 const ddiff=(a,b)=>Math.round((a-b)/864e5);
 const fdate=s=>s?pdt(s).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):"-";
@@ -370,7 +394,7 @@ function perf(p,D){
 /* ---------- state ---------- */
 const ME=DATA.findIndex(p=>SALES.nn(p.n)===SALES.nn(ACC.name));
 if(ACC.lock&&ME<0){const e=new Error("Nama "+ACC.name+" belum ada di data target sales bulan ini. Hubungi Team Leader Anda.");e.nodata=1;throw e}
-const S={pi:ME>=0?ME:0,D:MO.def,view:"a",tab:"home",f:"all",q:"",lim:60,done:{},sheet:null,toast:""};
+const S={pi:ME>=0?ME:0,D:MO.def,view:"a",tab:"home",f:"all",q:"",lim:60,sheet:null,toast:""};
 if(S.pi<0)S.pi=0;
 const selP=document.getElementById("selP"),selD=document.getElementById("selD");
 const byZ={};DATA.forEach((p,i)=>{if(!ACC.lock||i===ME)(byZ[p.z]=byZ[p.z]||[]).push(i)});
@@ -399,7 +423,7 @@ function frame(){
 
 /* ---------- views ---------- */
 function viewHome(p,P,T,st){
-  const fu=T.filter(t=>t.need&&!S.done[t.id]).length,low=st.filter(x=>x.cls==="A"&&isLow(x)).length;
+  const fu=T.filter(t=>t.need&&!fuT(t.id)).length,low=st.filter(x=>x.cls==="A"&&isLow(x)).length;
   const last=P.done?`Kemarin terjual <b>${rpS(P.yAch)}</b> dari target harian ${rpS(P.yT)}`:"Hari pertama bulan ini";
   const D=S.D;
   return `<div class="g2"><div>
@@ -475,22 +499,22 @@ function stokList(st,fb){
 }
 function viewTrx(p,T){
   if(!OS)return '<div class="card">Memuat data transaksi…</div>';
-  const need=T.filter(t=>t.need&&!S.done[t.id]),ok=T.filter(t=>!t.need&&!S.done[t.id]),dn=T.filter(t=>S.done[t.id]);
-  const card=t=>{const o=t.o,more=t.items.length-3;return `<div class="trx ${t.need&&!S.done[t.id]?"need":""}">
+  const need=T.filter(t=>t.need&&!fuT(t.id)),ok=T.filter(t=>!t.need&&!fuT(t.id)),dn=T.filter(t=>fuT(t.id));
+  const card=t=>{const o=t.o,more=t.items.length-3;return `<div class="trx ${t.need&&!fuT(t.id)?"need":""}">
    <div class="hd"><div><div class="doc">${esc(o.np)} · nota ${t.age} hari</div><div class="cust">${esc(o.cu)}</div></div><div class="val">${t.val?"± "+rpS(t.val):""}</div></div>
    <div class="it">${t.items.slice(0,3).map(esc).join("<br>")}${more>0?`<br>+ ${more} item lain`:""}</div>
    <span class="pill ${t.need?"p-bad":"p-good"}">${esc(t.lab)}</span> <span class="pill p-mute">${esc(o.ty)}</span>
-   ${S.done[t.id]?`<div class="fu" style="margin-top:8px">Sudah di-follow up ke <b>${esc(t.who)}</b> hari ini pukul ${S.done[t.id]}.</div>`:
-   t.need?`<div class="fu" style="margin-top:8px"><span><b>Perlu follow up</b> · ${esc(t.why)}</span><span>Hubungi: <b>${esc(t.who)}</b> (${esc(t.how)})</span><span>Tindakan: ${esc(t.act)}</span>${o.cm?`<span>Catatan nota: ${esc(o.cm)}</span>`:""}<span>Pelanggan: ${esc(o.cu)} · ${esc(o.ph||"-")}</span></div>
+   ${fuT(t.id)?`<div class="fu" style="margin-top:8px">Sudah di-follow up ke <b>${esc(t.who)}</b> hari ini pukul ${hm(fuT(t.id).at)}${fuT(t.id).me?"":" oleh "+esc(fuT(t.id).by||"")}.</div>${fuT(t.id).me?`<div class="acts"><button class="btn" data-undo="${esc(t.id)}">Batalkan tanda</button></div>`:""}`:
+   t.need?`<div class="fu" style="margin-top:8px"><span><b>Perlu follow up</b> · ${esc(t.why)}</span><span>Hubungi: <b>${esc(t.who)}</b> (${esc(t.how)})</span><span>Tindakan: ${esc(t.act)}</span>${o.cm?`<span>Catatan nota: ${esc(o.cm)}</span>`:""}<span>Pelanggan: ${esc(o.cu)} · ${esc(o.ph||"-")}</span>${FU[t.id]?`<span>Terakhir di-follow up ${esc(fdt(FU[t.id].at))} oleh ${esc(FU[t.id].by||"-")}${FU[t.id].n>1?" ("+FU[t.id].n+"×)":""}</span>`:""}</div>
    <div class="acts"><button class="btn pri" data-msg="${esc(t.id)}">Siapkan pesan</button><button class="btn" data-done="${esc(t.id)}">Tandai sudah</button></div>`:
    `<div class="fu" style="margin-top:8px">Belum perlu follow up. Janji kirim ${fdate(o.pd)}${o.cm?" · "+esc(o.cm):""}.</div>`}</div>`};
   const total=need.reduce((s,t)=>s+t.val,0);
-  return `<div class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">${need.length} nota perlu follow up<small>${T.length} nota outstanding atas nama ${esc(p.n)} · nilai perlu follow up ± ${rpS(total)}</small></h3></div><span class="pill p-good">Data asli 18 Des, 12.56</span></div>
+  return `<div class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">${need.length} nota perlu follow up<small>${T.length} nota outstanding atas nama ${esc(p.n)} · nilai perlu follow up ± ${rpS(total)}</small></h3></div><span class="pill p-mute">Data nota per ${OSJ&&OSJ.d?esc(fdate(OSJ.d)):"-"}${OSJ&&OSJ.at?" · diupdate "+esc(fdt(OSJ.at)):""}</span></div>
   ${T.length?"":'<div class="card">Tidak ada nota outstanding atas nama Anda.</div>'}
   <div class="g2"><div><div class="sect"><span>Perlu follow up</span><span>${need.length}</span></div>${need.map(card).join("")||'<div class="card">Tidak ada yang perlu di-follow up.</div>'}</div>
   <div><div class="sect"><span>Dalam jadwal</span><span>${ok.length}</span></div>${ok.map(card).join("")||'<div class="card" style="color:var(--mute)">Tidak ada.</div>'}
   ${dn.length?`<div class="sect"><span>Sudah di-follow up hari ini</span><span>${dn.length}</span></div>${dn.map(card).join("")}`:""}</div></div>
-  <p style="font-size:12.5px;color:var(--mute)">Nota masuk ke salesperson sesuai nama sales di nota. Perlu follow up bila: janji kirim lewat, janji kirim ≤ 2 hari tapi barang masih menunggu PO/transfer, status umur nota di sistem lebih dari 7 hari, atau baru terkirim sebagian. Nilai ± dihitung dari harga jual rata-rata item. No HP pelanggan disamarkan di prototipe.</p>`;
+  <p style="font-size:12.5px;color:var(--mute)">Nota masuk ke salesperson sesuai nama sales di nota. Perlu follow up bila: janji kirim lewat, janji kirim ≤ 2 hari tapi barang masih menunggu PO/transfer, status umur nota di sistem lebih dari 7 hari, atau baru terkirim sebagian. Nilai ± dihitung dari harga jual rata-rata item. No HP pelanggan disamarkan. Tanda "sudah follow up" tersimpan dan bisa dilihat Team Leader.</p>`;
 }
 /* ---------- render ---------- */
 const TABS=[["home","Beranda","home"],["tgt","Target","tgt"],["stok","Stok","box"],["trx","Transaksi","trx"]];
@@ -499,7 +523,7 @@ function draw(reset){
   if(!app)return;
   document.getElementById("lblD").textContent=dlab(S.D,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
   const p=DATA[S.pi],P=perf(p,S.D),T=trxs(S.pi),RS=realStock(p),st=RS?RS.items:[];
-  const fu=T.filter(t=>t.need&&!S.done[t.id]).length;
+  const fu=T.filter(t=>t.need&&!fuT(t.id)).length;
   const old=app.querySelector(".main"),top=old&&!reset?old.scrollTop:0;
   const nav=TABS.map(([k,l,ic])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':""}>${svg(ic)}<span>${l}</span>${k==="trx"&&fu?`<span class="dot">${fu}</span>`:""}</button>`).join("");
   const ini=p.n.split(" ").map(w=>w[0]).slice(0,2).join("");
@@ -507,8 +531,8 @@ function draw(reset){
   const first=p.n.split(" ")[0];
   app.innerHTML=`<div class="shell">
    <nav class="side"><div class="brand">Sales Pasar Baru<small>Aplikasi tim sales</small></div>${nav}<div class="me"><span class="ava">${esc(ini)}</span><div>${esc(p.n)}<br><span style="color:var(--mute)">${esc(brandName(p))}</span></div></div></nav>
-   <header class="top"><div class="who"><h2>${S.tab==="home"?`<span class="hide-w">Pagi, ${esc(first)}</span><span class="hide-n">${TITLE.home}</span>`:TITLE[S.tab]}</h2><small>${esc(dlab(S.D))} · data penjualan s.d. kemarin</small></div><span class="pill ${P.status[1]}">${pc(P.pct)}</span><span class="ava hide-w">${esc(ini)}</span></header>
-   <main class="main">${body}</main>
+   <header class="top"><div class="who"><h2>${S.tab==="home"?`<span class="hide-w">Pagi, ${esc(first)}</span><span class="hide-n">${TITLE.home}</span>`:TITLE[S.tab]}</h2><small>${esc(dlab(S.D))} · data penjualan s.d. kemarin${HAT?" · diupdate "+esc(fdt(HAT)):""}</small></div><span class="pill ${P.status[1]}">${pc(P.pct)}</span><span class="ava hide-w">${esc(ini)}</span></header>
+   <main class="main">${netBar()}${body}</main>
    <nav class="tabs">${nav}</nav>
    ${S.sheet?sheet(p,T):""}${S.toast?`<div class="toast">${esc(S.toast)}</div>`:""}</div>`;
   const m=app.querySelector(".main");m.scrollTop=top;
@@ -517,7 +541,7 @@ function draw(reset){
 }
 function sheet(p,T){
   const t=T.find(x=>x.id===S.sheet);if(!t)return "";const c=contact(t);
-  return `<div class="sheet" data-close="1"><div role="dialog" aria-label="Pesan follow up"><h3 style="margin:0">Pesan untuk ${esc(c.who)}</h3><small style="color:var(--mute)">${esc(c.how)}</small><pre id="msgTxt">${esc(msg(t,p))}</pre><p style="font-size:12.5px;color:var(--mute);margin:0 0 10px">Di aplikasi asli tombol ini membuka WhatsApp dengan pesan terisi. Di prototipe ini pesan hanya disalin.</p><div class="acts"><button class="btn pri" data-copy="1">Salin pesan</button><button class="btn" data-done="${t.id}">Tandai sudah follow up</button><button class="btn" data-close="1">Tutup</button></div></div></div>`;
+  return `<div class="sheet" data-close="1"><div role="dialog" aria-label="Pesan follow up"><h3 style="margin:0">Pesan untuk ${esc(c.who)}</h3><small style="color:var(--mute)">${esc(c.how)}</small><pre id="msgTxt">${esc(msg(t,p))}</pre><p style="font-size:12.5px;color:var(--mute);margin:0 0 10px">WhatsApp terbuka dengan pesan sudah terisi. Pilih kontak ${esc(c.who)}, lalu kirim.</p><div class="acts"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(msg(t,p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a><button class="btn" data-copy="1">Salin pesan</button><button class="btn" data-done="${t.id}">Tandai sudah follow up</button><button class="btn" data-close="1">Tutup</button></div></div></div>`;
 }
 function drawCum(p,P){
   const el=app.querySelector("#cum");if(!el)return;
@@ -553,21 +577,28 @@ function calc(P){
 let tt;
 function toast(t){S.toast=t;draw();clearTimeout(tt);tt=setTimeout(()=>{S.toast="";draw()},1800)}
 stage.addEventListener("click",e=>{
-  const b=e.target.closest("[data-tab],[data-go],[data-f],[data-msg],[data-done],[data-copy],[data-close],[data-more]");if(!b)return;
+  const b=e.target.closest("[data-tab],[data-go],[data-f],[data-msg],[data-done],[data-undo],[data-copy],[data-close],[data-more],[data-reload]");if(!b)return;
+  if(b.dataset.reload){location.reload();return}
   if(b.dataset.more){S.lim+=60;const l=app.querySelector("#stokList"),RS=realStock(DATA[S.pi]);if(l&&RS)l.innerHTML=stokList(RS.items,RS.fb);return}
   if(b.dataset.tab||b.dataset.go){S.tab=b.dataset.tab||b.dataset.go;S.sheet=null;draw(true);return}
   if(b.dataset.f){S.f=b.dataset.f;S.lim=60;draw();return}
   if(b.dataset.msg){S.sheet=b.dataset.msg;draw();return}
-  if(b.dataset.done){S.done[b.dataset.done]="08."+(41+Object.keys(S.done).length*3);S.sheet=null;toast("Ditandai sudah follow up");return}
+  if(b.dataset.done||b.dataset.undo){const id=b.dataset.done||b.dataset.undo,undo=!b.dataset.done,prev=FU[id];
+    if(undo)delete FU[id];else FU[id]={at:new Date().toISOString(),by:ACC.name,me:true,n:((prev&&prev.n)||0)+1};
+    S.sheet=null;toast(undo?"Tanda follow up dibatalkan":"Ditandai sudah follow up");
+    SALES.fuMark(id,undo).then(r=>{if(r&&r.fu)FU[id]=r.fu;else delete FU[id];keepOS();draw()})
+      .catch(e=>{if(prev)FU[id]=prev;else delete FU[id];toast(e.net?"Tidak ada koneksi. Tanda belum tersimpan, coba lagi.":"Gagal menyimpan: "+e.message)});return}
   if(b.dataset.copy){const t=app.querySelector("#msgTxt").textContent;try{navigator.clipboard.writeText(t).then(()=>toast("Pesan disalin"),()=>toast("Tidak bisa menyalin di sini"))}catch(_){toast("Tidak bisa menyalin di sini")}return}
   if(b.dataset.close&&(e.target===b||b.tagName==="BUTTON")){S.sheet=null;draw()}
 });
 stage.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;S.lim=60;const l=app.querySelector("#stokList"),RS=realStock(DATA[S.pi]);if(l&&RS)l.innerHTML=stokList(RS.items,RS.fb)}});
 const ro=new ResizeObserver(()=>{if(S.tab==="tgt"){const p=DATA[S.pi],P=perf(p,S.D);const n=app&&app.querySelector("#cum");if(n&&n.nextElementSibling)n.nextElementSibling.remove();drawCum(p,P)}});
 ro.observe(stage);
+window.SALES_redraw=()=>draw();
 frame();
-}).catch(e=>{const c=document.querySelector(".ctl");if(c)c.style.display="none";
-  document.getElementById("stage").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":e.denied?"Khusus tim sales":e.nodata?"Data belum tersedia":"Gagal memuat data",esc0(e.message))});
+}
+function fail(e){const c=document.querySelector(".ctl");if(c)c.style.display="none";window.SALES_redraw=null;
+  document.getElementById("stage").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":e.denied?"Khusus tim sales":e.nodata?"Data belum tersedia":e.net?"Tidak ada koneksi":"Gagal memuat data",esc0(e.net?"Sambungkan internet sekali untuk memuat data. Setelah itu data terakhir tetap bisa dibuka walau sinyal lemah.":e.message))}
 function esc0(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 </script>
 </body>

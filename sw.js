@@ -1,10 +1,10 @@
 /* Service worker — Digital Sales Center Mitra10 Pasar Baru
    - Halaman & links.js: ambil dari internet dulu (selalu terbaru), cadangan offline dari cache.
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
-   - Folder aplikasi-sales/: selalu ambil dari internet (data harian), cache hanya cadangan offline.
+   - Folder aplikasi-sales/: ambil dari internet dulu; bila lebih dari 3 detik (sinyal lemah) atau offline pakai salinan terakhir.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v15';
+const VERSION = 'sc-v16';
 const CORE = ['./', 'index.html', 'links.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
@@ -33,13 +33,20 @@ self.addEventListener('fetch', e => {
     || url.pathname.startsWith(scopePath + 'aplikasi-sales/'); // data sales selalu terbaru
 
   if (isFresh) {
-    // network-first; simpan tanpa ?v= supaya cadangan offline selalu ketemu
-    const key = isPage ? scopePath : url.origin + url.pathname;
+    // network-first; simpan tanpa ?v= supaya cadangan offline selalu ketemu.
+    // Halaman portal disimpan di kunci scope; halaman lain (mis. aplikasi-sales/) di alamatnya sendiri.
+    const isRoot = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
+    const key = isPage && isRoot ? scopePath : url.origin + url.pathname;
+    const isSales = url.pathname.startsWith(scopePath + 'aplikasi-sales/');
+    const fromCache = () => caches.match(key, { ignoreSearch: true }).then(r => r || (isSales ? undefined : caches.match('index.html')));
+    const net = fetch(req, { cache: 'no-store' }).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); }
+      return res;
+    });
+    // Aplikasi Sales: bila sinyal lemah (> 3 detik) pakai salinan terakhir; data sales tetap dicek dari database oleh halaman.
+    const slow = isSales ? new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match(key, { ignoreSearch: true })).then(r => r || net) : null;
     e.respondWith(
-      fetch(req, { cache: 'no-store' }).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); }
-        return res;
-      }).catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
+      (slow ? Promise.race([net, slow]) : net).catch(() => fromCache().then(r => r || net))
     );
     return;
   }
