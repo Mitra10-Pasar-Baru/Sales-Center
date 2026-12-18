@@ -4,17 +4,22 @@
 (function (root) {
   const SB_URL = 'https://yxflpclvhoxjimeftmmr.supabase.co', SB_KEY = 'sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD', AUTH_KEY = 'absensi-auth';
   const ses = () => { try { const v = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return v && v.access_token ? v : null; } catch (e) { return null; } };
+  // satu pembaruan token untuk semua permintaan yang berjalan bersamaan (refresh token hanya sekali pakai)
+  let refP = null;
   async function token() {
-    let s = ses(); if (!s) return null;
-    if (!s.expires_at || s.expires_at * 1000 < Date.now() + 60e3) {
-      try {
-        const r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
-        if (!r.ok) return null;
-        const n = await r.json(); s = Object.assign({}, s, n, { expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
-        localStorage.setItem(AUTH_KEY, JSON.stringify(s));
-      } catch (e) { throw new NetErr(); }
-    }
-    return s.access_token;
+    const s = ses(); if (!s) return null;
+    if (s.expires_at && s.expires_at * 1000 >= Date.now() + 60e3) return s.access_token;
+    if (!refP) refP = (async () => {
+      let r;
+      try { r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) }); }
+      catch (e) { throw new NetErr(); }
+      if (r.status >= 500) throw new NetErr();   // server sedang bermasalah: bukan berarti keluar akun
+      if (!r.ok) return null;
+      const n = await r.json(); const v = Object.assign({}, s, n, { expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
+      localStorage.setItem(AUTH_KEY, JSON.stringify(v));
+      return v.access_token;
+    })().finally(() => { refP = null; });
+    return refP;
   }
   class NoLogin extends Error {}
   class NetErr extends Error { constructor() { super('Tidak ada koneksi internet'); this.net = true; } }
@@ -60,11 +65,12 @@
   async function swr(name, args, cb) {
     const c = await cget(name, args); let sc = null;
     if (c) { sc = JSON.stringify(c.v); cb(c.v, { cached: true, t: c.t }); }
-    try {
-      const v = await rpc(name, args); const sv = JSON.stringify(v); root.SALES.offline = 0;
-      if (sv !== sc) { cput(name, args, v); cb(v, { cached: false, changed: !!c }); }
-      return v;
-    } catch (e) { if (e.net && c) { root.SALES.offline = c.t; cb(c.v, { cached: true, t: c.t, offline: true }); return c.v; } throw e; }
+    let v;
+    try { v = await rpc(name, args); }
+    catch (e) { if (e.net && c) { root.SALES.offline = c.t; cb(c.v, { cached: true, t: c.t, offline: true }); return c.v; } throw e; }
+    root.SALES.offline = 0;
+    if (JSON.stringify(v) !== sc) { cput(name, args, v); cb(v, { cached: false, changed: !!c }); }
+    return v;
   }
 
   const accChk = a => { if (!a || !a.ok) { const e = new Error(a && a.msg || 'Menu Sales Center hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.'); e.denied = true; throw e; } return a; };
