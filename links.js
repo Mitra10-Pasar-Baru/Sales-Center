@@ -24,6 +24,9 @@ window.SITE = {
       color: "blue",
       icon: "chart",
       items: [
+        /* Aplikasi tim sales (folder aplikasi-sales/): target harian, stok & pareto, follow up transaksi.
+           Masih prototipe uji: data dibaca dari aplikasi-sales/data.json, stok.json, os.json. */
+        { title: "Aplikasi Sales", subtitle: "Target harian, stok & pareto, follow up transaksi (uji coba)", url: "aplikasi-sales/", embed: true },
         { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "", embed: true },
         { title: "Target", subtitle: "Target sales toko & per orang", url: "", embed: true },
         { title: "Item Fokus", subtitle: "Daftar item fokus bulan berjalan", url: "", embed: true },
