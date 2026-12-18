@@ -38,7 +38,7 @@ self.addEventListener('fetch', e => {
     const isRoot = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
     const key = isPage && isRoot ? scopePath : url.origin + url.pathname;
     const isSales = url.pathname.startsWith(scopePath + 'aplikasi-sales/');
-    const fromCache = () => caches.match(key, { ignoreSearch: true }).then(r => r || (isSales ? undefined : caches.match('index.html')));
+    const fromCache = () => caches.match(key, { ignoreSearch: true }).then(r => r || caches.match(scopePath) || caches.match('index.html'));
     const net = fetch(req, { cache: 'no-store' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); }
       return res;

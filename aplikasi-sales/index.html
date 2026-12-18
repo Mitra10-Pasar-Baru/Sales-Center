@@ -242,7 +242,7 @@ const NET={offline:0,newer:false,cached:0};
   if(ca&&ch&&ca.v&&ca.v.ok&&ch.v){
     NET.cached=ch.t;start(ca.v,ch.v);
     net.then(([a,h])=>{if(SALES.offline){NET.offline=SALES.offline}else{NET.cached=0;if(JSON.stringify(a)!==JSON.stringify(ca.v)||JSON.stringify(h)!==JSON.stringify(ch.v))NET.newer=true}
-      if(window.SALES_redraw)SALES_redraw()}).catch(e=>{if(e.net){NET.offline=ch.t;if(window.SALES_redraw)SALES_redraw()}else fail(e)});
+      if(window.SALES_redraw)SALES_redraw()}).catch(e=>{if(e.net){NET.offline=ch.t;if(window.SALES_redraw)SALES_redraw()}else if(e instanceof SALES.NoLogin||e.denied)fail(e)});
   }else{const [a,h]=await net;if(SALES.offline)NET.offline=SALES.offline;start(a,h)}
 })().catch(fail);
 function start(ACC,H){
@@ -334,8 +334,8 @@ const qf=q=>Number(q).toLocaleString("id-ID",{maximumFractionDigits:2});
 /* ---------- open transactions (real: Report Outstanding Nota Penjualan) ---------- */
 let OS=null;
 let OSD=new Date();OSD.setHours(0,0,0,0);
-let OSJ=null,FU={};
-SALES.watch("os",j=>{OSJ=j;OS=(j&&j.n)||[];FU=Object.assign({},(j&&j.fu)||{});if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{if(!OS){OS=[];draw()}});
+let OSJ=null,FU={};const FUP={},FUS={},FUQ={};
+SALES.watch("os",j=>{OSJ=j;OS=(j&&j.n)||[];FU=Object.assign({},(j&&j.fu)||{});for(const id in FUP){if(FUP[id])FU[id]=FUP[id];else delete FU[id]}if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{if(!OS){OS=[];draw()}});
 /* status follow up: disimpan di database, terlihat juga oleh TL */
 const fuT=id=>{const f=FU[id];return f&&new Date(f.at).toDateString()===new Date().toDateString()?f:null};
 const hm=d=>new Date(d).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
@@ -585,9 +585,12 @@ stage.addEventListener("click",e=>{
   if(b.dataset.msg){S.sheet=b.dataset.msg;draw();return}
   if(b.dataset.done||b.dataset.undo){const id=b.dataset.done||b.dataset.undo,undo=!b.dataset.done,prev=FU[id];
     if(undo)delete FU[id];else FU[id]={at:new Date().toISOString(),by:ACC.name,me:true,n:((prev&&prev.n)||0)+1};
+    FUP[id]=FU[id]||null;const seq=FUS[id]=(FUS[id]||0)+1;
     S.sheet=null;toast(undo?"Tanda follow up dibatalkan":"Ditandai sudah follow up");
-    SALES.fuMark(id,undo).then(r=>{if(r&&r.fu)FU[id]=r.fu;else delete FU[id];keepOS();draw()})
-      .catch(e=>{if(prev)FU[id]=prev;else delete FU[id];toast(e.net?"Tidak ada koneksi. Tanda belum tersimpan, coba lagi.":"Gagal menyimpan: "+e.message)});return}
+    // permintaan per nota dikirim berurutan; hanya jawaban permintaan terakhir yang dipakai
+    FUQ[id]=(FUQ[id]||Promise.resolve()).catch(()=>{}).then(()=>SALES.fuMark(id,undo))
+      .then(r=>{if(seq!==FUS[id])return;delete FUP[id];if(r&&r.fu)FU[id]=r.fu;else delete FU[id];keepOS();draw()},
+        e=>{if(seq!==FUS[id])return;delete FUP[id];if(prev)FU[id]=prev;else delete FU[id];toast(e.net?"Tidak ada koneksi. Tanda belum tersimpan, coba lagi.":"Gagal menyimpan: "+e.message)});return}
   if(b.dataset.copy){const t=app.querySelector("#msgTxt").textContent;try{navigator.clipboard.writeText(t).then(()=>toast("Pesan disalin"),()=>toast("Tidak bisa menyalin di sini"))}catch(_){toast("Tidak bisa menyalin di sini")}return}
   if(b.dataset.close&&(e.target===b||b.tagName==="BUTTON")){S.sheet=null;draw()}
 });
