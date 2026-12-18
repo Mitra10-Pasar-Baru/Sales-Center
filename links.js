@@ -25,19 +25,20 @@ window.SITE = {
       icon: "chart",
       items: [
         /* Aplikasi tim sales (folder aplikasi-sales/): target harian, stok & pareto, follow up transaksi.
-           Masih prototipe uji: data dibaca dari aplikasi-sales/data.json, stok.json, os.json. */
+           Masih prototipe uji: data dibaca dari aplikasi-sales/data.json, stok.json, os.json.
+           Sub menu lain membuka aplikasi-sales/laporan.html#<halaman> (data laporan.json + os.json). */
         { title: "Aplikasi Sales", subtitle: "Target harian, stok & pareto, follow up transaksi (uji coba)", url: "aplikasi-sales/", embed: true },
-        { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "", embed: true },
-        { title: "Target", subtitle: "Target sales toko & per orang", url: "", embed: true },
-        { title: "Item Fokus", subtitle: "Daftar item fokus bulan berjalan", url: "", embed: true },
-        { title: "Target Master Brand", subtitle: "Target per master brand", url: "", embed: true },
-        { title: "Growth Master Brand", subtitle: "Pertumbuhan per master brand", url: "", embed: true },
-        { title: "Target PB", subtitle: "Target private brand", url: "", embed: true },
-        { title: "Growth PB", subtitle: "Pertumbuhan private brand", url: "", embed: true },
-        { title: "Achievement", subtitle: "Pencapaian vs target", url: "", embed: true },
-        { title: "Outstanding Sales by Sales Person", subtitle: "Order outstanding per sales person", url: "", embed: true },
-        { title: "Rekap MIPRO", subtitle: "Rekap penjualan MIPRO", url: "", embed: true },
-        { title: "Skema Incentive Sales", subtitle: "Skema & ketentuan insentif", url: "", embed: true }
+        { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "aplikasi-sales/laporan.html#dashboard-sales-person", embed: true },
+        { title: "Target", subtitle: "Target sales toko & per orang", url: "aplikasi-sales/laporan.html#target", embed: true },
+        { title: "Item Fokus", subtitle: "Daftar item fokus bulan berjalan", url: "aplikasi-sales/laporan.html#item-fokus", embed: true },
+        { title: "Target Master Brand", subtitle: "Target per master brand", url: "aplikasi-sales/laporan.html#target-master-brand", embed: true },
+        { title: "Growth Master Brand", subtitle: "Pertumbuhan per master brand", url: "aplikasi-sales/laporan.html#growth-master-brand", embed: true },
+        { title: "Target PB", subtitle: "Target private brand", url: "aplikasi-sales/laporan.html#target-pb", embed: true },
+        { title: "Growth PB", subtitle: "Pertumbuhan private brand", url: "aplikasi-sales/laporan.html#growth-pb", embed: true },
+        { title: "Achievement", subtitle: "Pencapaian vs target", url: "aplikasi-sales/laporan.html#achievement", embed: true },
+        { title: "Outstanding Sales by Sales Person", subtitle: "Order outstanding per sales person", url: "aplikasi-sales/laporan.html#outstanding-sales-by-sales-person", embed: true },
+        { title: "Rekap MIPRO", subtitle: "Rekap penjualan MIPRO", url: "aplikasi-sales/laporan.html#rekap-mipro", embed: true },
+        { title: "Skema Incentive Sales", subtitle: "Skema & ketentuan insentif", url: "aplikasi-sales/laporan.html#skema-incentive-sales", embed: true }
       ]
     },
     {

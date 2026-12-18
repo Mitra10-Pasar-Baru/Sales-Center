@@ -30,4 +30,5 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 ## Aplikasi Sales (folder `aplikasi-sales/`) · prototipe uji
 Menu **SALES CENTER › Aplikasi Sales**: target harian per salesperson, stok & pareto item, dan nota outstanding yang perlu di-follow up.
 Halaman membaca tiga file data di folder yang sama: `data.json` (target & penjualan harian per salesperson), `stok.json` (stok & pareto) dan `os.json` (nota outstanding).
+Sub menu Sales Center lainnya (Dashboard Sales Person, Target, Achievement, dll.) membuka `aplikasi-sales/laporan.html#<halaman>`, yang membaca `laporan.json` (ringkasan KPI New Concept) dan `os.json`.
 File data ini berisi nama karyawan dan pelanggan, jadi **tidak** di-commit (lihat `aplikasi-sales/.gitignore`). Tanpa data, halaman menampilkan "Data aplikasi sales belum tersedia".
