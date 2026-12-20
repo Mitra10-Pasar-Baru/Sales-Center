@@ -2,6 +2,6 @@
   "repo": "Mitra10-Pasar-Baru/Absensi-Mitra10-Pasar-Baru-2027",
   "ref": "claude/lp-pintu",
   "catatan": "Ubah 'ref' (branch/commit kode absensi) lalu commit file ini untuk membangun ulang. 'target': absensi (live) atau absensi-uji (uji coba).",
-  "build": "edb3561 live: HR tanpa scan hanya saat jadwal BTG/Libur/Cuti",
+  "build": "7acfaff live: aplikasi lebih ringan dibuka (klien Supabase ringan, Beranda tanpa modul upload)",
   "target": "absensi"
 }
