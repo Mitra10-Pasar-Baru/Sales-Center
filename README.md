@@ -35,7 +35,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 - **Hak akses** (dijaga di database, fungsi `sales_scope_`): Manager, Store Manager, HR dan TL Sales tanpa zona melihat semua;
   karyawan Sales dengan zona ZONA 1–5 (TL maupun staff) hanya melihat zonanya; staff Sales lain hanya datanya sendiri; bagian lain tidak bisa membuka.
   Di Aplikasi Sales, staff terkunci pada namanya sendiri.
-- **Update data**: tombol "Update" di bawah tiap sub menu (atau `aplikasi-sales/laporan.html#update`), khusus Team Leader ke atas.
+- **Update data**: tombol "Update" di bawah tiap sub menu (atau `aplikasi-sales/laporan.html#update`), khusus Team Leader, Manager dan Store Manager.
   File Excel dibaca di browser (`aplikasi-sales/olah.js` + SheetJS) lalu disimpan ke database bersama nama file sumbernya:
   KPI New Concept (target, harian, laporan), Stock Qty and Value + Sales Detail Report (stok), Report Outstanding Nota Penjualan (nota),
   serta tabel bebas untuk Item Fokus dan Skema Incentive.
@@ -51,7 +51,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 ## Menu INVENTORY (folder `inventory/`)
 - **Stock Terupdate**, **Lokasi WMS**, **Outstanding** (transfer dari DC). Ketuk satu item untuk melihat stok, lokasi, dan transfernya sekaligus.
 - **Data tidak ada di repo ini.** Disimpan di tabel `inv_data` (Supabase) dan dibaca lewat fungsi `inv_access`, `inv_get`, `inv_upload` setelah login Aplikasi Absensi.
-- **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat; nilai stok (harga modal) hanya HR, Manager, Store Manager; update data Team Leader ke atas.
+- **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat; nilai stok (harga modal) hanya HR, Manager, Store Manager; update data hanya Team Leader, Manager dan Store Manager (HR tidak).
 - **Update data**: tombol "Update data", lalu pilih file `Stock Qty and Value`, `Report Stock Warehouse By Location`, dan/atau
   `Transfer Request Status Detail`. Jenis file dikenali otomatis (`inventory/olah-inv.js`).
 

@@ -194,7 +194,7 @@ function srcCard(sets){
   return `<div class="src"><h3>${svg("db")} Sumber data</h3><ul>${sets.map(s=>{const a=setInfo(s);
     const files=setFiles(s);
     return `<li><b>${SETS[s].t}</b>: ${files.length?files.map(f=>`<code>${esc(f)}</code>`).join(" "):'<span class="m" style="display:inline">belum diunggah</span>'}${a[0]?`<span class="m">diunggah ${esc(fdt(a[0].at))}${a[0].by?" oleh "+esc(tc(a[0].by)):""}</span>`:""}</li>`}).join("")}</ul>
-    ${A.upload?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${sets.map(s=>`<a class="btn ghost" href="#update/${s}">${svg("upload")} Update ${SETS[s].t}</a>`).join("")}</div>`:`<p class="m" style="margin:8px 0 0">Update data hanya bisa dilakukan Team Leader ke atas.</p>`}</div>`;
+    ${A.upload?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${sets.map(s=>`<a class="btn ghost" href="#update/${s}">${svg("upload")} Update ${SETS[s].t}</a>`).join("")}</div>`:`<p class="m" style="margin:8px 0 0">Update data hanya bisa dilakukan Team Leader, Manager dan Store Manager.</p>`}</div>`;
 }
 
 /* ---------- komponen ---------- */
@@ -609,7 +609,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();const o=$("ov");
 /* tautan ke halaman lain: lewat portal bila tersemat, supaya alamat dan tombol kembali HP ikut benar */
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!g)return;e.preventDefault();const k=g.dataset.go,P=inPortal();closeSheet();if(P)P.location.hash="#/sales-center/"+k;else if(V[k])location.hash=k});
 
-/* ---------- update data (TL ke atas) ---------- */
+/* ---------- update data (TL, Manager, Store Manager) ---------- */
 const XLSX_URL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
 let xlsxP=null;const loadX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src=XLSX_URL;s.onload=ok;s.onerror=()=>{xlsxP=null;no(new Error("Pustaka Excel gagal dimuat. Periksa koneksi internet."))};document.head.appendChild(s)}));
 const readWb=async f=>{await loadX();return XLSX.read(await f.arrayBuffer(),{cellDates:true})};
@@ -623,7 +623,7 @@ const UPS={
 };
 const PEND={};
 function upView(){
-  if(!A.upload)return empty("upload","Khusus Team Leader ke atas","Update data hanya bisa dilakukan oleh Team Leader, HR, Manager dan Store Manager.");
+  if(!A.upload)return empty("upload","Khusus Team Leader sampai Manager","Update data hanya bisa dilakukan oleh Team Leader, Manager dan Store Manager.");
   const want=(location.hash.split("/")[1]||"");const list=SETS[want]?[want]:Object.keys(SETS);
   return `${want&&SETS[want]?`<p style="margin:0 0 10px"><a href="#update">Lihat semua jenis data</a></p>`:""}`+list.map(k=>{const S=SETS[k],a=setInfo(k);const files=setFiles(k);
     return `<div class="up-set" id="up-${k}"><h2>${S.t}</h2><p class="sub">${S.d}</p>

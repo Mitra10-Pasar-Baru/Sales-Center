@@ -27,7 +27,7 @@ window.SITE = {
       items: [
         /* Aplikasi tim sales (folder aplikasi-sales/) dan laporan sub menu (aplikasi-sales/laporan.html#<halaman>).
            Data TIDAK disimpan di situs ini: dibaca dari database toko setelah login Aplikasi Absensi,
-           dibatasi menurut peran & zona. Update data (upload Excel) lewat tombol di tiap sub menu, khusus TL ke atas.
+           dibatasi menurut peran & zona. Update data (upload Excel) lewat tombol di tiap sub menu, khusus TL, Manager dan Store Manager.
            access: "sales" = menu hanya bisa dibuka tim sales, Manager, Store Manager dan HR.
            color = warna ikon sub menu (sama dengan warna halaman laporannya). */
         { title: "Aplikasi Sales", subtitle: "Target harian, stok & pareto, follow up transaksi", url: "aplikasi-sales/", embed: true, color: "#1c2230" },
@@ -52,7 +52,7 @@ window.SITE = {
       icon: "box",
       items: [
         /* Halaman di folder inventory/. Data dibaca dari database toko setelah login Aplikasi Absensi,
-           diperbarui lewat tombol "Update data" di halamannya (Team Leader ke atas). */
+           diperbarui lewat tombol "Update data" di halamannya (Team Leader, Manager, Store Manager). */
         { title: "Stock Terupdate", subtitle: "Posisi stok terbaru", url: "inventory/#stok", embed: true },
         { title: "Lokasi WMS", subtitle: "Cari lokasi barang di WMS", url: "inventory/#lokasi", embed: true },
         { title: "Outstanding", subtitle: "Transfer stock dari DC yang belum dikirim", url: "inventory/#outstanding", embed: true }
