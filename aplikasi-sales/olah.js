@@ -43,7 +43,7 @@
      LY dihitung dari transaksi per tanggal, bukan dari kolom LY sheet SALES: di sheet Refresh Invoice tanggal LY
      diambil dari pivot sebelahnya sehingga bisa bergeser dari tanggal TY. */
   function dasar(wb, y, m, days) {
-    const out = { w: null, cat: {} };
+    const out = { w: null, cat: {}, brand: {} };
     const get = k => out.cat[k] = out.cat[k] || {};
     const I = wb.Sheets['INPUT DATA SDS'];
     if (I) {
@@ -61,16 +61,21 @@
     if (wb.Sheets['LY BI']) {
       const R = rows(wb, 'LY BI'), h = findHead(R, 'Transaction Date');
       if (h >= 0) {
-        const H = R[h], ci = n => colIdx(H, n), K = { d: ci('Transaction Date'), k: ci('Category Description'), t: ci('Type Brand Description'), a: ci('Sales Exclude Tax POS') };
+        const H = R[h], ci = n => colIdx(H, n), K = { d: ci('Transaction Date'), k: ci('Category Description'), t: ci('Type Brand Description'), a: ci('Sales Exclude Tax POS'), b: ci('Item Master Brand'), n: ci('System Receipt No') };
+        const seen = new Set();
         if (Object.values(K).every(i => i >= 0)) for (const r of R.slice(h + 1)) {
           const d = toDate(r[K.d]); if (!d || typeof r[K.a] !== 'number' || d.getFullYear() !== y - 1 || d.getMonth() !== m) continue;
-          const c = get(String(r[K.k] || '').trim()); if (!c.lyd) { c.lyd = new Array(days).fill(0); c.plyd = new Array(days).fill(0); }
+          const k = String(r[K.k] || '').trim(), c = get(k); if (!c.lyd) for (const f of ['lyd', 'plyd', 'ivd']) c[f] = new Array(days).fill(0);
           const i = d.getDate() - 1; if (i >= days) continue;
+          const b = String(r[K.b] || '').trim(), bk = k + '|' + b.toUpperCase(), B = out.brand[bk] = out.brand[bk] || { k, b, lyd: new Array(days).fill(0) };
+          B.lyd[i] += r[K.a];
+          const nt = String(r[K.n] || '').trim(), sk = k + '|' + i + '|' + nt; if (/^M/.test(nt) && !seen.has(sk)) { seen.add(sk); c.ivd[i]++; } // retur (R...) bukan invoice
           c.lyd[i] += r[K.a]; if (/^private brand$/i.test(String(r[K.t] || '').trim())) c.plyd[i] += r[K.a];
         }
       }
     }
     for (const k in out.cat) { const c = out.cat[k]; if (c.lyd) { c.lyd = c.lyd.map(Math.round); c.plyd = c.plyd.map(Math.round); } }
+    for (const k in out.brand) out.brand[k].lyd = out.brand[k].lyd.map(Math.round);
     return out;
   }
 
@@ -109,6 +114,10 @@
     });
     const brand = [];
     if (wb.Sheets['MS BRAND']) for (const r of rows(wb, 'MS BRAND').slice(4)) if (r[4] && ((r[5] || 0) !== 0 || (r[6] || 0) !== 0) && typeof r[5] === 'number') brand.push({ k: r[1], z: r[2], b: r[4], ty: num(r[5]), ly: num(r[6]) });
+    // LY harian per brand; brand yang baru ada penjualan LY setelah tanggal KPI ikut disimpan (ty/ly 0)
+    const BL = D0.brand, bs = new Set();
+    brand.forEach(b => { const k = b.k + '|' + String(b.b).trim().toUpperCase(); if (BL[k] && !bs.has(k)) b.lyd = BL[k].lyd; bs.add(k); });
+    for (const k in BL) if (!bs.has(k) && BL[k].b) brand.push({ k: BL[k].k, z: ZM[BL[k].k] || '', b: BL[k].b, ty: 0, ly: 0, lyd: BL[k].lyd });
     const per = 'MTD 1–' + upto + ' ' + BULAN[m] + ' ' + y;
     const meta = { y, m: m + 1, days, upto, lab: BLN[m], per }; if (D0.w) meta.w = D0.w;
     return { key, meta, harian, laporan: { upd: upto + ' ' + BLN[m] + ' ' + y, per, cat, sp: spl, brand } };
@@ -226,8 +235,8 @@
     if (h < 0) throw new Error('Kolom "Receipt Date" tidak ditemukan. Pastikan file adalah Sales Detail Report By Salesperson.');
     const H = R[h].map(c => String(c || '').trim().toLowerCase());
     const col = re => H.findIndex(x => re.test(x));
-    const ic = { d: col(/^receipt date$/), ex: col(/amount exclude/), cat: col(/^category$/), tb: col(/master type brand/), id: col(/sales\s*(person|code) id/) };
-    for (const k in ic) if (ic[k] < 0) throw new Error('Kolom ' + { d: 'Receipt Date', ex: 'Amount Exclude Sales', cat: 'Category', tb: 'Master Type Brand', id: 'Salesperson ID' }[k] + ' tidak ditemukan.');
+    const ic = { d: col(/^receipt date$/), ex: col(/amount exclude/), cat: col(/^category$/), tb: col(/master type brand/), id: col(/sales\s*(person|code) id/), no: col(/^receipt no$/), q: col(/^(quantity|qty)$/), mb: col(/^master brand$/), br: col(/^brand$/) };
+    for (const k in ic) if (ic[k] < 0) throw new Error('Kolom ' + { no: 'Receipt No', q: 'Quantity', mb: 'Master Brand', br: 'Brand', d: 'Receipt Date', ex: 'Amount Exclude Sales', cat: 'Category', tb: 'Master Type Brand', id: 'Salesperson ID' }[k] + ' tidak ditemukan.');
     const num = v => typeof v === 'number' ? v : parseFloat(String(v || '').replace(/,/g, '')) || 0;
     const dt = v => { if (v instanceof Date) return toDate(v); const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return null; let y = +m[3]; if (y < 100) y += 2000; return new Date(y, m[2] - 1, +m[1]); };
     const lines = [];
@@ -235,21 +244,31 @@
     for (const r of R.slice(h + 1)) { const d = dt(r[ic.d]); if (!d) continue;
       if (!y) { y = d.getFullYear(); m = d.getMonth(); }
       if (d.getFullYear() !== y || d.getMonth() !== m) throw new Error('File berisi lebih dari satu bulan. Unggah satu bulan saja (tanggal 1 s.d. hari ini).');
-      lines.push([d.getDate(), num(r[ic.ex]), String(r[ic.cat] || '').trim().toUpperCase(), /^private brand$/i.test(String(r[ic.tb] || '').trim()), String(r[ic.id] || '').trim()]); }
+      lines.push([d.getDate(), num(r[ic.ex]), String(r[ic.cat] || '').trim().toUpperCase(), /^private brand$/i.test(String(r[ic.tb] || '').trim()), String(r[ic.id] || '').trim(),
+        String(r[ic.no] || '').trim(), num(r[ic.q]), String(r[ic.mb] || '').trim(), /^mitra10 protection$/i.test(String(r[ic.br] || '').trim())]); }
     if (!lines.length) throw new Error('Tidak ada baris penjualan di file.');
     let upto = Math.max(...lines.map(l => l[0])), cut = 0;
     const t = today || new Date();
     if (y === t.getFullYear() && m === t.getMonth() && upto >= t.getDate()) { cut = upto; upto = t.getDate() - 1; }
     if (upto < 1) throw new Error('Data hanya berisi penjualan hari ini (belum lengkap). Unggah lagi besok.');
-    const sp = {}, cat = {}; let tot = 0, nul = 0, n = 0;
-    for (const [d, a, k, pb, id] of lines) { if (d > upto) continue; n++; tot += a;
-      const c = cat[k] = cat[k] || { a: 0, pa: 0 }; c.a += a; if (pb) c.pa += a;
+    const sp = {}, cat = {}, br = {}, sc = new Set(), ss = new Set(); let tot = 0, nul = 0, n = 0;
+    // Rumus sama dengan KPI New Concept: invoice = struk berawalan M (retur R tidak dihitung) per tanggal; penjualan zona = kategori di zona salesperson
+    for (const [d, a, k, pb, id, no, q, mb, mp] of lines) { if (d > upto) continue; n++; tot += a;
+      const z = k === 'MISCELLANEOUS' ? '-' : ZM[k] || '-', inv = /^M/.test(no), rk = d + '|' + no;
+      const c = cat[k] = cat[k] || { a: 0, pa: 0, i: 0 }; c.a += a; if (pb) c.pa += a;
+      if (inv && !sc.has(k + '|' + rk)) { sc.add(k + '|' + rk); c.i++; }
+      const B = br[k + '|' + mb.toUpperCase()] = br[k + '|' + mb.toUpperCase()] || { k, b: mb, z: ZM[k] || '', a: 0 }; B.a += a;
       if (!id || /^null$/i.test(id)) { nul += a; continue; }
-      const p = sp[id] = sp[id] || { d: new Array(upto).fill(0), a: 0, pb: 0 }; p.d[d - 1] += a / 1000; p.a += a; if (pb) p.pb += a; }
+      const p = sp[id] = sp[id] || { d: new Array(upto).fill(0), a: 0, pb: 0, i: 0, r: 0, l: 0, q: 0, mi: 0, mv: 0, z: {}, pz: {}, b: {} };
+      p.d[d - 1] += a / 1000; p.a += a; if (pb) { p.pb += a; p.pz[z] = (p.pz[z] || 0) + a; }
+      if (!ss.has(id + '|' + rk)) { ss.add(id + '|' + rk); p.r++; if (inv) p.i++; }
+      p.l++; p.q += q; p.z[z] = (p.z[z] || 0) + a; if (mp) { p.mi += q; p.mv += a; }
+      const bk = z + '|' + mb.toUpperCase(); p.b[bk] = (p.b[bk] || 0) + a; }
     const r2 = v => Math.round(v * 100) / 100;
-    for (const id in sp) { const p = sp[id]; p.d = p.d.map(r2); p.a = Math.round(p.a); p.pb = Math.round(p.pb); }
+    for (const id in sp) { const p = sp[id]; p.d = p.d.map(r2); p.a = Math.round(p.a); p.pb = Math.round(p.pb); p.mv = Math.round(p.mv); p.q = r2(p.q);
+      for (const f of ['z', 'pz', 'b']) for (const k in p[f]) p[f][k] = Math.round(p[f][k]); }
     for (const k in cat) { cat[k].a = Math.round(cat[k].a); cat[k].pa = Math.round(cat[k].pa); }
-    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, n, tot: Math.round(tot), nul: Math.round(nul) };
+    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), n, tot: Math.round(tot), nul: Math.round(nul) };
   }
   var SKIP = /^(MISCELLANEOUS|MARKETING ITEM|OPERATIONAL ITEM|SERVICE|HOUSEWARE & HOBBIES)$/i; // kategori di luar salesperson
   root.OLAH = { kpi, stok, os, tabel, salper, csvRows, ZM, nn };
