@@ -304,7 +304,7 @@ const V={
   ${cats.map(c=>`<tr data-open="mk:${esc(c.k)}"><td><b>${esc(tc(c.k))}</b><span class="m">${ZN[c.z]||""}</span></td><td class="n">${nf(c.pinv,0)}</td><td class="n">${rp(c.pval)}</td><td class="n">${c.inv?pc(c.pinv/c.inv):"–"}</td></tr>`).join("")}</tbody></table></div></div>`:""}
   <div class="card hl"><h2>Per salesperson</h2><p class="sub">Urut dari invoice MIPRO terbanyak</p><div class="filters">${zoneChips()}${typeChips()}${search("Cari nama")}</div><div class="scroll"><table><thead><tr>${th("Salesperson","n")}${th("Invoice","pri",1)}${th("Ach","prach",1)}${th("Nilai","prv",1)}${th("Insentif","pins",1)}</tr></thead><tbody>
   ${r.slice(0,st.lim).map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${p.pri||0} / ${p.prb||"–"}</td><td class="n">${achB(p.prb?(p.pri||0)/p.prb:null)}</td><td class="n">${rp(p.prv)}</td><td class="n"><b>${rp(p.pins)}</b></td></tr>`).join("")}</tbody></table></div>${more(r.length)}</div>
-  <p class="note">MIPRO = penjualan produk Mitra10 Protection. Sumber: file KPI New Concept, sheet SALPER + PROTECTION (kolom Mitra10 Protection: target invoice, invoice, nilai, insentif) dan sheet SALES (Protection per kategori).</p>${s2Note()}`}},
+  <p class="note">MIPRO = penjualan produk Mitra10 Protection. Sumber: file KPI New Concept, sheet SALPER + PROTECTION (kolom Mitra10 Protection: target invoice, invoice, nilai) dan sheet SALES (Protection per kategori). ${insNote}</p>${s2Note()}`}},
 "skema-incentive-sales":{c:"#854d0e",t:"Skema Incentive Sales",i:"wallet",s:"Skema insentif dan insentif Protection",sets:["skema","kpi"],tb:"skema",f(){
   let out=T.skema&&T.skema.h?tableView("skema","wallet",""):`<div class="card" style="background:var(--warnSoft);border-color:#f0d6a8"><b>Dokumen skema insentif belum diunggah.</b> Yang bisa ditampilkan dari file KPI baru insentif Mitra10 Protection per salesperson.${A.upload?' Unggah tabel skema lewat tombol Update di bawah.':""}</div>`;
   if(!L)return out;
@@ -315,7 +315,7 @@ const V={
   `<div class="filters">${zoneChips()}${T.skema&&T.skema.h?"":search("Cari nama")}</div>${hint}
   <div class="card hl"><h2>Per salesperson</h2><p class="sub">${xLab()}</p><div class="scroll"><table><thead><tr><th>Salesperson</th><th class="n">Invoice</th><th class="n">Ach</th><th class="n">Nilai</th><th class="n">Insentif</th></tr></thead><tbody>
   ${rs.slice(0,st.lim).map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${p.pri||0} / ${p.prb||30}</td><td class="n">${achB(p.prb?(p.pri||0)/p.prb:null)}</td><td class="n">${rp(p.prv)}</td><td class="n"><b>${rp(p.pins)}</b></td></tr>`).join("")}</tbody></table></div>${more(rs.length)}</div>
-  <p class="note">Sumber: sheet SALPER + PROTECTION (kolom Mitra10 Protection).</p>${s2Note()}`}},
+  <p class="note">Sumber: sheet SALPER + PROTECTION (kolom Mitra10 Protection). ${insNote}</p>${s2Note()}`}},
 "update":{c:"#475569",t:"Update data",i:"upload",s:"Unggah file sumber laporan Sales Center",sets:[],f(){return upView()}}
 };
 const BK=[["< 50%",0,.5,"#c62828"],["50–75%",.5,.75,"#f0a83a"],["75–90%",.75,.9,"#f6d27a"],["90–100%",.9,1,"#8fb8f6"],["≥ 100%",1,99,"#1a7f37"]];
@@ -463,6 +463,10 @@ async function save(k){const p=PEND[k];if(!p)return;const sv=document.querySelec
 /* ---------- muat data ---------- */
 /* KPI = data dasar (target bulan, bobot budget harian, LY harian); Salper MTD = aktual terbaru.
    LY dan budget MTD dihitung dari data dasar KPI sampai tanggal aktual terakhir. */
+/* Skema insentif Mitra10 Protection untuk salesperson: [minimal premi per bulan, tarif x seluruh nilai MIPRO] */
+const MIPRO_INS=[[51,.20],[31,.15],[10,.10]];
+const insMipro=p=>{const t=MIPRO_INS.find(x=>(p.pri||0)>=x[0]);return t?Math.round((p.prv||0)*t[1]):0};
+const insNote="Insentif salesperson per bulan: 10–30 premi 10%, 31–50 premi 15%, mulai 51 premi 20% dari nilai MIPRO; di bawah 10 premi belum dapat insentif.";
 function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},L.meta),u=s2?s2.upto:m.upto;
   const sum=a=>a.slice(0,u).reduce((x,v)=>x+(v||0),0),W=m.w?sum(m.w):null;
   L.lyOk=L.cat.some(c=>c.lyd);L.bOk=!!(s2&&W!=null);
@@ -472,10 +476,11 @@ function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},
   if(s2){L.sp.forEach(p=>{if(p.a2==null)return;p.aK=p.a;p.a=p.a2;p.bmtd=L.bOk?Math.round(p.bm*W):p.bmtd2;
       if(p.pbm!=null){p.pba=p.pba2;p.pbmtd=L.bOk?Math.round(p.pbm*u/m.days):p.pbmtd2}});
     /* brand, IPD/basket/UPT, MIPRO dan invoice dari Salper MTD */
-    if(s2.ext){L.sp.forEach(p=>["ipd","bs","ipi","upt","pri","prv","pins","bty","bly","bsal"].forEach(k=>{if(p[k+"2"]!==undefined)p[k]=p[k+"2"]}));
+    if(s2.ext){L.sp.forEach(p=>["ipd","bs","ipi","upt","pri","prv","bty","bly","bsal"].forEach(k=>{if(p[k+"2"]!==undefined)p[k]=p[k+"2"]}));
       L.cat.forEach(c=>{["inv","pinv","pval"].forEach(k=>{if(c[k+"2"]!=null)c[k]=c[k+"2"]});if(c.ivd)c.invly=sum(c.ivd)});
       (L.brand||[]).forEach(b=>{b.ty=b.ty2||0;b.ly=b.lyd?sum(b.lyd):0})}
     m.kupto=m.upto;m.upto=u;L.kper=L.per;L.per=String(L.per||"").replace(/1–\d+/,"1–"+u);L.upd=s2.upd}
+  L.sp.forEach(p=>p.pins=insMipro(p));
   L.brand=(L.brand||[]).filter(b=>b.ty||b.ly)}
 const lazy={};
 const getT=k=>lazy[k]||(lazy[k]=SALES.get(k).then(j=>{if(k==="os")OS=j;else T[k]=j;return j}).catch(e=>{lazy[k]=null;throw e}));
