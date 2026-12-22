@@ -341,7 +341,7 @@ const V={
   if(isPJ())return pjHome();
   if(!isHome())return empty("trophy","Khusus Manager dan Team Leader","Ringkasan ini hanya untuk Store Manager, DSM dan Team Leader zona. Buka laporan lain dari menu Sales Center.");
   const h=hm();
-  const card=([k,n,v,s,f,c])=>`<button type="button" class="hk" data-open="h:${k}" aria-haspopup="dialog"><span>${n}</span><b>${v}</b><small>${s}</small><em class="${c}">${f}<i aria-hidden="true">›</i></em></button>`;
+  const card=([k,n,v,s,f,c])=>`<button type="button" class="hk" data-open="${k.includes(":")?k:"h:"+k}" aria-haspopup="dialog"><span>${n}</span><b>${v}</b><small>${s}</small><em class="${c}">${f}<i aria-hidden="true">›</i></em></button>`;
   const seg=h.ken.filter(x=>x.lv).length;
   return `<div class="hks">${[
     ["sales","Sales MTD",rp(h.A),"Rata-rata "+rp(h.A/h.u)+"/hari",isTL()?"Lihat per kategori":"Lihat per zona",""],
@@ -351,7 +351,7 @@ const V={
     ["pb","Private Brand",pc(h.pa/h.pb),(h.pa>=h.pb?"Lebih ":"Kurang ")+rp(Math.abs(h.pa-h.pb)),h.pa>=h.pb?"Di atas target":"Di bawah target",h.pa>=h.pb?"g":"r"],
     ["sp","Salesperson",h.ok+" orang","dari "+h.sp.length+" capai budget MTD",h.low.length+" orang di bawah 75%",h.low.length?"o":"g"],
     ["mipro","MIPRO",nf(h.mq,0)+" premi","Nilai "+rp(h.mv),isTL()?(h.mt?pc(h.mq/h.mt)+" dari target "+nf(h.mt,0):"Tanpa target MIPRO"):h.mnx?"Kurang "+nf(h.mnx[0]-h.mq,0)+" ke tarif "+h.mnx[1]+"%":"Tarif tertinggi tercapai",isTL()?(!h.mt?"":h.mq>=h.mt?"g":"o"):h.mnx?"o":"g"],
-    ["kendala","Potensi kendala",h.ken.length+" hal",seg+" perlu segera ditangani",h.ken.length?"Lihat solusi":"Tidak ada",h.ken.length?"r":"g"]].map(card).join("")}</div>
+    isMgr()?pjCard():["kendala","Potensi kendala",h.ken.length+" hal",seg+" perlu segera ditangani",h.ken.length?"Lihat solusi":"Tidak ada",h.ken.length?"r":"g"]].map(card).join("")}</div>
   <p class="hint">Ketuk kartu untuk membuka detilnya.</p>
   <section class="card pr"><h2>Prioritas masalah yang harus dibenahi</h2><p class="sub">Urut dari yang paling mendesak. Ketuk untuk melihat penyebab dan datanya.</p>
   ${h.ken.length?h.ken.slice(0,Math.max(seg,5)).map((x,i)=>`<button type="button" class="kp" data-open="hk:${esc(x.id)}" aria-haspopup="dialog"><span class="no ${x.lv?"s":"p"}">${i+1}</span><span class="tx"><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><span class="vl"><strong>${x.v}</strong><em class="${x.lv?"s":"p"}">${x.lv?"Segera":"Pantau"}</em></span><span class="so"><b>Solusi:</b> ${esc(x.l)}</span></button>`).join("")+(h.ken.length>Math.max(seg,5)?`<button type="button" class="btn ghost" style="margin-top:12px" data-open="h:kendala">Lihat semua ${h.ken.length} kendala</button>`:""):'<p class="nodata">Tidak ada masalah dari data saat ini.</p>'}</section>${menuLain()}`}},
@@ -454,7 +454,7 @@ function pm(){const T_=PJ.ty,K=PJ.kpi||{},u=T_.upto,D=K.days||31,su=(a,i,j)=>(a|
   h.day=new Array(u).fill(0);Object.values(T_.cat).forEach(x=>x.d.forEach((v,i)=>h.day[i]+=v));
   const W=K.w?su(K.w,0,u):u/D;h.e=[["Bobot budget harian","Pola target harian di KPI",h.A/(W||1)]];if(h.LY>0&&h.lyF)h.e.push(["Pola Project tahun lalu","Dibanding Project bulan yang sama tahun lalu",h.A*h.lyF/h.LY]);
   h.est=h.e[0][2];h.tx=T_.tx.filter(t=>/^M/.test(t.no));h.rt=T_.tx.filter(t=>!/^M/.test(t.no));h.ta=h.tx.reduce((s,t)=>s+t.a,0);h.ra=h.rt.reduce((s,t)=>s+t.a,0);
-  h.sp=T_.sp.slice().sort((a,b)=>b.a-a.a);h.os=OS&&OS.n||[];h.late=h.os.filter(o=>o.pd&&o.pd<OS.d);
+  h.sp=T_.sp.slice().sort((a,b)=>b.a-a.a);h.os=OS&&OS.n||[];if(!isPJ()){const no=new Set(T_.tx.map(t=>t.no));h.os=h.os.filter(o=>no.has(o.rc))}h.late=h.os.filter(o=>o.pd&&o.pd<OS.d);
   const K_=h.ken=[],add=(id,lv,n,s,v,l)=>K_.push({id,lv,n,s,v,l});
   if(h.min&&h.k<h.min)add("kon",1,"Kontribusi Project di bawah target",pc(h.k)+" dari minimal "+pc(h.min,0),"-"+rp(h.need-h.A),"Kejar penawaran project yang belum deal, mulai dari zona dengan selisih terbesar.");
   if(h.LY&&h.A<h.LY)add("growth",1,"Penjualan Project turun dari tahun lalu","LY "+rp(h.LY)+", growth "+pc(h.A/h.LY-1),"-"+rp(h.LY-h.A),"Hubungi lagi kontraktor dan pelanggan project yang belum belanja bulan ini.");
@@ -477,11 +477,19 @@ function pjHome(){
   <p class="hint">Ketuk kartu untuk membuka detilnya.</p>
   <section class="card pr"><h2>Prioritas masalah yang harus dibenahi</h2><p class="sub">Urut dari yang paling mendesak. Ketuk untuk melihat datanya.</p>
   ${h.ken.length?h.ken.sort((a,b)=>b.lv-a.lv).map((x,i)=>`<button type="button" class="kp" data-open="pj:${esc(x.id)}" aria-haspopup="dialog"><span class="no ${x.lv?"s":"p"}">${i+1}</span><span class="tx"><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><span class="vl"><strong>${x.v}</strong><em class="${x.lv?"s":"p"}">${x.lv?"Segera":"Pantau"}</em></span><span class="so"><b>Solusi:</b> ${esc(x.l)}</span></button>`).join(""):'<p class="nodata">Tidak ada masalah dari data saat ini.</p>'}</section>${pjN()}`}
-function pjSheet(a){const h=pm(),lab=pjLab(),bl=lab.split(" ")[1],nm=Object.fromEntries(PJ.ty.sp.map(p=>[p.id,p.n]));
+/* kartu Sales Project di beranda Manager; panel pj:all merangkum lalu menuju detil yang sama dengan beranda TL Project */
+function pjCard(){if(!PJ||!PJ.ty)return ["pj:all","Sales Project","–","Data belum terisi","Unggah Salper MTD","o"];const h=pm();
+  return ["pj:all","Sales Project",rp(h.A),"Kontribusi "+pc(h.k)+(h.min?" dari target "+pc(h.min,0):""),h.min?(h.k>=h.min?"Capai target":"Kurang "+rp(h.need-h.A)):"Lihat detil",!h.min?"":h.k>=h.min?"g":"r"]}
+function pjSheet(a){if(!PJ||!PJ.ty)return ["Sales Project","Data belum terisi",`<p class="nodata">Unggah Salper MTD sekali lagi supaya data Project terisi.</p><a class="btn" href="#update/salper" data-x="1">Unggah Salper MTD</a>`];
+  const h=pm(),lab=pjLab(),bl=lab.split(" ")[1],nm=Object.fromEntries(PJ.ty.sp.map(p=>[p.id,p.n]));
   const kt=(cs,hd,row)=>tbl("<th>Kategori</th>"+hd,cs.map(c=>`<tr data-open="pj:k:${esc(c.k)}" tabindex="0"><td><b>${esc(tc(c.k))}</b><span class="m">${zn(c.z)}</span></td>${row(c)}</tr>`).join(""));
   const txT=ts=>tbl("<th>Struk</th>"+thn("Nilai"),ts.map(t=>`<tr data-open="pj:t:${esc(t.no)}" tabindex="0"><td><b>${esc(t.no)}</b><span class="m">${t.d} ${bl} · ${esc(Object.keys(t.k).slice(0,3).map(tc).join(", "))}</span></td>${td(sgnP(t.a))}</tr>`).join(""));
   const spT_=ps=>tbl("<th>Salesperson</th>"+thn("Struk")+thn("Sales Project"),ps.map(p=>`<tr data-open="pj:p:${esc(p.id)}" tabindex="0"><td><b>${esc(p.n)}</b><span class="m">${esc(tc(Object.entries(p.k).sort((x,y)=>y[1]-x[1])[0][0]))}</span></td>${td(p.t.filter(x=>/^M/.test(x)).length)}${td(sgnP(p.a))}</tr>`).join(""));
   const sgnP=v=>v<0?`<span class="dn">${rp(v)}</span>`:rp(v),pt=(v,t)=>t?pc(v/t,0):"–";
+  if(a==="all"){const go=(k,n,v,s)=>`<tr data-open="pj:${k}" tabindex="0"><td><b>${n}</b><span class="m">${s}</span></td>${td(v)}</tr>`;
+    return ["Pencapaian Sales Project",lab,kv([["Sales Project",rp(h.A)],["Kontribusi ke sales",pc(h.k)],["Target KPI",h.min?"minimal "+pc(h.min,0):"–"],["Selisih",h.need?sgn(h.A-h.need):"–"],["Growth vs LY",grH(gr(h.A,h.LY))],["Estimasi akhir bulan",rp(h.est)]])+
+      H3("Kontribusi per zona")+tbl("<th>Zona</th>"+thn("Project")+thn("Kontribusi")+thn("Target"),h.z.map(z=>`<tr><td><b>${zn(z.z)}</b><span class="m">${ZL[z.z]}</span></td>${td(rp(z.a))}${td(z.min&&z.k!=null?`<span class="${z.k>=z.min?"up":"dn"}">${pc(z.k)}</span>`:pc(z.k))}${td(z.min?pc(z.min,0):"–")}</tr>`).join(""))+
+      H3("Lihat detil")+tbl("<th>Rincian</th>"+thn("Angka"),go("sales","Penjualan",rp(h.A),"Per zona, kategori dan harian")+go("kon","Kontribusi vs target",h.need?sgn(h.A-h.need):"–","Selisih per zona dan predikat KPI")+go("growth","Growth vs LY",grH(gr(h.A,h.LY)),"LY "+rp(h.LY))+go("est","Estimasi akhir bulan",rp(h.est),"LY sebulan "+rp(h.lyF))+go("tx","Transaksi",h.tx.length+" struk",h.rt.length+" retur")+go("sp","Salesperson",h.sp.filter(p=>p.id!=="-").length+" orang","Peringkat penjualan Project")+go("pb","Private Brand",pc(h.pa/h.A),rp(h.pa))+go("os","Nota outstanding",h.os.length+" nota",h.late.length+" lewat janji kirim"))+pjN()]}
   if(a==="sales"){const mx=Math.max(...h.day,1);return ["Sales Project MTD",lab,kv([["Sales Project",rp(h.A)],["Rata-rata per hari",rp(h.A/h.u)],["Penjualan",rp(h.ta)],["Retur",rp(h.ra)]])+H3("Per zona")+tbl("<th>Zona</th>"+thn("Project")+thn("Porsi"),h.z.map(z=>`<tr><td><b>${zn(z.z)}</b><span class="m">${ZL[z.z]}</span></td>${td(sgnP(z.a))}${td(pt(z.a,h.A))}</tr>`).join(""))+H3("Per kategori")+kt(h.c.filter(c=>c.a).sort((x,y)=>y.a-x.a),thn("Project")+thn("Porsi"),c=>td(sgnP(c.a))+td(pt(c.a,h.A)))+
       H3("Harian")+`<div class="days">${h.day.map((v,i)=>`<div class="r"><span>${i+1} ${bl}</span><div class="bar"><i class="${v>=0?"ok":"warn"}" style="width:${Math.max(0,v)/mx*100}%"></i></div><span class="n">${sgnP(v)}</span></div>`).join("")}</div><p class="note">Nilai minus berarti retur hari itu lebih besar dari penjualan.</p>`]}
   if(a==="kon")return ["Kontribusi Project ke sales",lab,kv([["Kontribusi",pc(h.k)],["Target KPI",h.min?"minimal "+pc(h.min,0):"–"],["Setara penjualan",h.need?rp(h.need):"–"],["Selisih",h.need?sgn(h.A-h.need):"–"]])+H3("Per zona")+tbl("<th>Zona</th>"+thn("Kontribusi")+thn("Target")+thn("Selisih"),h.z.map(z=>`<tr><td><b>${zn(z.z)}</b><span class="m">${rp(z.a)}</span></td>${td(z.k!=null&&z.min?`<span class="${z.k>=z.min?"up":"dn"}">${pc(z.k)}</span>`:pc(z.k))}${td(z.min?pc(z.min,0):"–")}${td(z.gap!=null?sgn(z.gap):"–")}</tr>`).join(""))+
@@ -549,7 +557,8 @@ function kSheet(id){const h=hm(),x=h.ken.find(k=>k.id===id);if(!x)return null;le
   return [x.n,(x.lv?"Segera ditangani":"Dipantau")+" · "+x.v,`<div class="kb"><b>Yang terjadi</b><p>${esc(x.a)}</p><b>Usulan solusi</b><p>${esc(x.l)}</p>${isTL()?"":`<b>Usulan PIC</b><p>${esc(x.p)}</p>`}</div>`+t]}
 function sheetHTML(key){
   const [ty,...rest]=key.split(":");const a=rest.join(":");
-  if(isPJ()&&ty!=="o")return ty==="pj"&&PJ?pjSheet(a):null;
+  if(ty==="pj")return isPJ()||isMgr()?pjSheet(a):null;
+  if(isPJ()&&ty!=="o")return null;
   if(ty==="h")return isHome()&&L?hSheet(a):null;
   if(ty==="hk")return isHome()&&L?kSheet(a):null;
   if(ty==="p"){const p=L&&miL().find(x=>x.id===a);if(!p)return null;
@@ -698,7 +707,7 @@ async function reload(){
   const [l,h]=await Promise.all([SALES.get("laporan"),SALES.get("harian")]);L=l;H=h||[];applyS2();buildMT();
   for(const k in lazy)delete lazy[k];OS=null;T={};
   if(isPJ()){PJ=await SALES.get("proyek");await getT("os").catch(()=>{});draw();return}
-  if(cur()==="beranda"&&isHome())await getT("os").catch(()=>{});
+  if(isHome())await Promise.all([getT("os").catch(()=>{}),isMgr()?SALES.get("proyek").then(j=>{PJ=j}).catch(()=>{PJ=null}):0]);
   const v=V[cur()];if(v.need)await getT(v.need).catch(()=>{});if(v.tb)await getT(v.tb).catch(()=>{});
   draw();
 }

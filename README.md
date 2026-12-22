@@ -64,3 +64,4 @@ Penjualan harian per kategori (`d2`) berasal dari Salper MTD.
 Akun Team Leader Sales dengan zona `PROJECT` mendapat scope `project`: `sales_get` hanya mengirim data `proyek` (transaksi Salper dengan Source Type "Sales Project")
 dan nota outstanding yang struknya ada di transaksi itu. Data disimpan RPC `sales_proyek` (key `proyek:YYYY-MM`): bagian `kpi` (LY harian Project dari LY BI, target kontribusi
 dari RECAP KPI, bobot harian) saat KPI diunggah, bagian `ty` saat Salper MTD diunggah. Halamannya `pjHome()`/`pjSheet()` di `laporan.html`. Migrasi: `0064_sales_scope_project`.
+Di beranda Manager, kartu terakhir adalah Sales Project (`pjCard()`, panel `pj:all`); daftar kendala Manager ada di panel prioritas masalah.
