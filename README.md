@@ -56,6 +56,6 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   `Transfer Request Status Detail`. Jenis file dikenali otomatis (`inventory/olah-inv.js`).
 
 ## Beranda Manager
-Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), akun lain tetap melihat daftar sub menu.
+Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), Team Leader dengan zona melihat ringkasan zonanya saja (data disaring `sales_get`), akun lain tetap melihat daftar sub menu.
 Setiap kartu membuka panel detil (`h:<kartu>`), dan barisnya bisa diketuk lagi sampai ke kategori, brand dan salesperson. Angka dihitung di `hm()`, daftar kendala di `kendala()`.
 Penjualan harian per kategori (`d2`) berasal dari Salper MTD.
