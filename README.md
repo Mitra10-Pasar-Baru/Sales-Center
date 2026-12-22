@@ -45,6 +45,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   Budget MTD dan LY dihitung di browser (`applyS2`) sampai tanggal aktual terakhir. LY tidak memakai kolom LY sheet SALES karena tanggalnya
   bisa bergeser (pivot TY dan LY di sheet Refresh Invoice tidak sebaris). Brand, IPD/UPT, basket size,
   invoice dan MIPRO juga dihitung dari Salper MTD dengan rumus KPI (disimpan di kolom berakhiran 2, tanda `s2.ext`).
+  Insentif MIPRO: salesperson dan kasir 10/15/20% (`MIPRO_INS`), SM/DSM 3/6% dari total toko dibagi rata (`MIPRO_SM`, hanya dikirim ke akun SM/DSM).
 - File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.
 
 ## Menu INVENTORY (folder `inventory/`)

@@ -236,6 +236,7 @@
     const H = R[h].map(c => String(c || '').trim().toLowerCase());
     const col = re => H.findIndex(x => re.test(x));
     const ic = { d: col(/^receipt date$/), ex: col(/amount exclude/), cat: col(/^category$/), tb: col(/master type brand/), id: col(/sales\s*(person|code) id/), no: col(/^receipt no$/), q: col(/^(quantity|qty)$/), mb: col(/^master brand$/), br: col(/^brand$/) };
+    const iName = col(/sales\s*(person|code) name/);
     for (const k in ic) if (ic[k] < 0) throw new Error('Kolom ' + { no: 'Receipt No', q: 'Quantity', mb: 'Master Brand', br: 'Brand', d: 'Receipt Date', ex: 'Amount Exclude Sales', cat: 'Category', tb: 'Master Type Brand', id: 'Salesperson ID' }[k] + ' tidak ditemukan.');
     const num = v => typeof v === 'number' ? v : parseFloat(String(v || '').replace(/,/g, '')) || 0;
     const dt = v => { if (v instanceof Date) return toDate(v); const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (!m) return null; let y = +m[3]; if (y < 100) y += 2000; return new Date(y, m[2] - 1, +m[1]); };
@@ -245,21 +246,23 @@
       if (!y) { y = d.getFullYear(); m = d.getMonth(); }
       if (d.getFullYear() !== y || d.getMonth() !== m) throw new Error('File berisi lebih dari satu bulan. Unggah satu bulan saja (tanggal 1 s.d. hari ini).');
       lines.push([d.getDate(), num(r[ic.ex]), String(r[ic.cat] || '').trim().toUpperCase(), /^private brand$/i.test(String(r[ic.tb] || '').trim()), String(r[ic.id] || '').trim(),
-        String(r[ic.no] || '').trim(), num(r[ic.q]), String(r[ic.mb] || '').trim(), /^mitra10 protection$/i.test(String(r[ic.br] || '').trim())]); }
+        String(r[ic.no] || '').trim(), num(r[ic.q]), String(r[ic.mb] || '').trim(), /^mitra10 protection$/i.test(String(r[ic.br] || '').trim()), iName < 0 ? '' : String(r[iName] || '').replace(/\s+/g, ' ').trim()]); }
     if (!lines.length) throw new Error('Tidak ada baris penjualan di file.');
     let upto = Math.max(...lines.map(l => l[0])), cut = 0;
     const t = today || new Date();
     if (y === t.getFullYear() && m === t.getMonth() && upto >= t.getDate()) { cut = upto; upto = t.getDate() - 1; }
     if (upto < 1) throw new Error('Data hanya berisi penjualan hari ini (belum lengkap). Unggah lagi besok.');
-    const sp = {}, cat = {}, br = {}, sc = new Set(), ss = new Set(); let tot = 0, nul = 0, n = 0;
+    const sp = {}, cat = {}, br = {}, sc = new Set(), ss = new Set(), mt = { q: 0, v: 0 }; let tot = 0, nul = 0, n = 0;
     // Rumus sama dengan KPI New Concept: invoice = struk berawalan M (retur R tidak dihitung) per tanggal; penjualan zona = kategori di zona salesperson
-    for (const [d, a, k, pb, id, no, q, mb, mp] of lines) { if (d > upto) continue; n++; tot += a;
+    for (const [d, a, k, pb, id, no, q, mb, mp, nm] of lines) { if (d > upto) continue; n++; tot += a;
       const z = k === 'MISCELLANEOUS' ? '-' : ZM[k] || '-', inv = /^M/.test(no), rk = d + '|' + no;
       const c = cat[k] = cat[k] || { a: 0, pa: 0, i: 0 }; c.a += a; if (pb) c.pa += a;
       if (inv && !sc.has(k + '|' + rk)) { sc.add(k + '|' + rk); c.i++; }
       const B = br[k + '|' + mb.toUpperCase()] = br[k + '|' + mb.toUpperCase()] || { k, b: mb, z: ZM[k] || '', a: 0 }; B.a += a;
+      if (mp) { mt.q += q; mt.v += a; }   // MIPRO seluruh toko (termasuk kasir) untuk insentif SM/DSM
       if (!id || /^null$/i.test(id)) { nul += a; continue; }
       const p = sp[id] = sp[id] || { d: new Array(upto).fill(0), a: 0, pb: 0, i: 0, r: 0, l: 0, q: 0, mi: 0, mv: 0, z: {}, pz: {}, b: {} };
+      if (/\b(cashier|kasir)\b/i.test(nm)) p.n = tc(nm);   // kasir tidak ada di KPI, tapi ikut insentif MIPRO
       p.d[d - 1] += a / 1000; p.a += a; if (pb) { p.pb += a; p.pz[z] = (p.pz[z] || 0) + a; }
       if (!ss.has(id + '|' + rk)) { ss.add(id + '|' + rk); p.r++; if (inv) p.i++; }
       p.l++; p.q += q; p.z[z] = (p.z[z] || 0) + a; if (mp) { p.mi += q; p.mv += a; }
@@ -268,7 +271,7 @@
     for (const id in sp) { const p = sp[id]; p.d = p.d.map(r2); p.a = Math.round(p.a); p.pb = Math.round(p.pb); p.mv = Math.round(p.mv); p.q = r2(p.q);
       for (const f of ['z', 'pz', 'b']) for (const k in p[f]) p[f][k] = Math.round(p[f][k]); }
     for (const k in cat) { cat[k].a = Math.round(cat[k].a); cat[k].pa = Math.round(cat[k].pa); }
-    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), n, tot: Math.round(tot), nul: Math.round(nul) };
+    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) }, n, tot: Math.round(tot), nul: Math.round(nul) };
   }
   var SKIP = /^(MISCELLANEOUS|MARKETING ITEM|OPERATIONAL ITEM|SERVICE|HOUSEWARE & HOBBIES)$/i; // kategori di luar salesperson
   root.OLAH = { kpi, stok, os, tabel, salper, csvRows, ZM, nn };

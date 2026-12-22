@@ -177,6 +177,7 @@ function srcCard(sets){
 
 /* ---------- komponen ---------- */
 const zoneChips=()=>ALL()?`<div class="chips" role="group" aria-label="Zona"><button data-z="" aria-pressed="${!st.z}">Semua zona</button>${Object.keys(ZN).map(z=>`<button data-z="${z}" aria-pressed="${st.z===z}">${ZN[z]}</button>`).join("")}</div>`:"";
+const zoneChipsK=()=>zoneChips().replace(/<\/div>$/,(L.mk||[]).length?`<button data-z="KASIR" aria-pressed="${st.z==="KASIR"}">Kasir</button></div>`:"</div>");
 const typeChips=()=>`<div class="chips" role="group" aria-label="Tipe"><button data-t="" aria-pressed="${!st.t}">Semua tipe</button><button data-t="SPP" aria-pressed="${st.t==="SPP"}">SPP</button><button data-t="PB" aria-pressed="${st.t==="PB"}">Private Brand</button></div>`;
 const search=ph=>`<input type="search" id="q" placeholder="${ph}" value="${esc(st.q)}" aria-label="Cari">`;
 const stats=a=>`<div class="stats">${a.map(([l,v,s])=>`<div><span>${l}</span><b>${v}</b><small>${s||""}</small></div>`).join("")}</div>`;
@@ -187,7 +188,7 @@ const th=(lab,key,n)=>`<th class="${n?"n":""}" ${key?`data-s="${key}"`:""}>${lab
 const more=n=>n>st.lim?`<button class="more" data-more="1">Tampilkan semua (${n})</button>`:"";
 const hint='<p class="hint">Ketuk baris untuk melihat rinciannya.</p>';
 function empty(icon,title,txt,need){return `<div class="empty"><div class="ic">${svg(icon)}</div><h2>${title}</h2><p>${txt}</p>${need?`<div class="need"><b>Data yang dibutuhkan</b><ul>${need.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}</div>`}
-const who=p=>`${esc(p.t==="PB"?"Private Brand":tc(p.br))} · ${esc(ZN[p.z]||p.z||"")}`;
+const who=p=>isK(p)?"Kasir":`${esc(p.t==="PB"?"Private Brand":tc(p.br))} · ${esc(ZN[p.z]||p.z||"")}`;
 const noL=()=>empty("db","Data KPI belum diunggah",A.upload?"Unggah file KPI New Concept bulan berjalan supaya halaman ini terisi.":"Minta Team Leader mengunggah file KPI New Concept bulan berjalan.");
 
 /* ---------- total ---------- */
@@ -293,26 +294,26 @@ const V={
   ${r.slice(0,st.lim).map(g=>`<tr data-open="o:${esc(g.id)}"><td><b>${esc(g.n)}</b><span class="m">${spm[g.id]?who(spm[g.id]):"tidak ada di daftar target"}</span></td><td class="n">${g.nota}</td><td class="n">${g.fu?`<span class="badge b-bad">${g.fu}</span>`:"0"}</td><td class="n">${g.fu?g.sdh+" / "+g.fu:"-"}</td><td class="n">${g.late}</td><td class="n">${rp(g.val)}</td></tr>`).join("")}</tbody></table></div>${more(r.length)}</div>
   <p class="note">Data per ${esc(fd(OS.d))}. Nilai diperkirakan dari harga jual rata-rata × qty outstanding (laporan tidak memuat nilai). Perlu follow up bila janji kirim lewat, janji kirim ≤ 2 hari tapi barang masih menunggu PO/transfer, umur nota lebih dari 7 hari, atau baru terkirim sebagian. "Sudah FU hari ini" diisi salesperson lewat tombol Tandai sudah di Aplikasi Sales.</p>`}},
 "rekap-mipro":{kp:1,c:"#4338ca",t:"Rekap MIPRO",i:"shield",s:"Penjualan Mitra10 Protection (MIPRO)",sets:["kpi","salper"],f(){
-  const r=sortBy(L.sp.filter(p=>(!st.z||p.z===st.z)&&(!st.t||p.t===st.t)&&(!st.q||p.n.toLowerCase().includes(st.q.toLowerCase()))),[p=>p.pri||0,1]);
+  const r=sortBy(miL().filter(p=>(!st.z||p.z===st.z)&&(!st.t||p.t===st.t)&&(!st.q||p.n.toLowerCase().includes(st.q.toLowerCase()))),[p=>p.pri||0,1]);
   const s=k=>r.reduce((x,p)=>x+(p[k]||0),0),tg=s("prb"),inv=s("pri");const hit=r.filter(p=>p.prb&&(p.pri||0)>=p.prb).length,nol=r.filter(p=>p.prb&&!p.pri).length,wt=r.filter(p=>p.prb).length;
-  const zr={};L.sp.forEach(p=>{const z=zr[p.z]=zr[p.z]||{z:p.z,n:0,inv:0,tg:0,v:0,ins:0};z.n++;z.inv+=p.pri||0;z.tg+=p.prb||0;z.v+=p.prv||0;z.ins+=p.pins||0});
+  const zr={};miL().forEach(p=>{const z=zr[p.z]=zr[p.z]||{z:p.z,n:0,inv:0,tg:0,v:0,ins:0};z.n++;z.inv+=p.pri||0;z.tg+=p.prb||0;z.v+=p.prv||0;z.ins+=p.pins||0});
   const cats=L.cat.filter(c=>c.pinv||c.pval).sort((a,b)=>(b.pval||0)-(a.pval||0));
-  return stats([["Invoice MIPRO",nf(inv,0),"target "+nf(tg,0)+" · "+pc(tg?inv/tg:null)],["Nilai MIPRO",rp(s("prv")),xLab()],["Insentif",rp(s("pins")),"total salesperson"],["Capai target",hit+" dari "+wt+" orang",nol+" orang bertarget belum ada invoice"]])+hint+
+  return stats([["Invoice MIPRO",nf(inv,0),"target "+nf(tg,0)+" · "+pc(tg?inv/tg:null)],["Nilai MIPRO",rp(s("prv")),xLab()],["Insentif",rp(s("pins")), "salesperson"+((L.mk||[]).length?" + kasir":"")],["Capai target",hit+" dari "+wt+" orang",nol+" orang bertarget belum ada invoice"]])+smCard()+hint+
   `<div class="card hl"><h2>Per zona</h2><p class="sub">Invoice MIPRO vs target invoice salesperson</p><div class="scroll"><table><thead><tr><th>Zona</th><th class="n">Orang</th><th class="n">Invoice</th><th>Ach</th><th class="n">Nilai</th><th class="n">Insentif</th></tr></thead><tbody>
-  ${Object.values(zr).filter(z=>z.tg||z.inv).sort((a,b)=>a.z.localeCompare(b.z)).map(z=>`<tr data-open="mz:${z.z}"><td><b>${ZN[z.z]||esc(z.z)}</b><span class="m">${ZL[z.z]||""}</span></td><td class="n">${z.n}</td><td class="n">${nf(z.inv,0)} / ${nf(z.tg,0)}</td><td style="width:22%">${bar(z.tg?z.inv/z.tg:0)}<span class="m">${pc(z.tg?z.inv/z.tg:null)}</span></td><td class="n">${rp(z.v)}</td><td class="n">${rp(z.ins)}</td></tr>`).join("")}</tbody></table></div></div>
+  ${Object.values(zr).filter(z=>z.tg||z.inv).sort((a,b)=>a.z.localeCompare(b.z)).map(z=>`<tr data-open="mz:${z.z}"><td><b>${z.z==="KASIR"?"Kasir":ZN[z.z]||esc(z.z)}</b><span class="m">${ZL[z.z]||""}</span></td><td class="n">${z.n}</td><td class="n">${nf(z.inv,0)} / ${nf(z.tg,0)}</td><td style="width:22%">${bar(z.tg?z.inv/z.tg:0)}<span class="m">${pc(z.tg?z.inv/z.tg:null)}</span></td><td class="n">${rp(z.v)}</td><td class="n">${rp(z.ins)}</td></tr>`).join("")}</tbody></table></div></div>
   ${cats.length?`<div class="card hl"><h2>Per kategori</h2><p class="sub">Invoice dan nilai MIPRO per kategori (sheet SALES)</p><div class="scroll"><table><thead><tr><th>Kategori</th><th class="n">Invoice MIPRO</th><th class="n">Nilai</th><th class="n">% dari invoice kategori</th></tr></thead><tbody>
   ${cats.map(c=>`<tr data-open="mk:${esc(c.k)}"><td><b>${esc(tc(c.k))}</b><span class="m">${ZN[c.z]||""}</span></td><td class="n">${nf(c.pinv,0)}</td><td class="n">${rp(c.pval)}</td><td class="n">${c.inv?pc(c.pinv/c.inv):"–"}</td></tr>`).join("")}</tbody></table></div></div>`:""}
-  <div class="card hl"><h2>Per salesperson</h2><p class="sub">Urut dari invoice MIPRO terbanyak</p><div class="filters">${zoneChips()}${typeChips()}${search("Cari nama")}</div><div class="scroll"><table><thead><tr>${th("Salesperson","n")}${th("Invoice","pri",1)}${th("Ach","prach",1)}${th("Nilai","prv",1)}${th("Insentif","pins",1)}</tr></thead><tbody>
+  <div class="card hl"><h2>Per salesperson</h2><p class="sub">Urut dari invoice MIPRO terbanyak</p><div class="filters">${zoneChipsK()}${typeChips()}${search("Cari nama")}</div><div class="scroll"><table><thead><tr>${th("Salesperson","n")}${th("Invoice","pri",1)}${th("Ach","prach",1)}${th("Nilai","prv",1)}${th("Insentif","pins",1)}</tr></thead><tbody>
   ${r.slice(0,st.lim).map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${p.pri||0} / ${p.prb||"–"}</td><td class="n">${achB(p.prb?(p.pri||0)/p.prb:null)}</td><td class="n">${rp(p.prv)}</td><td class="n"><b>${rp(p.pins)}</b></td></tr>`).join("")}</tbody></table></div>${more(r.length)}</div>
   <p class="note">MIPRO = penjualan produk Mitra10 Protection. Sumber: file KPI New Concept, sheet SALPER + PROTECTION (kolom Mitra10 Protection: target invoice, invoice, nilai) dan sheet SALES (Protection per kategori). ${insNote}</p>${s2Note()}`}},
 "skema-incentive-sales":{c:"#854d0e",t:"Skema Incentive Sales",i:"wallet",s:"Skema insentif dan insentif Protection",sets:["skema","kpi"],tb:"skema",f(){
   let out=T.skema&&T.skema.h?tableView("skema","wallet",""):`<div class="card" style="background:var(--warnSoft);border-color:#f0d6a8"><b>Dokumen skema insentif belum diunggah.</b> Yang bisa ditampilkan dari file KPI baru insentif Mitra10 Protection per salesperson.${A.upload?' Unggah tabel skema lewat tombol Update di bawah.':""}</div>`;
   if(!L)return out;
-  const r=L.sp.filter(p=>(!st.z||p.z===st.z)&&(!st.q||p.n.toLowerCase().includes(st.q.toLowerCase())));const rs=r.slice().sort((a,b)=>(b.pins||0)-(a.pins||0));
+  const r=miL().filter(p=>(!st.z||p.z===st.z)&&(!st.q||p.n.toLowerCase().includes(st.q.toLowerCase())));const rs=r.slice().sort((a,b)=>(b.pins||0)-(a.pins||0));
   const s=k=>r.reduce((x,p)=>x+(p[k]||0),0);
   return out+`<h2 style="font-size:16px;margin:18px 2px 8px">Insentif Mitra10 Protection</h2>`+
   stats([["Invoice Protection",s("pri"),"target "+((r[0]&&r[0].prb)||30)+" per orang"],["Nilai Protection",rp(s("prv")),xLab()],["Insentif Protection",rp(s("pins")),"MTD"],["Sudah ada insentif",r.filter(p=>p.pins).length,"dari "+r.length+" orang"]])+
-  `<div class="filters">${zoneChips()}${T.skema&&T.skema.h?"":search("Cari nama")}</div>${hint}
+  `<div class="filters">${zoneChipsK()}${T.skema&&T.skema.h?"":search("Cari nama")}</div>${hint}
   <div class="card hl"><h2>Per salesperson</h2><p class="sub">${xLab()}</p><div class="scroll"><table><thead><tr><th>Salesperson</th><th class="n">Invoice</th><th class="n">Ach</th><th class="n">Nilai</th><th class="n">Insentif</th></tr></thead><tbody>
   ${rs.slice(0,st.lim).map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${p.pri||0} / ${p.prb||30}</td><td class="n">${achB(p.prb?(p.pri||0)/p.prb:null)}</td><td class="n">${rp(p.prv)}</td><td class="n"><b>${rp(p.pins)}</b></td></tr>`).join("")}</tbody></table></div>${more(rs.length)}</div>
   <p class="note">Sumber: sheet SALPER + PROTECTION (kolom Mitra10 Protection). ${insNote}</p>${s2Note()}`}},
@@ -359,7 +360,8 @@ const spRow=p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class
 const spHead="<th>Salesperson</th><th class=\"n\">Aktual</th><th class=\"n\">Budget MTD</th><th class=\"n\">Ach</th>";
 function sheetHTML(key){
   const [ty,...rest]=key.split(":");const a=rest.join(":");
-  if(ty==="p"){const p=L&&L.sp.find(x=>x.id===a);if(!p)return null;
+  if(ty==="p"){const p=L&&miL().find(x=>x.id===a);if(!p)return null;
+    if(isK(p))return [p.n,"Kasir",kv([["Invoice MIPRO",(p.pri||0)+" / "+(p.prb||"–")],["Nilai MIPRO",rp(p.prv)],["Insentif",rp(p.pins)]])];
     const M=H[H.length-1],hp=M&&(M.p||[]).find(x=>x.id===a);const d=hp?hp.d:[];const mx=Math.max(1,...d);const dg=hp&&M.meta?hp.g/M.meta.days:0;
     let ost="";if(OS&&OS.n){const g=osBy()[a];if(g)ost=`<h3 style="font-size:14px;margin:14px 0 6px">Nota outstanding</h3><p class="m" style="margin:0 0 6px">${g.nota} nota · ${g.fu} perlu follow up · ± ${rp(g.val)}</p><a class="btn ghost" href="#outstanding-sales-by-sales-person" data-sheet-o="${esc(a)}">Lihat nota</a>`}
     return [p.n,who(p),kv([["Target bulan",rp(p.bm)],["Budget MTD",rp(p.bmtd)],["Aktual MTD",rp(p.a)],["Achievement",achB(ach(p))||"–"],["Sisa target",rp(Math.max(0,p.bm-p.a))],["Target/hari sisa",rp(Math.max(0,p.bm-p.a)/daysLeft())],["IPD · UPT",nf(p.ipd)+" · "+rp(p.upt)],["Basket size",rp(p.bs)]].concat(p.pbm!=null?[["Target PB",rp(p.pbm)],["Aktual PB",rp(p.pba)+" "+achB(p.pbmtd?p.pba/p.pbmtd:null)]]:[]).concat(p.t==="SPP"&&(p.bty||p.bly)?[["Brand "+esc(tc(p.br))+" MTD",rp(p.bty)+" "+grH(gr(p.bty,p.bly))],["Dijual sendiri",rp(p.bsal)]]:[]).concat([["MIPRO (Protection)",(p.pri||0)+"/"+(p.prb||"–")+" inv · "+rp(p.prv)+" · insentif "+rp(p.pins)]]))+
@@ -377,8 +379,8 @@ function sheetHTML(key){
     return [tc(a),esc(tc(k||"")),kv([["TY MTD",rp(b?b.ty:g&&g.ty)],["LY MTD",rp(b?b.ly:g&&g.ly)],["Growth",grH(gr(b?b.ty:g&&g.ty,b?b.ly:g&&g.ly))],["Dijual SPP-nya",g?rp(g.sal):"–"]])+
       (ps.length?`<h3 style="font-size:14px;margin:6px 0">Salesperson brand ini</h3>`+tbl(spHead,ps.map(spRow).join("")):'<p class="m">Tidak ada SPP khusus brand ini.</p>')+
       (sib.length?`<h3 style="font-size:14px;margin:14px 0 6px">Brand lain di ${esc(tc(k))}</h3>`+tbl("<th>Brand</th><th class=\"n\">TY</th><th class=\"n\">Growth</th>",sib.map(x=>`<tr data-open="b:${esc(x.b)}"><td><b>${esc(tc(x.b))}</b></td><td class="n">${rp(x.ty)}</td><td class="n">${grH(gr(x.ty,x.ly))}</td></tr>`).join("")):"")]}
-  if(ty==="mz"||ty==="mk"){const ps=L.sp.filter(p=>ty==="mz"?p.z===a:p.k===a).sort((x,y)=>(y.pri||0)-(x.pri||0));const c=ty==="mk"&&L.cat.find(x=>x.k===a);
-    return ["MIPRO "+(ty==="mz"?(ZN[a]||a):tc(a)),ps.length+" salesperson"+(c?" · "+nf(c.pinv,0)+" invoice, "+rp(c.pval):""),tbl("<th>Salesperson</th><th class=\"n\">Invoice</th><th class=\"n\">Ach</th><th class=\"n\">Nilai</th><th class=\"n\">Insentif</th>",ps.map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${p.pri||0} / ${p.prb||"–"}</td><td class="n">${achB(p.prb?(p.pri||0)/p.prb:null)}</td><td class="n">${rp(p.prv)}</td><td class="n">${rp(p.pins)}</td></tr>`).join(""))]}
+  if(ty==="mz"||ty==="mk"){const ps=miL().filter(p=>ty==="mz"?p.z===a:p.k===a).sort((x,y)=>(y.pri||0)-(x.pri||0));const c=ty==="mk"&&L.cat.find(x=>x.k===a);
+    return ["MIPRO "+(ty==="mz"?(ZN[a]||(a==="KASIR"?"Kasir":a)):tc(a)),ps.length+(a==="KASIR"?" kasir":" salesperson")+(c?" · "+nf(c.pinv,0)+" invoice, "+rp(c.pval):""),tbl("<th>Salesperson</th><th class=\"n\">Invoice</th><th class=\"n\">Ach</th><th class=\"n\">Nilai</th><th class=\"n\">Insentif</th>",ps.map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${p.pri||0} / ${p.prb||"–"}</td><td class="n">${achB(p.prb?(p.pri||0)/p.prb:null)}</td><td class="n">${rp(p.prv)}</td><td class="n">${rp(p.pins)}</td></tr>`).join(""))]}
   if(ty==="bk"){const [i,z]=a.split(":");const b=BK[+i];const ps=L.sp.filter(p=>p.bmtd&&(!st.t||p.t===st.t)&&(!z||p.z===z)&&inB(p,b)).sort((x,y)=>(ach(y)||0)-(ach(x)||0));
     return ["Achievement "+b[0],(z?ZN[z]:SCO())+" · "+ps.length+" orang",tbl(spHead,ps.map(spRow).join(""))]}
   if(ty==="o"){const g=osBy()[a];if(!g)return null;const L_=g.list.slice().sort((x,y)=>y[1].need-x[1].need||y[1].val-x[1].val);
@@ -438,7 +440,7 @@ async function proc(k){
       if(!M||!L||L.key&&L.key!==r.key||(L.meta&&(L.meta.y+"-"+String(L.meta.m).padStart(2,"0"))!==r.key))throw new Error(`Data KPI New Concept bulan ${r.lab} ${r.y} belum ada. Unggah file KPI bulan itu dulu, lalu ulangi.`);
       const ids=new Set(M.p.map(x=>x.id));const sp={};let inK=0;for(const id in r.sp)if(ids.has(id)){sp[id]=r.sp[id];inK+=r.sp[id].a}
       const luar=Object.keys(r.sp).filter(id=>!ids.has(id));
-      p={files:[f.name],rpc:["sales_salper",{p_key:r.key,p_upto:r.upto,p_upd:r.upd,p_files:[f.name],p_sp:r.sp,p_cat:r.cat,p_brand:r.brand}],
+      p={files:[f.name],rpc:["sales_salper",{p_key:r.key,p_upto:r.upto,p_upd:r.upd,p_files:[f.name],p_sp:r.sp,p_cat:r.cat,p_brand:r.brand,p_mipro:r.mipro}],
         txt:`<b>Penjualan 1–${r.upto} ${esc(r.lab)} ${r.y}</b>: ${nf(r.n,0)} baris, total ${rp(r.tot)} (tanpa PPN). ${Object.keys(sp).length} salesperson KPI, penjualan ${rp(inK)}.`+
           (r.cut?` Penjualan tanggal ${r.cut} tidak dihitung karena hari ini belum selesai.`:"")+
           (luar.length?` ${luar.length} kode salesperson tidak ada di KPI (${rp(Object.keys(r.sp).filter(id=>!ids.has(id)).reduce((s,id)=>s+r.sp[id].a,0))}), hanya masuk total kategori.`:"")+
@@ -466,7 +468,17 @@ async function save(k){const p=PEND[k];if(!p)return;const sv=document.querySelec
 /* Skema insentif Mitra10 Protection untuk salesperson: [minimal premi per bulan, tarif x seluruh nilai MIPRO] */
 const MIPRO_INS=[[51,.20],[31,.15],[10,.10]];
 const insMipro=p=>{const t=MIPRO_INS.find(x=>(p.pri||0)>=x[0]);return t?Math.round((p.prv||0)*t[1]):0};
-const insNote="Insentif salesperson per bulan: 10–30 premi 10%, 31–50 premi 15%, mulai 51 premi 20% dari nilai MIPRO; di bawah 10 premi belum dapat insentif.";
+const insNote="Insentif salesperson dan kasir per bulan: 10–30 premi 10%, 31–50 premi 15%, mulai 51 premi 20% dari nilai MIPRO; di bawah 10 premi belum dapat insentif.";
+/* SM & DSM: tarif x total MIPRO toko, dibagi rata semua SM dan DSM. Data (L.mt) hanya dikirim server ke akun SM/DSM. */
+const MIPRO_SM=[[601,.06],[200,.03]];
+const miL=()=>L.sp.concat(L.mk||[]);
+const isK=p=>p.z==="KASIR";
+function smCard(){const m=L.mt;if(!m||!L.s2)return "";const pp=m.ppl||[],n=pp.length||1,t=MIPRO_SM.find(x=>m.q>=x[0]),tot=t?Math.round(m.v*t[1]):0,
+    nx=m.q>=601?null:m.q>=200?[601,6]:[200,3],u=META().upto||1,D=META().days||30;
+  return `<div class="card hl" id="smRek"><h2>Insentif SM / DSM</h2><p class="sub">Hanya terlihat oleh akun SM dan DSM · ${mtdLab()}</p>
+  ${kv([["Premi toko",nf(m.q,0)],["Nilai MIPRO toko",rp(m.v)],["Tarif",t?pc(t[1]):"belum capai 200 premi"],["Total insentif",rp(tot)],["Dibagi",n+" orang"],["Per orang",rp(tot/n)]])}
+  <div class="scroll"><table><thead><tr><th>Nama</th><th>Posisi</th><th class="n">Insentif</th></tr></thead><tbody>${pp.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td>${p.r==="store_manager"?"SM":"DSM"}</td><td class="n"><b>${rp(tot/n)}</b></td></tr>`).join("")}</tbody></table></div>
+  <p class="note">${nx?`Kurang <b>${nf(nx[0]-m.q,0)} premi</b> lagi untuk tarif ${nx[1]}%. Dengan laju sekarang (${nf(m.q/u)} premi/hari), perkiraan akhir bulan ${nf(m.q/u*D,0)} premi. `:""}Skema: 200–600 premi 3%, mulai 601 premi 6% dari total nilai MIPRO toko (salesperson dan kasir), dibagi rata.</p></div>`}
 function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},L.meta),u=s2?s2.upto:m.upto;
   const sum=a=>a.slice(0,u).reduce((x,v)=>x+(v||0),0),W=m.w?sum(m.w):null;
   L.lyOk=L.cat.some(c=>c.lyd);L.bOk=!!(s2&&W!=null);
@@ -480,7 +492,7 @@ function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},
       L.cat.forEach(c=>{["inv","pinv","pval"].forEach(k=>{if(c[k+"2"]!=null)c[k]=c[k+"2"]});if(c.ivd)c.invly=sum(c.ivd)});
       (L.brand||[]).forEach(b=>{b.ty=b.ty2||0;b.ly=b.lyd?sum(b.lyd):0})}
     m.kupto=m.upto;m.upto=u;L.kper=L.per;L.per=String(L.per||"").replace(/1–\d+/,"1–"+u);L.upd=s2.upd}
-  L.sp.forEach(p=>p.pins=insMipro(p));
+  if(!(s2&&s2.ext))L.mk=[];(L.mk||[]).forEach(p=>{p.t="Kasir";p.br="";p.k="";p.z="KASIR"});miL().forEach(p=>p.pins=insMipro(p));
   L.brand=(L.brand||[]).filter(b=>b.ty||b.ly)}
 const lazy={};
 const getT=k=>lazy[k]||(lazy[k]=SALES.get(k).then(j=>{if(k==="os")OS=j;else T[k]=j;return j}).catch(e=>{lazy[k]=null;throw e}));
@@ -497,7 +509,7 @@ const cur=()=>{const h=location.hash.replace(/^#\/?/,"").split("/")[0];return V[
 let last="";
 function draw(){
   const k=cur(),v=V[k];
-  if(k!==last){st.lim=30;st.sort=null;st.q="";st.bk=null;last=k;scrollTo(0,0);closeSheet()}
+  if(k!==last){if(st.z==="KASIR")st.z="";st.lim=30;st.sort=null;st.q="";st.bk=null;last=k;scrollTo(0,0);closeSheet()}
   document.documentElement.style.setProperty("--c",v.c);document.documentElement.style.setProperty("--cs",soft(v.c));
   $("navT").textContent=v.t;$("navS").innerHTML=esc(v.s)+(L&&k!=="update"&&!v.tb&&!v.need?" · "+esc((v.kp&&!(L.s2&&L.s2.ext)&&!(k==="growth-pb"&&L.lyOk)&&L.kper)||L.per||""):"");$("navIc").innerHTML=svg(v.i);document.title=v.t+" · Sales Center";
   $("navB").innerHTML=A?`<span class="scope" title="Cakupan data">${esc(A.scope==="all"?"Semua zona":A.scope==="zone"?(ZN[A.zone]||A.zone):"Data saya")}</span>`:"";
