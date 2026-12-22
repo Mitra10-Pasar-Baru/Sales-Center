@@ -72,3 +72,6 @@ Salesperson yang resign dicatat di tabel `sales_resign` (kode salesperson); `sal
 `laporan.html` menampilkan data terakhir yang tersimpan di HP (IndexedDB per akun, dihapus saat keluar akun), lalu mengambil semua data sekaligus (`boot()`, `pull()`). Bila gagal, data lama tetap tampil dengan
 keterangan jamnya (`barH()`). Data yang tertinggal (Salper, nota outstanding, KPI bulan baru) diberi tanda oleh `basi()`. Portal mengingat hasil cek akses terakhir (`sc-akses`), isi data tetap dibatasi database.
 LY harian per brand tidak dikirim, diganti jumlah `ly2`. Migrasi: `0066_sales_brand_ringkas`.
+
+### WiFi kantor
+`jembatan.js` (dimuat paling awal di portal, aplikasi-sales dan inventory) memindahkan permintaan /auth dan /rest ke jembatan Google Apps Script (`jembatan.json`, sama dengan Aplikasi Absensi) bila server data tidak terjangkau langsung. Unggah file promo (storage) tidak lewat jembatan.

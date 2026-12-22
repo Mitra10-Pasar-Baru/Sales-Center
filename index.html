@@ -302,6 +302,7 @@
 <main id="app"></main>
 <footer id="foot"></footer>
 
+<script src="jembatan.js"></script>
 <script>
 // Selalu ambil links.js terbaru (hindari cache HP)
 (function(){
@@ -558,14 +559,14 @@ window.startApp = (function(){
         if (!r.ok) return null;
         const n = await r.json(); ses = Object.assign({}, ses, n, { expires_at: n.expires_at || Math.floor(Date.now()/1000) + (n.expires_in||3600) });
         localStorage.setItem(AUTH_KEY, JSON.stringify(ses));
-      } catch(e){ return null; }
+      } catch(e){ e.net = true; throw e; }   // jaringan putus bukan berarti keluar akun
     }
     return ses.access_token;
   }
   async function sbRpc(name, args, auth){
     const h = { apikey: SB_KEY, 'content-type':'application/json' };
     if (auth) { const t = await token(); if (!t) throw new Error('Sesi login habis. Masuk lagi di Aplikasi Absensi.'); h.Authorization = 'Bearer ' + t; }
-    const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method:'POST', headers:h, body: JSON.stringify(args||{}) });
+    const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method:'POST', headers:h, body: JSON.stringify(args||{}) }).catch(e => { e.net = true; throw e; });
     const j = await r.json().catch(() => null);
     if (!r.ok) throw new Error((j && (j.message || j.error)) || ('Gagal (' + r.status + ')'));
     return j;
@@ -767,13 +768,18 @@ window.startApp = (function(){
     const done = a => {
       if (location.hash !== h) return;
       if (a && a.ok) { salesOk = true; salesMgr = isMgrA(a); ingat(a); route(); return; }
+      if (a && a.net) {
+        app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">📶</div><strong>Server data belum terhubung</strong><br>'+
+          'Akun Anda tidak bermasalah. Periksa internet, atau pindah dari WiFi kantor ke data seluler.<br><br><button type="button" class="btn" id="ulangAkses">Coba lagi</button></div>';
+        const b = document.getElementById('ulangAkses'); if (b) b.onclick = route; return;
+      }
       const login = !session() || (a && a.login);
       app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div><strong>'+
         (login ? 'Masuk dulu' : 'Khusus tim sales')+'</strong><br>'+esc((a && a.msg) || 'Menu ini hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.')+
         (login ? '<br><br><a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' : '')+'</div>';
     };
     if (!session()) done({ ok:false, login:true, msg:'Menu Sales Center khusus tim sales. Masuk dulu di Aplikasi Absensi dengan NIK dan kata sandi.' });
-    else sbRpc('sales_access', {}, true).then(done, e => done({ ok:false, msg: e.message }));
+    else sbRpc('sales_access', {}, true).then(done, e => done({ ok:false, net: !!e.net, msg: e.message }));
     return true;
   }
   function route(){

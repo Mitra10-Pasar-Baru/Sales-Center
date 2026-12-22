@@ -4,8 +4,8 @@
    - Folder aplikasi-sales/ dan inventory/: ambil dari internet dulu; bila lebih dari 3 detik (sinyal lemah) atau offline pakai salinan terakhir.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v28';
-const CORE = ['./', 'index.html', 'links.js', 'manifest.webmanifest',
+const VERSION = 'sc-v29';
+const CORE = ['./', 'index.html', 'links.js', 'jembatan.js', 'jembatan.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
 
   const isData = /^(aplikasi-sales|inventory)\//.test(url.pathname.slice(scopePath.length));
   const isPage = req.mode === 'navigate';
-  const isFresh = isPage || /\/(index\.html|links\.js|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
+  const isFresh = isPage || /\/(index\.html|links\.js|jembatan\.js(?:on)?|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
     || isData; // halaman data selalu terbaru
 
   if (isFresh) {
