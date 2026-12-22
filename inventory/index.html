@@ -105,7 +105,7 @@ const alat=(ph,cats,semua)=>`<div class="filters"><input type="search" id="q" pl
 const urut=a=>a.map((l,i)=>[i,tc(l)]).sort((x,y)=>x[1]<y[1]?-1:1);
 const daftar=(R,row,apa)=>`<p class="count">${nf(R.length)} ${apa}</p>`+(R.length?`<ul class="list">${R.slice(0,st.lim).map(row).join("")}</ul>${R.length>st.lim?`<button class="more" data-more>Tampilkan ${nf(Math.min(100,R.length-st.lim))} lagi</button>`:""}`:`<p class="nodata">Tidak ada yang cocok. Coba kata lain atau hapus filter.</p>`);
 const locB=(d,l)=>`<span class="loc${/^DISPLAY/.test(d.z[l[1]])?" d":""}"><b>${esc(d.l[l[0]])}</b> · ${nf(l[2])}</span>`;
-const src=k=>{const s=A.sets[k];return `<div class="src"><p><b>Sumber data:</b> ${s?`${s.files.map(esc).join(", ")}<br>Laporan dicetak ${ft(s.meta.t)}`+(s.by?` · dimasukkan oleh ${esc(tc(s.by))}`:""):"belum ada"}</p>${A.upload?`<a class="btn ghost" href="#update">${svg(P.update.i)} Update data</a>`:`<p class="m">Update data dilakukan oleh Team Leader ke atas.</p>`}</div>`};
+const src=k=>{const s=A.sets[k];return `<div class="src"><p><b>Sumber data:</b> ${s?`${s.files.map(esc).join(", ")}<br>Laporan dicetak ${ft(s.meta.t)}`+(s.by?` · dimasukkan oleh ${esc(tc(s.by))}`:""):"belum ada"}</p>${A.upload?`<a class="btn ghost" href="#update">${svg(P.update.i)} Update data</a>`:`<p class="m">Update data dilakukan oleh Team Leader, Manager dan Store Manager.</p>`}</div>`};
 
 /* ---------- halaman ---------- */
 const V={
@@ -140,7 +140,7 @@ const V={
       daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris")+
       `<p class="m" style="margin:8px 2px">Transfer dari ${esc(d.f.join(", "))}${d.per?`, tanggal order ${fd(d.per[0])} s.d. ${fd(d.per[1])}`:""}. "Sudah dikirim" berarti sudah keluar dari DC; laporan ini tidak memuat tanggal terima di toko.</p>`+src("transfer")},
   update(){
-    if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader ke atas.</p>`;
+    if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
     return `<p style="margin-top:0">Pilih satu, dua, atau ketiga file sekaligus. Jenis file dikenali otomatis, dan data lama jenis itu diganti.</p>
     <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
     <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
@@ -194,7 +194,7 @@ function draw(){
   const k=cur(),dk=P[k].k||k;
   if(k!==last){Object.assign(st,{q:"",c:"",f:"",lim:50});last=k;scrollTo(0,0);tutup()}
   const s=A.sets[dk];$("navT").textContent=P[k].t;document.title=P[k].t+" · Inventory";$("navIc").innerHTML=svg(P[k].i);
-  $("navS").textContent=k==="update"?"Team Leader ke atas":s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
+  $("navS").textContent=k==="update"?"Team Leader sampai Manager":s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
   const e=document.activeElement,id=e&&(e.id==="q"||e.id==="kat")?e.id:"",pos=id==="q"?e.selectionStart:0;
   $("main").innerHTML=k==="update"||D[dk]?V[k]():ER[dk]?`<p class="nodata">Gagal memuat data: ${esc(ER[dk])}</p>`:s?`<p class="nodata">Memuat data…</p>`:`<p class="nodata">Data belum dimasukkan.</p>`+src(dk);
   if(id&&$(id)){$(id).focus();if(id==="q")$(id).setSelectionRange(pos,pos)}
