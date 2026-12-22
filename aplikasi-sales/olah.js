@@ -30,13 +30,49 @@
   const findHead = (R, col0, max = 15) => { for (let i = 0; i < Math.min(max, R.length); i++) if (R[i] && R[i].some(c => typeof c === 'string' && c.trim() === col0)) return i; return -1; };
   const colIdx = (head, name) => head.findIndex(c => typeof c === 'string' && c.replace(/\s+/g, ' ').trim().toLowerCase() === name.toLowerCase());
   function toDate(v) {
-    if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+    // SheetJS bisa menghasilkan 23:59:48 hari sebelumnya di zona waktu Jakarta: beri toleransi 30 detik
+    if (v instanceof Date) { v = new Date(v.getTime() + 3e4); return new Date(v.getFullYear(), v.getMonth(), v.getDate()); }
     if (typeof v === 'number') { const d = X().SSF.parse_date_code(v); return d ? new Date(d.y, d.m - 1, d.d) : null; }
     if (typeof v === 'string') { const m = v.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]); }
     return null;
   }
   const iso = d => d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : null;
   const tgl = d => d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
+
+  /* Data dasar bulan dari KPI: bobot budget harian, target bulan per kategori dan LY harian (sheet LY BI).
+     LY dihitung dari transaksi per tanggal, bukan dari kolom LY sheet SALES: di sheet Refresh Invoice tanggal LY
+     diambil dari pivot sebelahnya sehingga bisa bergeser dari tanggal TY. */
+  function dasar(wb, y, m, days) {
+    const out = { w: null, cat: {} };
+    const get = k => out.cat[k] = out.cat[k] || {};
+    const I = wb.Sheets['INPUT DATA SDS'];
+    if (I) {
+      const rg = X().utils.decode_range(I['!ref'] || 'A1'); rg.s = { r: 0, c: 0 }; rg.e.r = Math.min(rg.e.r, 60);
+      const R = X().utils.sheet_to_json(I, { header: 1, raw: true, defval: null, blankrows: true, range: rg });
+      const h = R.findIndex(r => r.includes('STORE') && typeof r[r.indexOf('STORE') + 2] === 'number');
+      if (h >= 0) {
+        const c = R[h].indexOf('STORE'), w = R[h].slice(c + 2, c + 2 + days).map(v => +v || 0), sum = w.reduce((a, b) => a + b, 0);
+        if (w.length === days && Math.abs(sum - 1) < 0.005) out.w = w.map(v => Math.round(v * 1e6) / 1e6);
+        let f = null;
+        for (const r of R.slice(h + 1)) { const k = r[c], v = r[c + 1];
+          if (k === 'BUDGET') f = f ? 'pbm' : 'bm'; else if (f === 'pbm' && /^grand total$/i.test(String(k || '').trim())) break; else if (f && typeof k === 'string' && ZM[k] && typeof v === 'number') get(k)[f] = Math.round(v); }
+      }
+    }
+    if (wb.Sheets['LY BI']) {
+      const R = rows(wb, 'LY BI'), h = findHead(R, 'Transaction Date');
+      if (h >= 0) {
+        const H = R[h], ci = n => colIdx(H, n), K = { d: ci('Transaction Date'), k: ci('Category Description'), t: ci('Type Brand Description'), a: ci('Sales Exclude Tax POS') };
+        if (Object.values(K).every(i => i >= 0)) for (const r of R.slice(h + 1)) {
+          const d = toDate(r[K.d]); if (!d || typeof r[K.a] !== 'number' || d.getFullYear() !== y - 1 || d.getMonth() !== m) continue;
+          const c = get(String(r[K.k] || '').trim()); if (!c.lyd) { c.lyd = new Array(days).fill(0); c.plyd = new Array(days).fill(0); }
+          const i = d.getDate() - 1; if (i >= days) continue;
+          c.lyd[i] += r[K.a]; if (/^private brand$/i.test(String(r[K.t] || '').trim())) c.plyd[i] += r[K.a];
+        }
+      }
+    }
+    for (const k in out.cat) { const c = out.cat[k]; if (c.lyd) { c.lyd = c.lyd.map(Math.round); c.plyd = c.plyd.map(Math.round); } }
+    return out;
+  }
 
   /* ---------- KPI New Concept (target, penjualan harian, laporan) ---------- */
   function kpi(wb) {
@@ -62,6 +98,8 @@
     // laporan (sheet SALES baris pertama = MTD)
     const cat = [];
     for (const r of S.slice(4)) { const k = r[3]; if (!k || /total/i.test(k)) break; cat.push({ k, z: ZM[k] || '', a: num(r[4]), b: num(r[5]), ly: num(r[7]), pa: num(r[11]), pb: num(r[12]), ply: num(r[13]), pj: num(r[17]), pjly: num(r[18]), pinv: num(r[26]), pval: num(r[27]), inv: num(r[32]), invly: num(r[33]) }); }
+    const D0 = dasar(wb, y, m, days);
+    cat.forEach(c => Object.assign(c, D0.cat[c.k] || {}));
     const pbs = {}; if (wb.Sheets['SALPER PB']) rows(wb, 'SALPER PB').forEach(r => { if (isId(r[1])) pbs[r[1].trim()] = r; });
     const spl = Object.values(sp).map(r => {
       const d = { id: r[1].trim(), n: tc(r[3]), t: r[2] === 'PRIVATE BRAND' ? 'PB' : 'SPP', br: String(r[4] || '').trim(), k: r[5], z: r[6], bm: num(r[7]), bmtd: num(r[8]), a: num(r[9]), ipd: rat(r[13]), bs: num(r[14]), ipi: rat(r[15]), upt: num(r[16]),
@@ -72,7 +110,8 @@
     const brand = [];
     if (wb.Sheets['MS BRAND']) for (const r of rows(wb, 'MS BRAND').slice(4)) if (r[4] && ((r[5] || 0) !== 0 || (r[6] || 0) !== 0) && typeof r[5] === 'number') brand.push({ k: r[1], z: r[2], b: r[4], ty: num(r[5]), ly: num(r[6]) });
     const per = 'MTD 1–' + upto + ' ' + BULAN[m] + ' ' + y;
-    return { key, meta: { y, m: m + 1, days, upto, lab: BLN[m], per }, harian, laporan: { upd: upto + ' ' + BLN[m] + ' ' + y, per, cat, sp: spl, brand } };
+    const meta = { y, m: m + 1, days, upto, lab: BLN[m], per }; if (D0.w) meta.w = D0.w;
+    return { key, meta, harian, laporan: { upd: upto + ' ' + BLN[m] + ' ' + y, per, cat, sp: spl, brand } };
   }
 
   /* ---------- Stock Qty and Value + Sales Detail Report (stok & pareto) ---------- */

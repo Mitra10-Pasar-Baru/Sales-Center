@@ -40,8 +40,10 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   KPI New Concept (target, harian, laporan), Stock Qty and Value + Sales Detail Report (stok), Report Outstanding Nota Penjualan (nota),
   serta tabel bebas untuk Item Fokus dan Skema Incentive.
 - **Salper MTD** (`Sales Detail Report By Salesperson`, .csv/.xlsx, tanggal 1 s.d. hari ini): memperbarui penjualan harian dan MTD
-  per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini tidak dihitung. Budget MTD
-  setelah tanggal KPI diperkirakan merata dari sisa target bulan; growth vs LY, brand, IPD/UPT dan Protection tetap per tanggal KPI.
+  per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini tidak dihitung. Konsepnya: file KPI
+  adalah data dasar (target bulan, bobot budget harian di sheet INPUT DATA SDS, LY per tanggal di sheet LY BI), Salper MTD memperbarui aktual.
+  Budget MTD dan LY dihitung di browser (`applyS2`) sampai tanggal aktual terakhir. LY tidak memakai kolom LY sheet SALES karena tanggalnya
+  bisa bergeser (pivot TY dan LY di sheet Refresh Invoice tidak sebaris). Brand, IPD/UPT dan Protection tetap per tanggal KPI.
 - File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.
 
 ## Menu INVENTORY (folder `inventory/`)
