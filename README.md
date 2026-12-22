@@ -40,3 +40,10 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   KPI New Concept (target, harian, laporan), Stock Qty and Value + Sales Detail Report (stok), Report Outstanding Nota Penjualan (nota),
   serta tabel bebas untuk Item Fokus, Rekap MIPRO dan Skema Incentive.
 - File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.
+
+## Menu INVENTORY (folder `inventory/`)
+- **Stock Terupdate**, **Lokasi WMS**, **Outstanding** (transfer dari DC). Ketuk satu item untuk melihat stok, lokasi, dan transfernya sekaligus.
+- **Data tidak ada di repo ini.** Disimpan di tabel `inv_data` (Supabase) dan dibaca lewat fungsi `inv_access`, `inv_get`, `inv_upload` setelah login Aplikasi Absensi.
+- **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat; nilai stok (harga modal) hanya HR, Manager, Store Manager; update data Team Leader ke atas.
+- **Update data**: tombol "Update data", lalu pilih file `Stock Qty and Value`, `Report Stock Warehouse By Location`, dan/atau
+  `Transfer Request Status Detail`. Jenis file dikenali otomatis (`inventory/olah-inv.js`).

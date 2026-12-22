@@ -51,9 +51,11 @@ window.SITE = {
       color: "red",
       icon: "box",
       items: [
-        { title: "Stock Terupdate", subtitle: "Posisi stok terbaru", url: "", embed: true },
-        { title: "Lokasi WMS", subtitle: "Cari lokasi barang di WMS", url: "", embed: true },
-        { title: "Outstanding", subtitle: "PO / transfer / order outstanding", url: "", embed: true }
+        /* Halaman di folder inventory/. Data dibaca dari database toko setelah login Aplikasi Absensi,
+           diperbarui lewat tombol "Update data" di halamannya (Team Leader ke atas). */
+        { title: "Stock Terupdate", subtitle: "Posisi stok terbaru", url: "inventory/#stok", embed: true },
+        { title: "Lokasi WMS", subtitle: "Cari lokasi barang di WMS", url: "inventory/#lokasi", embed: true },
+        { title: "Outstanding", subtitle: "Transfer stock dari DC yang belum dikirim", url: "inventory/#outstanding", embed: true }
       ]
     },
     {
