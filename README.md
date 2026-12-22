@@ -54,3 +54,8 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 - **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat; nilai stok (harga modal) hanya HR, Manager, Store Manager; update data Team Leader ke atas.
 - **Update data**: tombol "Update data", lalu pilih file `Stock Qty and Value`, `Report Stock Warehouse By Location`, dan/atau
   `Transfer Request Status Detail`. Jenis file dikenali otomatis (`inventory/olah-inv.js`).
+
+## Beranda Manager
+Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), akun lain tetap melihat daftar sub menu.
+Setiap kartu membuka panel detil (`h:<kartu>`), dan barisnya bisa diketuk lagi sampai ke kategori, brand dan salesperson. Angka dihitung di `hm()`, daftar kendala di `kendala()`.
+Penjualan harian per kategori (`d2`) berasal dari Salper MTD.

@@ -256,7 +256,7 @@
     // Rumus sama dengan KPI New Concept: invoice = struk berawalan M (retur R tidak dihitung) per tanggal; penjualan zona = kategori di zona salesperson
     for (const [d, a, k, pb, id, no, q, mb, mp, nm] of lines) { if (d > upto) continue; n++; tot += a;
       const z = k === 'MISCELLANEOUS' ? '-' : ZM[k] || '-', inv = /^M/.test(no), rk = d + '|' + no;
-      const c = cat[k] = cat[k] || { a: 0, pa: 0, i: 0 }; c.a += a; if (pb) c.pa += a;
+      const c = cat[k] = cat[k] || { a: 0, pa: 0, i: 0, d: new Array(upto).fill(0) }; c.a += a; c.d[d - 1] += a / 1000; if (pb) c.pa += a;
       if (inv && !sc.has(k + '|' + rk)) { sc.add(k + '|' + rk); c.i++; }
       const B = br[k + '|' + mb.toUpperCase()] = br[k + '|' + mb.toUpperCase()] || { k, b: mb, z: ZM[k] || '', a: 0 }; B.a += a;
       if (mp) { mt.q += q; mt.v += a; }   // MIPRO seluruh toko (termasuk kasir) untuk insentif SM/DSM
@@ -270,7 +270,7 @@
     const r2 = v => Math.round(v * 100) / 100;
     for (const id in sp) { const p = sp[id]; p.d = p.d.map(r2); p.a = Math.round(p.a); p.pb = Math.round(p.pb); p.mv = Math.round(p.mv); p.q = r2(p.q);
       for (const f of ['z', 'pz', 'b']) for (const k in p[f]) p[f][k] = Math.round(p[f][k]); }
-    for (const k in cat) { cat[k].a = Math.round(cat[k].a); cat[k].pa = Math.round(cat[k].pa); }
+    for (const k in cat) { cat[k].a = Math.round(cat[k].a); cat[k].pa = Math.round(cat[k].pa); cat[k].d = cat[k].d.map(Math.round); }
     return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) }, n, tot: Math.round(tot), nul: Math.round(nul) };
   }
   var SKIP = /^(MISCELLANEOUS|MARKETING ITEM|OPERATIONAL ITEM|SERVICE|HOUSEWARE & HOBBIES)$/i; // kategori di luar salesperson

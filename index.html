@@ -489,6 +489,12 @@ window.startApp = (function(){
 
   function section(m){
     renderNav(m.id);
+    // Beranda Sales Center untuk SM/DSM: ringkasan toko (daftar laporan ada di bawahnya)
+    if (m.id === 'sales-center' && salesMgr) {
+      app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div>'+
+        '<div class="viewer emb"><iframe title="Pencapaian toko" src="aplikasi-sales/laporan.html#beranda"></iframe></div>';
+      return;
+    }
     document.body.classList.add('fit');
     const n = m.items.length, cols = n > 12 ? 3 : 2, rows = Math.ceil(n / cols);
     app.innerHTML =
@@ -743,7 +749,7 @@ window.startApp = (function(){
 
 
   // Menu khusus (access: "sales"): dicek ke database (fungsi sales_access) memakai login Aplikasi Absensi.
-  let salesOk = false;
+  let salesOk = false, salesMgr = false;
   function gate(m){
     if (!m.access || salesOk) return false;
     const h = location.hash;
@@ -751,7 +757,7 @@ window.startApp = (function(){
     app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div>Memeriksa akses…</div>';
     const done = a => {
       if (location.hash !== h) return;
-      if (a && a.ok) { salesOk = true; route(); return; }
+      if (a && a.ok) { salesOk = true; salesMgr = a.role === 'manager' || a.role === 'store_manager'; route(); return; }
       const login = !session() || (a && a.login);
       app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div><strong>'+
         (login ? 'Masuk dulu' : 'Khusus tim sales')+'</strong><br>'+esc((a && a.msg) || 'Menu ini hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.')+
