@@ -59,6 +59,8 @@ tr.tot td{font-weight:700;background:var(--b2)}
 .empty p{color:var(--mute);margin:0 auto 14px;max-width:52ch}
 .need{text-align:left;max-width:560px;margin:0 auto;border:1px solid var(--b3);border-radius:var(--r);padding:12px 14px}
 .need li{margin:4px 0}
+.inf{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--warnSoft);border:1px solid #f0d6a8;border-radius:var(--r);padding:9px 12px;margin-bottom:10px;font-size:13px;line-height:1.4}.inf.off{background:#eef1f5;border-color:var(--b3)}.inf .btn{flex:none;padding:6px 12px;min-height:36px}
+html.sync .nav::after{content:"";position:absolute;left:0;bottom:-3px;height:3px;width:30%;background:#ffcb05;animation:syn 1.1s ease-in-out infinite alternate}@keyframes syn{to{left:70%}}@media(prefers-reduced-motion:reduce){html.sync .nav::after{animation:none;width:100%}}
 .note{font-size:12.5px;color:var(--mute);margin:6px 2px 14px}
 .more{display:block;width:100%;margin-top:8px;font:600 13px var(--f);padding:9px;border-radius:.6rem;border:1px solid var(--b3);background:#fff;color:var(--pri);cursor:pointer}
 .up{color:var(--ok)}.dn{color:var(--bad)}
@@ -352,7 +354,7 @@ const V={
     ["sp","Salesperson",h.ok+" orang","dari "+h.sp.length+" capai budget MTD",h.low.length+" orang di bawah 75%",h.low.length?"o":"g"],
     ["mipro","MIPRO",nf(h.mq,0)+" premi","Nilai "+rp(h.mv),isTL()?(h.mt?pc(h.mq/h.mt)+" dari target "+nf(h.mt,0):"Tanpa target MIPRO"):h.mnx?"Kurang "+nf(h.mnx[0]-h.mq,0)+" ke tarif "+h.mnx[1]+"%":"Tarif tertinggi tercapai",isTL()?(!h.mt?"":h.mq>=h.mt?"g":"o"):h.mnx?"o":"g"],
     isMgr()?pjCard():["kendala","Potensi kendala",h.ken.length+" hal",seg+" perlu segera ditangani",h.ken.length?"Lihat solusi":"Tidak ada",h.ken.length?"r":"g"]].map(card).join("")}</div>
-  <p class="hint">Ketuk kartu untuk membuka detilnya.</p>
+  <p class="hint">Ketuk kartu untuk membuka detilnya.${kapan()}</p>
   <section class="card pr"><h2>Prioritas masalah yang harus dibenahi</h2><p class="sub">Urut dari yang paling mendesak. Ketuk untuk melihat penyebab dan datanya.</p>
   ${h.ken.length?h.ken.slice(0,Math.max(seg,5)).map((x,i)=>`<button type="button" class="kp" data-open="hk:${esc(x.id)}" aria-haspopup="dialog"><span class="no ${x.lv?"s":"p"}">${i+1}</span><span class="tx"><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><span class="vl"><strong>${x.v}</strong><em class="${x.lv?"s":"p"}">${x.lv?"Segera":"Pantau"}</em></span><span class="so"><b>Solusi:</b> ${esc(x.l)}</span></button>`).join("")+(h.ken.length>Math.max(seg,5)?`<button type="button" class="btn ghost" style="margin-top:12px" data-open="h:kendala">Lihat semua ${h.ken.length} kendala</button>`:""):'<p class="nodata">Tidak ada masalah dari data saat ini.</p>'}</section>${menuLain()}`}},
 "update":{c:"#475569",t:"Update data",i:"upload",s:"Unggah file sumber laporan Sales Center",sets:[],f(){return upView()}}
@@ -399,6 +401,7 @@ const spHead="<th>Salesperson</th><th class=\"n\">Aktual</th><th class=\"n\">Bud
 /* ---------- beranda Manager ---------- */
 const isMgr=()=>!!A&&["manager","store_manager"].includes(A.role);
 const isTL=()=>!!A&&A.role==="team_leader"&&A.scope==="zone";
+const kapan=()=>{const x=isPJ()?PJ&&{at:PJ.at}:L&&L.s2;return x&&x.at?` Data diunggah ${esc(fdt(x.at))}${x.by?" oleh "+esc(tc(x.by)):""}.`:""};
 const isPJ=()=>!!A&&A.scope==="project";
 const isHome=()=>isMgr()||isTL();
 const goA=(s,t)=>`<a class="btn" style="margin-top:14px" href="#${s}" data-go="${s}">${t}</a>`;
@@ -473,8 +476,8 @@ function pjHome(){
     ["tx","Transaksi",h.tx.length+" struk","Rata-rata "+rp(h.ta/(h.tx.length||1)),h.rt.length?h.rt.length+" retur":"Lihat struk",h.rt.length?"o":""],
     ["sp","Salesperson",h.sp.filter(p=>p.id!=="-").length+" orang","punya transaksi Project","Lihat peringkat",""],
     ["pb","Private Brand",pc(h.pa/h.A),rp(h.pa)+" dari Project","Lihat per kategori",""],
-    ["os","Nota outstanding",h.os.length+" nota",h.late.length+" lewat janji kirim","Lihat nota",h.late.length?"r":""]].map(card).join("")}</div>
-  <p class="hint">Ketuk kartu untuk membuka detilnya.</p>
+    ["os","Nota outstanding",h.os.length+" nota",h.late.length+" lewat janji kirim"+(OS&&OS.d?", data "+fd(OS.d).replace(/ \d{4}$/,""):""),"Lihat nota",h.late.length?"r":""]].map(card).join("")}</div>
+  <p class="hint">Ketuk kartu untuk membuka detilnya.${kapan()}</p>
   <section class="card pr"><h2>Prioritas masalah yang harus dibenahi</h2><p class="sub">Urut dari yang paling mendesak. Ketuk untuk melihat datanya.</p>
   ${h.ken.length?h.ken.sort((a,b)=>b.lv-a.lv).map((x,i)=>`<button type="button" class="kp" data-open="pj:${esc(x.id)}" aria-haspopup="dialog"><span class="no ${x.lv?"s":"p"}">${i+1}</span><span class="tx"><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><span class="vl"><strong>${x.v}</strong><em class="${x.lv?"s":"p"}">${x.lv?"Segera":"Pantau"}</em></span><span class="so"><b>Solusi:</b> ${esc(x.l)}</span></button>`).join(""):'<p class="nodata">Tidak ada masalah dari data saat ini.</p>'}</section>${pjN()}`}
 /* kartu Sales Project di beranda Manager; panel pj:all merangkum lalu menuju detil yang sama dengan beranda TL Project */
@@ -665,7 +668,7 @@ async function proc(k){
 }
 async function save(k){const p=PEND[k];if(!p)return;const sv=document.querySelector(`[data-save="${k}"]`);if(sv)sv.disabled=true;msg(k,"Menyimpan…");
   try{if(p.rpc)await SALES.rpc(p.rpc[0],p.rpc[1]);else for(const [key,kind,meta,data] of p.jobs)await SALES.upload(key,kind,meta,data,p.files);for(const [n,a] of p.post||[])await SALES.rpc(n,a);PEND[k]=null;
-    await reload();msg(k,"Tersimpan. File: "+p.files.map(f=>"<code>"+esc(f)+"</code>").join(" ")+". Semua halaman Sales Center sekarang memakai data ini.","ok")}
+    PEND_SAVED=1;try{await reload()}catch(e){if(!e.net)throw e}finally{PEND_SAVED=0}msg(k,"Tersimpan. File: "+p.files.map(f=>"<code>"+esc(f)+"</code>").join(" ")+". Semua halaman Sales Center sekarang memakai data ini.","ok")}
   catch(e){msg(k,"Gagal menyimpan: "+esc(e.message||e),"err");if(sv)sv.disabled=false}}
 
 /* ---------- muat data ---------- */
@@ -696,27 +699,73 @@ function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},
     /* brand, IPD/basket/UPT, MIPRO dan invoice dari Salper MTD */
     if(s2.ext){L.sp.forEach(p=>["ipd","bs","ipi","upt","pri","prv","bty","bly","bsal"].forEach(k=>{if(p[k+"2"]!==undefined)p[k]=p[k+"2"]}));
       L.cat.forEach(c=>{["inv","pinv","pval"].forEach(k=>{if(c[k+"2"]!=null)c[k]=c[k+"2"]});if(c.ivd)c.invly=sum(c.ivd)});
-      (L.brand||[]).forEach(b=>{b.ty=b.ty2||0;b.ly=b.lyd?sum(b.lyd):0})}
+      (L.brand||[]).forEach(b=>{b.ty=b.ty2||0;b.ly=b.ly2!=null?+b.ly2:b.lyd?sum(b.lyd):0})}
     m.kupto=m.upto;m.upto=u;L.kper=L.per;L.per=String(L.per||"").replace(/1–\d+/,"1–"+u);L.upd=s2.upd}
   if(!(s2&&s2.ext))L.mk=[];(L.mk||[]).forEach(p=>{p.t="Kasir";p.br="";p.k="";p.z="KASIR"});miL().forEach(p=>p.pins=insMipro(p));
   L.brand=(L.brand||[]).filter(b=>b.ty||b.ly)}
 const lazy={};
 const getT=k=>lazy[k]||(lazy[k]=SALES.get(k).then(j=>{if(k==="os")OS=j;else T[k]=j;return j}).catch(e=>{lazy[k]=null;throw e}));
-async function reload(){
-  A=await SALES.rpc("sales_access");if(!A||!A.ok){const e=new Error((A&&A.msg)||"Menu Sales Center hanya untuk tim sales.");e.denied=true;throw e}
-  const [l,h]=await Promise.all([SALES.get("laporan"),SALES.get("harian")]);L=l;H=h||[];applyS2();buildMT();
-  for(const k in lazy)delete lazy[k];OS=null;T={};
-  if(isPJ()){PJ=await SALES.get("proyek");await getT("os").catch(()=>{});draw();return}
-  if(isHome())await Promise.all([getT("os").catch(()=>{}),isMgr()?SALES.get("proyek").then(j=>{PJ=j}).catch(()=>{PJ=null}):0]);
-  const v=V[cur()];if(v.need)await getT(v.need).catch(()=>{});if(v.tb)await getT(v.tb).catch(()=>{});
-  draw();
+/* Buka cepat: data terakhir di HP tampil dulu, lalu semua data diambil sekaligus dari internet.
+   NET.t = waktu data tersimpan yang sedang tampil; NET.off/err = gagal memperbarui. */
+const NET={t:0,off:0,err:0,busy:0,dead:0,sig:""};
+const homeOf=a=>a&&(["manager","store_manager"].includes(a.role)||(a.role==="team_leader"&&(a.scope==="zone"||a.scope==="project")));
+const pjOf=a=>a&&(a.scope==="project"||["manager","store_manager"].includes(a.role));
+const sigOf=(a,l,h,o,p)=>JSON.stringify([a,l,h,o||null,p||null]);
+function apply(a,l,h,o,p){A=a;L=l?JSON.parse(JSON.stringify(l)):l;H=h||[];applyS2();buildMT();
+  for(const k in lazy)delete lazy[k];OS=null;T={};if(o){OS=o;lazy.os=Promise.resolve(o)}PJ=p||null}
+async function boot(){
+  const g=k=>SALES.cached("sales_get",{p_kind:k});
+  const [a,l,h,o,p]=await Promise.all([SALES.cached("sales_access"),g("laporan"),g("harian"),g("os"),g("proyek")]).catch(()=>[]);
+  if(a&&a.v&&a.v.ok&&l&&h){const O=(homeOf(a.v)||V[cur()].need==="os")&&o?o.v:null,P=pjOf(a.v)&&p?p.v:null;NET.sig=sigOf(a.v,l.v,h.v,O,P);NET.t=l.t;NET.busy=1;apply(a.v,l.v,h.v,O,P);draw()}
+  await sync()}
+let syncP=null;
+const sync=force=>force?pull(1):syncP||(syncP=pull(0).finally(()=>{syncP=null}));
+async function pull(force){
+  const has=!!NET.t||!!A;NET.busy=has?1:0;busy();
+  try{
+    const X={},get=k=>SALES.fresh("sales_get",{p_kind:k}),more=a=>{if((homeOf(a)||V[cur()].need==="os")&&!X.os)X.os=get("os");if(pjOf(a)&&!X.pj)X.pj=get("proyek")};
+    const pa=SALES.fresh("sales_access"),pl=get("laporan"),ph=get("harian");pl.catch(()=>{});ph.catch(()=>{});if(A)more(A);
+    for(const k in X)X[k].catch(()=>{});
+    const a=await pa;if(!a||!a.ok){const e=new Error((a&&a.msg)||"Menu Sales Center hanya untuk tim sales.");e.denied=true;throw e}
+    more(a);const no=e=>{if(e.net)throw e;return null};
+    const [l,h,o,p]=await Promise.all([pl,ph,X.os?X.os.catch(no):null,X.pj?X.pj.catch(no):null]);
+    const sig=sigOf(a,l,h,o,p),same=sig===NET.sig;NET.sig=sig;NET.t=Date.now();NET.off=NET.err=NET.busy=0;busy();
+    if(!same||force)apply(a,l,h,o,p);
+    const v=V[cur()];if(v.need)await getT(v.need).catch(()=>{});if(v.tb)await getT(v.tb).catch(()=>{});
+    if(force||!same||v.tb)redraw();else bar_();
+  }catch(e){NET.busy=0;busy();
+    if(!has||e.denied||e instanceof SALES.NoLogin){NET.dead=1;throw e}
+    if(e.net)NET.off=1;else NET.err=1;if(force)throw e;bar_()}
 }
+const reload=()=>sync(1);
+/* gambar ulang tanpa mengganggu: posisi gulir, panel terbuka dan file yang sudah dipilih tetap */
+function redraw(){if(cur()==="update"&&[...document.querySelectorAll('#main input[type=file]')].some(i=>i.files.length)&&!PEND_SAVED){return}
+  const y=scrollY,k=SH,b=document.querySelector(".sheet .body"),t=b?b.scrollTop:0;draw();scrollTo(0,y);if(k&&$("ov")){openSheet(k,1);const n=document.querySelector(".sheet .body");if(n)n.scrollTop=t}}
+let PEND_SAVED=0;
+const busy=()=>document.documentElement.classList.toggle("sync",!!NET.busy);
+/* pemberitahuan: koneksi dan data yang sudah lama */
+function basi(){const r=[];if(!A)return r;const n=new Date(),td=new Date(n.getFullYear(),n.getMonth(),n.getDate()),k=cur(),m=L&&L.meta;
+  if(k==="update")return r;
+  if(m&&m.upto&&(isPJ()?0:!V[k].need&&!V[k].tb)){const akhir=new Date(m.y,m.m-1,m.upto),lag=dd(td,akhir)-1,ganti=(td.getFullYear()-m.y)*12+td.getMonth()+1-m.m;
+    if(ganti>0&&m.upto>=m.days){if(lag>=1)r.push(["kpi","Data masih bulan "+esc(m.lab||"")+". KPI bulan ini belum diunggah."])}
+    else if(lag>=1)r.push(["salper","Penjualan baru sampai "+m.upto+" "+esc(m.lab||"")+", tertinggal "+lag+" hari."])}
+  if(PJ&&PJ.ty&&k==="beranda"){const [,b,y]=String(PJ.ty.upd).split(" "),bi=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"].indexOf(b),lag=bi<0?0:dd(td,new Date(+y,bi,PJ.ty.upto))-1;
+    if(lag>=1&&!r.length)r.push(["salper","Data Project baru sampai "+PJ.ty.upto+" "+esc(b)+", tertinggal "+lag+" hari."])}
+  if(OS&&OS.d&&(k==="beranda"||V[k].need==="os")){const u=dd(td,pdt(OS.d));if(u>=2)r.push(["os","Nota outstanding masih data "+esc(fd(OS.d))+", sudah "+u+" hari."])}
+  return r}
+function barH(){const o=[];
+  if(NET.off||NET.err)o.push(`<div class="inf off" role="status"><span><b>${NET.off?"Tidak ada koneksi.":"Server belum menjawab."}</b> Menampilkan data yang tersimpan di HP, diambil ${esc(fdt(NET.t))}.</span><button type="button" class="btn ghost" data-sync="1">Coba lagi</button></div>`);
+  basi().forEach(([k,t])=>o.push(`<div class="inf"><span>${t}</span>${A.upload?`<a class="btn ghost" href="#update/${k}">Unggah</a>`:""}</div>`));return o.join("")}
+function bar_(){const e=$("infs");if(e)e.innerHTML=barH()}
+addEventListener("online",()=>{if(A&&!NET.dead)sync().catch(fail_)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&A&&!NET.dead&&Date.now()-NET.t>6e5)sync().catch(fail_)});
 
 /* ---------- render & event ---------- */
 const cur=()=>{const h=location.hash.replace(/^#\/?/,"").split("/")[0];if(isPJ()&&h!=="update"&&h!=="outstanding-sales-by-sales-person")return "beranda"; // TL Project: hanya transaksi Project
   return V[h]?h:"dashboard-sales-person"};
 let last="";
 function draw(){
+  if(NET.dead||!A)return;
   const k=cur(),v=V[k];
   if(k!==last){if(st.z==="KASIR")st.z="";st.lim=30;st.sort=null;st.q="";st.bk=null;last=k;scrollTo(0,0);closeSheet()}
   document.documentElement.style.setProperty("--c",v.c);document.documentElement.style.setProperty("--cs",soft(v.c));
@@ -726,12 +775,13 @@ function draw(){
   if(v.tb&&!lazy[v.tb]){getT(v.tb).then(draw,draw)}
   const q=document.activeElement&&document.activeElement.id==="q",pos=q?document.activeElement.selectionStart:0;
   const needL=!v.tb&&!v.need&&k!=="update";
-  $("main").innerHTML=(needL&&!L&&!isPJ()?noL():v.f())+(v.sets.length?srcCard(v.sets):"");
+  $("main").innerHTML=`<div id="infs">${barH()}</div>`+(needL&&!L&&!isPJ()?noL():v.f())+(v.sets.length?srcCard(v.sets):"");
   if(q){const e=$("q");if(e){e.focus();e.setSelectionRange(pos,pos)}}
 }
 const main=$("main");
 main.addEventListener("click",e=>{
   const pr=e.target.closest("[data-proc]");if(pr){proc(pr.dataset.proc);return}
+  if(e.target.closest("[data-sync]")){const b=e.target.closest("[data-sync]");b.disabled=true;b.textContent="Memuat…";sync().catch(fail_).finally(()=>{b.disabled=false;b.textContent="Coba lagi"});return}
   const sv=e.target.closest("[data-save]");if(sv){save(sv.dataset.save);return}
   const op=e.target.closest("[data-open]");
   const b=e.target.closest("button,th[data-s]");
@@ -750,9 +800,10 @@ main.addEventListener("input",e=>{if(e.target.id==="q"){st.q=e.target.value;st.l
 main.addEventListener("change",e=>{if(e.target.id==="kat"){st.k=e.target.value;st.lim=30;draw()}});
 addEventListener("hashchange",draw);
 const setNavH=()=>document.documentElement.style.setProperty("--navh",document.querySelector(".nav").offsetHeight+"px");setNavH();addEventListener("resize",setNavH);
-reload().catch(e=>{const v=V[cur()];$("navT").textContent=v.t;$("navS").textContent=v.s;$("navIc").innerHTML=svg(v.i);
+const fail_=e=>{closeSheet();const v=V[cur()];$("navT").textContent=v.t;$("navS").textContent=v.s;$("navIc").innerHTML=svg(v.i);
   document.documentElement.style.setProperty("--c",v.c);document.documentElement.style.setProperty("--cs",soft(v.c));
-  $("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":e.denied?"Khusus tim sales":"Gagal memuat data",esc(e.message))});
+  $("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":e.denied?"Khusus tim sales":"Gagal memuat data",esc(e.message))};
+boot().catch(fail_);
 }
 
 </script>

@@ -750,14 +750,23 @@ window.startApp = (function(){
 
   // Menu khusus (access: "sales"): dicek ke database (fungsi sales_access) memakai login Aplikasi Absensi.
   let salesOk = false, salesMgr = false;
+  // Hasil cek terakhir akun ini diingat di HP supaya menu langsung terbuka (juga saat sinyal putus). Isi data tetap dijaga database.
+  const AKSES = 'sc-akses', uidNow = () => { const s = session(); return s && s.user && s.user.id || ''; };
+  const isMgrA = a => a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project'));
+  function ingat(a){ try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a) })); else localStorage.removeItem(AKSES); } catch(e){} }
   function gate(m){
     if (!m.access || salesOk) return false;
+    try { const c = JSON.parse(localStorage.getItem(AKSES) || 'null');
+      if (c && c.u && c.u === uidNow()) { salesOk = true; salesMgr = !!c.mgr;
+        // cek ulang belakangan, tidak bersamaan dengan halaman laporan (token masuk hanya boleh diperbarui satu kali)
+        setTimeout(() => { sbRpc('sales_access', {}, true).then(a => { ingat(a); if (!a || !a.ok) { salesOk = salesMgr = false; route(); } }, () => {}); }, 8000);
+        return false; } } catch(e){}
     const h = location.hash;
     renderNav(m.id);
     app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div>Memeriksa akses…</div>';
     const done = a => {
       if (location.hash !== h) return;
-      if (a && a.ok) { salesOk = true; salesMgr = a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project')); route(); return; }
+      if (a && a.ok) { salesOk = true; salesMgr = isMgrA(a); ingat(a); route(); return; }
       const login = !session() || (a && a.login);
       app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div><strong>'+
         (login ? 'Masuk dulu' : 'Khusus tim sales')+'</strong><br>'+esc((a && a.msg) || 'Menu ini hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.')+

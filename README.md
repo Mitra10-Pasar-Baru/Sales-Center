@@ -67,3 +67,8 @@ dari RECAP KPI, bobot harian) saat KPI diunggah, bagian `ty` saat Salper MTD diu
 Di beranda Manager, kartu terakhir adalah Sales Project (`pjCard()`, panel `pj:all`); daftar kendala Manager ada di panel prioritas masalah.
 
 Salesperson yang resign dicatat di tabel `sales_resign` (kode salesperson); `sales_get` tidak mengirimkannya walau masih ada di file KPI. Migrasi: `0065_sales_resign`.
+
+### Kecepatan dan sinyal putus
+`laporan.html` menampilkan data terakhir yang tersimpan di HP (IndexedDB per akun, dihapus saat keluar akun), lalu mengambil semua data sekaligus (`boot()`, `pull()`). Bila gagal, data lama tetap tampil dengan
+keterangan jamnya (`barH()`). Data yang tertinggal (Salper, nota outstanding, KPI bulan baru) diberi tanda oleh `basi()`. Portal mengingat hasil cek akses terakhir (`sc-akses`), isi data tetap dibatasi database.
+LY harian per brand tidak dikirim, diganti jumlah `ly2`. Migrasi: `0066_sales_brand_ringkas`.
