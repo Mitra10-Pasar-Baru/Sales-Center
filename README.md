@@ -65,3 +65,5 @@ Akun Team Leader Sales dengan zona `PROJECT` mendapat scope `project`: `sales_ge
 dan nota outstanding yang struknya ada di transaksi itu. Data disimpan RPC `sales_proyek` (key `proyek:YYYY-MM`): bagian `kpi` (LY harian Project dari LY BI, target kontribusi
 dari RECAP KPI, bobot harian) saat KPI diunggah, bagian `ty` saat Salper MTD diunggah. Halamannya `pjHome()`/`pjSheet()` di `laporan.html`. Migrasi: `0064_sales_scope_project`.
 Di beranda Manager, kartu terakhir adalah Sales Project (`pjCard()`, panel `pj:all`); daftar kendala Manager ada di panel prioritas masalah.
+
+Salesperson yang resign dicatat di tabel `sales_resign` (kode salesperson); `sales_get` tidak mengirimkannya walau masih ada di file KPI. Migrasi: `0065_sales_resign`.
