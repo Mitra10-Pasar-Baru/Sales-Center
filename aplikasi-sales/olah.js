@@ -39,11 +39,23 @@
   const iso = d => d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : null;
   const tgl = d => d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
 
+  const isPj = v => /^sales project$/i.test(String(v || '').trim());                        // penanda transaksi Project di Salper & LY BI
+  /* Target kontribusi Sales Project (sheet RECAP KPI): batas [Best, Better, Good] untuk toko dan tiap zona, dalam pecahan */
+  function targetPj(wb) {
+    if (!wb.Sheets['RECAP KPI']) return null;
+    const out = {}; let z = 'TOKO';
+    const R = rows(wb, 'RECAP KPI');
+    R.forEach((r, i) => { const c0 = (r || []).slice(0, 3).findIndex(c => c != null && c !== ''), a = c0 < 0 ? '' : String(r[c0]).trim(), m = a.match(/^zona (\d)$/i); if (m) z = 'ZONA ' + m[1];
+      if (/^contribusi sales project$/i.test(a) && !out[z]) { const t = [0, 1, 2].map(j => { const x = String((R[i + j] || [])[c0 + 2] || '').match(/^>\s*(\d+(?:[.,]\d+)?)\s*%$/); return x ? parseFloat(x[1].replace(',', '.')) / 100 : null; });
+        if (t.every(v => v != null)) out[z] = t; } });
+    return Object.keys(out).length ? out : null;
+  }
+
   /* Data dasar bulan dari KPI: bobot budget harian, target bulan per kategori dan LY harian (sheet LY BI).
      LY dihitung dari transaksi per tanggal, bukan dari kolom LY sheet SALES: di sheet Refresh Invoice tanggal LY
      diambil dari pivot sebelahnya sehingga bisa bergeser dari tanggal TY. */
   function dasar(wb, y, m, days) {
-    const out = { w: null, cat: {}, brand: {} };
+    const out = { w: null, cat: {}, brand: {}, pj: {} };
     const get = k => out.cat[k] = out.cat[k] || {};
     const I = wb.Sheets['INPUT DATA SDS'];
     if (I) {
@@ -61,7 +73,7 @@
     if (wb.Sheets['LY BI']) {
       const R = rows(wb, 'LY BI'), h = findHead(R, 'Transaction Date');
       if (h >= 0) {
-        const H = R[h], ci = n => colIdx(H, n), K = { d: ci('Transaction Date'), k: ci('Category Description'), t: ci('Type Brand Description'), a: ci('Sales Exclude Tax POS'), b: ci('Item Master Brand'), n: ci('System Receipt No') };
+        const H = R[h], ci = n => colIdx(H, n), K = { d: ci('Transaction Date'), k: ci('Category Description'), t: ci('Type Brand Description'), a: ci('Sales Exclude Tax POS'), b: ci('Item Master Brand'), n: ci('System Receipt No') }, iT = H.findIndex(c => /^transaction source type/i.test(String(c || '').trim()));
         const seen = new Set();
         if (Object.values(K).every(i => i >= 0)) for (const r of R.slice(h + 1)) {
           const d = toDate(r[K.d]); if (!d || typeof r[K.a] !== 'number' || d.getFullYear() !== y - 1 || d.getMonth() !== m) continue;
@@ -70,12 +82,14 @@
           const b = String(r[K.b] || '').trim(), bk = k + '|' + b.toUpperCase(), B = out.brand[bk] = out.brand[bk] || { k, b, lyd: new Array(days).fill(0) };
           B.lyd[i] += r[K.a];
           const nt = String(r[K.n] || '').trim(), sk = k + '|' + i + '|' + nt; if (/^M/.test(nt) && !seen.has(sk)) { seen.add(sk); c.ivd[i]++; } // retur (R...) bukan invoice
+          if (iT >= 0 && isPj(r[iT])) { const P = out.pj[k] = out.pj[k] || { d: new Array(days).fill(0) }; P.d[i] += r[K.a]; }
           c.lyd[i] += r[K.a]; if (/^private brand$/i.test(String(r[K.t] || '').trim())) c.plyd[i] += r[K.a];
         }
       }
     }
     for (const k in out.cat) { const c = out.cat[k]; if (c.lyd) { c.lyd = c.lyd.map(Math.round); c.plyd = c.plyd.map(Math.round); } }
     for (const k in out.brand) out.brand[k].lyd = out.brand[k].lyd.map(Math.round);
+    for (const k in out.pj) out.pj[k] = out.pj[k].d.map(Math.round);
     return out;
   }
 
@@ -120,7 +134,7 @@
     for (const k in BL) if (!bs.has(k) && BL[k].b) brand.push({ k: BL[k].k, z: ZM[BL[k].k] || '', b: BL[k].b, ty: 0, ly: 0, lyd: BL[k].lyd });
     const per = 'MTD 1–' + upto + ' ' + BULAN[m] + ' ' + y;
     const meta = { y, m: m + 1, days, upto, lab: BLN[m], per }; if (D0.w) meta.w = D0.w;
-    return { key, meta, harian, laporan: { upd: upto + ' ' + BLN[m] + ' ' + y, per, cat, sp: spl, brand } };
+    return { key, meta, harian, proyek: { ly: D0.pj, tg: targetPj(wb), w: D0.w, days, lab: BLN[m], y }, laporan: { upd: upto + ' ' + BLN[m] + ' ' + y, per, cat, sp: spl, brand } };
   }
 
   /* ---------- Stock Qty and Value + Sales Detail Report (stok & pareto) ---------- */
@@ -229,6 +243,15 @@
     const sep = (L.find(l => /Receipt Date/i.test(l)) || L[0] || '').includes(';') ? ';' : ',';
     return L.map(l => l.split(sep).map(c => c.replace(/^"(.*)"$/, '$1').trim()));
   }
+  /* rekap transaksi Sales Project: kategori (harian), salesperson, struk dan brand */
+  function proyek(P, upto, d, a, k, pb, id, no, mb, nm) {
+    const c = P.cat[k] = P.cat[k] || { a: 0, pa: 0, d: new Array(upto).fill(0) }; c.a += a; c.d[d - 1] += a; if (pb) c.pa += a;
+    const si = !id || /^null$/i.test(id) ? '-' : id, x = P.sp[si] = P.sp[si] || { id: si, n: si === '-' ? 'Tanpa nama sales' : tc(nm), a: 0, k: {}, t: [] };
+    x.a += a; x.k[k] = (x.k[k] || 0) + a; if (!x.t.includes(no)) x.t.push(no);
+    const t = P.tx[no] = P.tx[no] || { no, d, a: 0, k: {}, s: [] }; t.a += a; t.k[k] = (t.k[k] || 0) + a; if (!t.s.includes(si)) t.s.push(si);
+    const bk = k + '|' + mb.toUpperCase(), b = P.brand[bk] = P.brand[bk] || { b: mb, k, a: 0, pb: 0 }; b.a += a; if (pb) b.pb = 1;
+  }
+  const rnd = o => { for (const i in o) { const x = o[i]; for (const f of ['a', 'pa']) if (x[f] != null) x[f] = Math.round(x[f]); if (Array.isArray(x.d)) x.d = x.d.map(Math.round); if (x.k && typeof x.k === 'object') for (const j in x.k) x.k[j] = Math.round(x.k[j]); } return o; };
   function salper(R, today) {
     R = R.map(r => r || []);
     const h = R.findIndex(r => r.some(c => /^receipt date$/i.test(String(c || '').trim())));
@@ -236,6 +259,7 @@
     const H = R[h].map(c => String(c || '').trim().toLowerCase());
     const col = re => H.findIndex(x => re.test(x));
     const ic = { d: col(/^receipt date$/), ex: col(/amount exclude/), cat: col(/^category$/), tb: col(/master type brand/), id: col(/sales\s*(person|code) id/), no: col(/^receipt no$/), q: col(/^(quantity|qty)$/), mb: col(/^master brand$/), br: col(/^brand$/) };
+    const iSrc = col(/^transaction source type|^source type/);
     const iName = col(/sales\s*(person|code) name/);
     for (const k in ic) if (ic[k] < 0) throw new Error('Kolom ' + { no: 'Receipt No', q: 'Quantity', mb: 'Master Brand', br: 'Brand', d: 'Receipt Date', ex: 'Amount Exclude Sales', cat: 'Category', tb: 'Master Type Brand', id: 'Salesperson ID' }[k] + ' tidak ditemukan.');
     const num = v => typeof v === 'number' ? v : parseFloat(String(v || '').replace(/,/g, '')) || 0;
@@ -246,15 +270,16 @@
       if (!y) { y = d.getFullYear(); m = d.getMonth(); }
       if (d.getFullYear() !== y || d.getMonth() !== m) throw new Error('File berisi lebih dari satu bulan. Unggah satu bulan saja (tanggal 1 s.d. hari ini).');
       lines.push([d.getDate(), num(r[ic.ex]), String(r[ic.cat] || '').trim().toUpperCase(), /^private brand$/i.test(String(r[ic.tb] || '').trim()), String(r[ic.id] || '').trim(),
-        String(r[ic.no] || '').trim(), num(r[ic.q]), String(r[ic.mb] || '').trim(), /^mitra10 protection$/i.test(String(r[ic.br] || '').trim()), iName < 0 ? '' : String(r[iName] || '').replace(/\s+/g, ' ').trim()]); }
+        String(r[ic.no] || '').trim(), num(r[ic.q]), String(r[ic.mb] || '').trim(), /^mitra10 protection$/i.test(String(r[ic.br] || '').trim()), iName < 0 ? '' : String(r[iName] || '').replace(/\s+/g, ' ').trim(), iSrc >= 0 && isPj(r[iSrc])]); }
     if (!lines.length) throw new Error('Tidak ada baris penjualan di file.');
     let upto = Math.max(...lines.map(l => l[0])), cut = 0;
     const t = today || new Date();
     if (y === t.getFullYear() && m === t.getMonth() && upto >= t.getDate()) { cut = upto; upto = t.getDate() - 1; }
     if (upto < 1) throw new Error('Data hanya berisi penjualan hari ini (belum lengkap). Unggah lagi besok.');
-    const sp = {}, cat = {}, br = {}, sc = new Set(), ss = new Set(), mt = { q: 0, v: 0 }; let tot = 0, nul = 0, n = 0;
+    const sp = {}, cat = {}, br = {}, sc = new Set(), ss = new Set(), mt = { q: 0, v: 0 }, pj = { cat: {}, sp: {}, tx: {}, brand: {} }; let tot = 0, nul = 0, n = 0;
     // Rumus sama dengan KPI New Concept: invoice = struk berawalan M (retur R tidak dihitung) per tanggal; penjualan zona = kategori di zona salesperson
-    for (const [d, a, k, pb, id, no, q, mb, mp, nm] of lines) { if (d > upto) continue; n++; tot += a;
+    for (const [d, a, k, pb, id, no, q, mb, mp, nm, pr] of lines) { if (d > upto) continue; n++; tot += a;
+      if (pr) proyek(pj, upto, d, a, k, pb, id, no, mb, nm);
       const z = k === 'MISCELLANEOUS' ? '-' : ZM[k] || '-', inv = /^M/.test(no), rk = d + '|' + no;
       const c = cat[k] = cat[k] || { a: 0, pa: 0, i: 0, d: new Array(upto).fill(0) }; c.a += a; c.d[d - 1] += a / 1000; if (pb) c.pa += a;
       if (inv && !sc.has(k + '|' + rk)) { sc.add(k + '|' + rk); c.i++; }
@@ -271,7 +296,8 @@
     for (const id in sp) { const p = sp[id]; p.d = p.d.map(r2); p.a = Math.round(p.a); p.pb = Math.round(p.pb); p.mv = Math.round(p.mv); p.q = r2(p.q);
       for (const f of ['z', 'pz', 'b']) for (const k in p[f]) p[f][k] = Math.round(p[f][k]); }
     for (const k in cat) { cat[k].a = Math.round(cat[k].a); cat[k].pa = Math.round(cat[k].pa); cat[k].d = cat[k].d.map(Math.round); }
-    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) }, n, tot: Math.round(tot), nul: Math.round(nul) };
+    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) },
+      proyek: iSrc < 0 ? null : { upto, upd: upto + ' ' + BLN[m] + ' ' + y, all: Object.fromEntries(Object.entries(cat).map(([k, c]) => [k, c.a])), cat: rnd(pj.cat), sp: Object.values(rnd(pj.sp)), tx: Object.values(rnd(pj.tx)), brand: Object.values(rnd(pj.brand)) }, n, tot: Math.round(tot), nul: Math.round(nul) };
   }
   var SKIP = /^(MISCELLANEOUS|MARKETING ITEM|OPERATIONAL ITEM|SERVICE|HOUSEWARE & HOBBIES)$/i; // kategori di luar salesperson
   root.OLAH = { kpi, stok, os, tabel, salper, csvRows, ZM, nn };

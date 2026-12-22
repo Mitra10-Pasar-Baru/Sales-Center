@@ -757,7 +757,7 @@ window.startApp = (function(){
     app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div>Memeriksa akses…</div>';
     const done = a => {
       if (location.hash !== h) return;
-      if (a && a.ok) { salesOk = true; salesMgr = a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && a.scope === 'zone'); route(); return; }
+      if (a && a.ok) { salesOk = true; salesMgr = a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project')); route(); return; }
       const login = !session() || (a && a.login);
       app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div><strong>'+
         (login ? 'Masuk dulu' : 'Khusus tim sales')+'</strong><br>'+esc((a && a.msg) || 'Menu ini hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.')+

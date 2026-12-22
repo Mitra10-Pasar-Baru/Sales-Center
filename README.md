@@ -59,3 +59,8 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), Team Leader dengan zona melihat ringkasan zonanya saja (data disaring `sales_get`), akun lain tetap melihat daftar sub menu.
 Setiap kartu membuka panel detil (`h:<kartu>`), dan barisnya bisa diketuk lagi sampai ke kategori, brand dan salesperson. Angka dihitung di `hm()`, daftar kendala di `kendala()`.
 Penjualan harian per kategori (`d2`) berasal dari Salper MTD.
+
+### TL Project (zona `PROJECT`)
+Akun Team Leader Sales dengan zona `PROJECT` mendapat scope `project`: `sales_get` hanya mengirim data `proyek` (transaksi Salper dengan Source Type "Sales Project")
+dan nota outstanding yang struknya ada di transaksi itu. Data disimpan RPC `sales_proyek` (key `proyek:YYYY-MM`): bagian `kpi` (LY harian Project dari LY BI, target kontribusi
+dari RECAP KPI, bobot harian) saat KPI diunggah, bagian `ty` saat Salper MTD diunggah. Halamannya `pjHome()`/`pjSheet()` di `laporan.html`. Migrasi: `0064_sales_scope_project`.

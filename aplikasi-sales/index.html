@@ -247,6 +247,7 @@ const NET={offline:0,newer:false,cached:0,err:0};
 })().catch(fail);
 function start(ACC,H){
 const {months,DATA}=SALES.people(H);
+if(!DATA.length&&ACC.scope==="project"){const e=new Error("Akun TL Project hanya memuat transaksi Project. Buka menu Sales Center untuk melihat ringkasannya.");e.nodata=1;throw e}
 if(!DATA.length){const e=new Error("Data penjualan belum diunggah. Team Leader ke atas bisa mengunggah file KPI New Concept di Sales Center › Target › Update data.");e.nodata=1;throw e}
 const HAT=(H||[]).reduce((m,x)=>x.at&&x.at>m?x.at:m,"");
 function netBar(){
