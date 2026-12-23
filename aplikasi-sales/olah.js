@@ -33,7 +33,7 @@
     // SheetJS bisa menghasilkan 23:59:48 hari sebelumnya di zona waktu Jakarta: beri toleransi 30 detik
     if (v instanceof Date) { v = new Date(v.getTime() + 3e4); return new Date(v.getFullYear(), v.getMonth(), v.getDate()); }
     if (typeof v === 'number') { const d = X().SSF.parse_date_code(v); return d ? new Date(d.y, d.m - 1, d.d) : null; }
-    if (typeof v === 'string') { const m = v.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]); }
+    if (typeof v === 'string') { const m = v.match(/(?<!\d)(\d{1,2})[-\/](\d{1,2})[-\/](\d{4}|\d{2})(?!\d)/); if (m) return new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2] - 1, +m[1]); }
     return null;
   }
   const iso = d => d ? d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) : null;
@@ -138,8 +138,8 @@
   }
 
   /* ---------- Stock Qty and Value + Sales Detail Report (stok & pareto) ---------- */
-  function stok(wbStock, wbSales) {
-    const R = first(wbStock); const h = findHead(R, 'Item No');
+  function stok(wbStock, wbSales, wbMeta) {
+    const R = Array.isArray(wbStock) ? wbStock : first(wbStock); const h = findHead(R, 'Item No');
     if (h < 0 || colIdx(R[h], 'Quantity') < 0) throw new Error('File stok harus "Stock Qty and Value" (kolom Item No dan Quantity).');
     const H = R[h], ci = n => colIdx(H, n);
     const C = { cat: ci('Category Name'), sub: ci('Sub Category Name'), mb: ci('Master Brand Name'), no: ci('Item No'), nm: ci('Item Name'), q: ci('Quantity'), bl: ci('Blocked'), u: ci('UoM') };
@@ -151,21 +151,33 @@
     for (const r of R.slice(h + 1)) { const no = r[C.no]; if (!no) continue;
       items.set(String(no).trim(), { c: r[C.cat], s: r[C.sub], m: String(r[C.mb] || '').trim(), nm: r[C.nm], q: typeof r[C.q] === 'number' ? r[C.q] : 0, u: r[C.u], bl: /yes/i.test(r[C.bl] || '') ? 1 : 0, v: 0, sq: 0, pq: 0, inc: 0, ty: -1, st: true }); }
     // penjualan
-    let dmin = null, dmax = null; const sc = {}; const pbM = new Set();
-    for (const wb of wbSales) {
-      const S = first(wb); const hs = findHead(S, 'Receipt Date');
-      if (hs < 0) throw new Error('File penjualan harus "Sales Detail Report" (kolom Receipt Date).');
-      const HS = S[hs], cs = n => colIdx(HS, n);
-      const K = { d: cs('Receipt Date'), no: cs('Item No'), nm: cs('Item Name'), q: cs('Qty'), inc: cs('Amount Include Sales'), exc: cs('Amount Exclude Sales'), cat: cs('Category'), sub: cs('Sub Category'), mb: cs('Master Brand'), tb: cs('Master Type Brand'), sid: cs('Salescode ID'), sn: cs('Salescode Name') };
+    let dmin = null, dmax = null; const sc = {}; const pbM = new Set(); const mo = {};
+    // wbMeta (opsional): Sales Detail Report By Salesperson, hanya untuk tanda Private Brand per item dan kode salesperson
+    const files = (wbSales || []).map(w => [w, 0]).concat((wbMeta || []).map(w => [w, 1]));
+    let typeCol = false;
+    for (const [wb, meta] of files) {
+      const S = Array.isArray(wb) ? wb : first(wb); const hs = S.slice(0, 15).findIndex(r => r && (colIdx(r, 'Receipt Date') >= 0 || colIdx(r, 'Transaction Date') >= 0) && (colIdx(r, 'Item No') >= 0 || colIdx(r, 'Item No.') >= 0));
+      if (hs < 0) throw new Error('File penjualan harus "Sales Detail Report" (kolom Receipt Date atau Transaction Date).');
+      const HS = S[hs], cs = (...n) => { for (const x of n) { const i = colIdx(HS, x); if (i >= 0) return i; } return -1; };
+      // Sales Detail Report (Excel) dan Sales Detail Report By Salesperson (CSV) memakai nama kolom yang sedikit berbeda
+      const K = { d: cs('Receipt Date', 'Transaction Date'), no: cs('Item No', 'Item No.'), nm: cs('Item Name', 'Description'), q: cs('Qty', 'Quantity', 'Sales Qty'), inc: cs('Amount Include Sales', 'Amount Inculde Sales', 'Total Sales Incl.PPN'), exc: cs('Amount Exclude Sales', 'Total Sales Excl.PPN'), cat: cs('Category'), sub: cs('Sub Category'), mb: cs('Master Brand'), tb: cs('Master Type Brand'), sid: cs('Salescode ID', 'Salesperson ID'), sn: cs('Salescode Name', 'Salesperson Name') };
+      for (const [k, n] of [['no', 'Item No'], ['q', 'Qty / Quantity'], ['exc', 'Amount Exclude Sales']]) if (K[k] < 0) throw new Error('Kolom "' + n + '" tidak ada di file penjualan.');
+      if (K.tb >= 0) typeCol = true;
+      const nv = v => typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/,/g, '')) || 0;
       for (const r of S.slice(hs + 1)) {
         const no = r[K.no]; if (!no) continue; const key = String(no).trim();
+        if (meta) { const it = items.get(key), tb = String(r[K.tb] || ''), ty = /^private/i.test(tb) ? 1 : /^exclusive/i.test(tb) ? 2 : 0;
+          if (it && it.ty < ty) it.ty = ty; if (ty === 1) pbM.add(String(r[K.mb] || '').trim());
+          if (isId(r[K.sid]) && r[K.sn] && !/^null$/i.test(String(r[K.sn]).trim())) sc[nn(r[K.sn])] = r[K.sid].trim(); continue; }
         const d = toDate(r[K.d]); if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; }
         let it = items.get(key);
         if (!it) { it = { c: r[K.cat], s: r[K.sub], m: String(r[K.mb] || '').trim(), nm: r[K.nm], q: null, u: null, bl: 0, v: 0, sq: 0, pq: 0, inc: 0, ty: -1, st: false }; items.set(key, it); }
-        it.v += r[K.exc] || 0; it.sq += r[K.q] || 0; if ((r[K.q] || 0) > 0) { it.pq += r[K.q]; it.inc += r[K.inc] || 0; }
+        const q = nv(r[K.q]), ex = nv(r[K.exc]), ic = q > 0 ? nv(r[K.inc]) : 0; it.v += ex; it.sq += q; if (q > 0) { it.pq += q; it.inc += ic; }
+        if (d) { const ym = d.getFullYear() + '-' + pad(d.getMonth() + 1), M = mo[ym] = mo[ym] || { f: d, l: d, it: new Map() }; if (d < M.f) M.f = d; if (d > M.l) M.l = d;
+          const a = M.it.get(key) || [0, 0, 0, 0]; a[0] += ex / 1000; a[1] += q; if (q > 0) { a[2] += q; a[3] += ic; } M.it.set(key, a); }
         const tb = String(r[K.tb] || ''); const ty = /^private/i.test(tb) ? 1 : /^exclusive/i.test(tb) ? 2 : 0;
         if (it.ty < ty) it.ty = ty; if (ty === 1) pbM.add(it.m);
-        if (isId(r[K.sid]) && r[K.sn]) sc[nn(r[K.sn])] = r[K.sid].trim();
+        if (isId(r[K.sid]) && r[K.sn] && !/^null$/i.test(String(r[K.sn]).trim())) sc[nn(r[K.sn])] = r[K.sid].trim();
       }
     }
     if (!dmin) throw new Error('Tidak ada baris penjualan yang terbaca di Sales Detail Report.');
@@ -178,8 +190,68 @@
     const r = all.map(([no, it]) => { const mi = lm.i(it.m);
       return [lc.i(it.c), ls.i(it.s), mi, mi, no, it.nm, it.st ? it.q : null, it.u ? lu.i(it.u) : 0, it.bl, rb(it.v), Math.round(it.sq * 100) / 100, it.pq ? Math.round(it.inc / it.pq) : 0, it.ty]; });
     const days = Math.round((dmax - dmin) / 864e5) + 1;
-    return { d: sdate, sd: tgl(dmin).replace(/ \d{4}$/, dmin.getFullYear() === dmax.getFullYear() ? '' : ' ' + dmin.getFullYear()) + ' s.d. ' + tgl(dmax), days, c: lc.a, s: ls.a, m: lm.a, u: lu.a,
-      pb: [...pbM].map(m => lm.a.indexOf(m)).filter(i => i >= 0).sort((a, b) => a - b), r, sc };
+    const ri = new Map(r.map((x, i) => [x[4], i]));
+    return { d: sdate, mo: moOut(mo, ri), sd: tgl(dmin).replace(/ \d{4}$/, dmin.getFullYear() === dmax.getFullYear() ? '' : ' ' + dmin.getFullYear()) + ' s.d. ' + tgl(dmax), days, c: lc.a, s: ls.a, m: lm.a, u: lu.a,
+      tb: typeCol, pb: [...pbM].map(m => lm.a.indexOf(m)).filter(i => i >= 0).sort((a, b) => a - b), r, sc };
+  }
+
+  /* penjualan item per bulan, disimpan supaya Salper MTD bisa mengganti bulan berjalan saja */
+  function moOut(mo, ri) {
+    const out = {};
+    for (const ym in mo) { const M = mo[ym], x = [];
+      M.it.forEach((a, key) => { const i = ri.get(key); if (i != null) x.push([i, Math.round(a[0]), Math.round(a[1] * 100) / 100, Math.round(a[2] * 100) / 100, Math.round(a[3])]); });
+      out[ym] = { f: iso(M.f), l: iso(M.l), x }; }
+    return out;
+  }
+  /* Salper MTD -> penjualan item bulan berjalan; stok per item tetap dari upload Stock Qty and Value terakhir. Simpan 3 bulan terakhir. */
+  function stokMerge(old, R, today) {
+    if (!old || !old.r) throw new Error('Data stok belum ada');
+    const t = today || new Date(), td = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    const lists = { c: old.c.slice(), s: old.s.slice(), m: old.m.slice(), u: (old.u || []).slice() };
+    const li = (k, v) => { v = v == null ? '' : String(v).trim(); let i = lists[k].indexOf(v); if (i < 0) { i = lists[k].length; lists[k].push(v); } return i; };
+    const rows = old.r.map(x => x.slice()), ri = new Map(rows.map((x, i) => [x[4], i]));
+    // bulan lama: dari indeks baris lama
+    const mo = {};
+    for (const ym in (old.mo || {})) { const M = old.mo[ym], it = new Map(); M.x.forEach(([i, v, sq, pq, inc]) => { const no = old.r[i] && old.r[i][4]; if (no) it.set(no, [v, sq, pq, inc]); });
+      mo[ym] = { f: new Date(M.f + 'T00:00'), l: new Date(M.l + 'T00:00'), it }; }
+    // Salper MTD
+    R = R.map(r => r || []);
+    const h = R.findIndex(r => colIdx(r, 'Receipt Date') >= 0 && colIdx(r, 'Item No') >= 0);
+    if (h < 0) throw new Error('Kolom Receipt Date / Item No tidak ditemukan di Salper MTD.');
+    const H = R[h], ci = n => colIdx(H, n);
+    const K = { d: ci('Receipt Date'), no: ci('Item No'), nm: ci('Item Name'), q: ci('Quantity'), inc: colIdx(H, 'Amount Include Sales') >= 0 ? ci('Amount Include Sales') : ci('Amount Inculde Sales'), exc: ci('Amount Exclude Sales'),
+      cat: ci('Category'), sub: ci('Sub Category'), mb: ci('Master Brand'), tb: ci('Master Type Brand'), sid: ci('Salesperson ID'), sn: ci('Salesperson Name') };
+    const nv = v => typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(/,/g, '')) || 0;
+    const sc = Object.assign({}, old.sc || {}), pbM = new Set((old.pb || []).map(i => old.m[i]));
+    let cur = null;
+    for (const r of R.slice(h + 1)) { const no = r[K.no]; if (!no) continue; const d = toDate(r[K.d]); if (!d || d >= td) continue;
+      const key = String(no).trim(), c = String(r[K.cat] || '').trim();
+      const ym = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+      if (!cur) { cur = ym; mo[ym] = { f: d, l: d, it: new Map() }; } else if (ym !== cur) throw new Error('File Salper MTD berisi lebih dari satu bulan.');
+      const M = mo[ym]; if (d < M.f) M.f = d; if (d > M.l) M.l = d;
+      const tb = String(r[K.tb] || ''), ty = /^private/i.test(tb) ? 1 : /^exclusive/i.test(tb) ? 2 : 0, mb = String(r[K.mb] || '').trim();
+      if (ty === 1) pbM.add(mb);
+      if (isId(r[K.sid]) && r[K.sn] && !/^null$/i.test(String(r[K.sn]).trim())) sc[nn(r[K.sn])] = r[K.sid].trim();
+      if (SKIP.test(c)) continue;
+      let i = ri.get(key);
+      if (i == null) { const m = li('m', mb); i = rows.length; rows.push([li('c', c), li('s', r[K.sub]), m, m, key, r[K.nm], null, 0, 0, 0, 0, 0, ty]); ri.set(key, i); }
+      if (rows[i][12] < ty) rows[i][12] = ty;
+      const q = nv(r[K.q]), a = M.it.get(key) || [0, 0, 0, 0]; a[0] += nv(r[K.exc]) / 1000; a[1] += q; if (q > 0) { a[2] += q; a[3] += nv(r[K.inc]); } M.it.set(key, a); }
+    if (!cur) throw new Error('Tidak ada penjualan sebelum hari ini di file Salper MTD.');
+    // bulan lama v dalam ribu; bulan baru sudah ribu juga
+    const [cy, cm] = cur.split('-').map(Number), keep = new Set([0, 1, 2].map(k => { const d = new Date(cy, cm - 1 - k, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }));
+    for (const ym in mo) if (!keep.has(ym)) delete mo[ym];
+    const tot = new Map();
+    for (const ym in mo) mo[ym].it.forEach((a, key) => { const b = tot.get(key) || [0, 0, 0, 0]; for (let k = 0; k < 4; k++) b[k] += a[k]; tot.set(key, b); });
+    rows.forEach(x => { const b = tot.get(x[4]) || [0, 0, 0, 0]; x[9] = Math.round(b[0]); x[10] = Math.round(b[1] * 100) / 100; x[11] = b[2] ? Math.round(b[3] / b[2]) : 0; });
+    const r2 = rows.filter(x => x[6] != null || x[10]);
+    const ri2 = new Map(r2.map((x, i) => [x[4], i]));
+    const yms = Object.keys(mo).sort(), dmin = mo[yms[0]].f, dmax = mo[yms[yms.length - 1]].l;
+    // indeks bulan lama memakai v ribu: simpan apa adanya
+    const moSave = {}; for (const ym of yms) { const M = mo[ym], x = []; M.it.forEach((a, key) => { const i = ri2.get(key); if (i != null) x.push([i, Math.round(a[0]), Math.round(a[1] * 100) / 100, Math.round(a[2] * 100) / 100, Math.round(a[3])]); }); moSave[ym] = { f: iso(M.f), l: iso(M.l), x }; }
+    return Object.assign({}, old, { r: r2, c: lists.c, s: lists.s, m: lists.m, u: lists.u, sc, mo: moSave, days: Math.round((dmax - dmin) / 864e5) + 1,
+      sd: tgl(dmin).replace(/ \d{4}$/, dmin.getFullYear() === dmax.getFullYear() ? '' : ' ' + dmin.getFullYear()) + ' s.d. ' + tgl(dmax),
+      pb: [...pbM].map(m => lists.m.indexOf(m)).filter(i => i >= 0).sort((a, b) => a - b), upto: iso(dmax) });
   }
 
   /* ---------- Report Outstanding Nota Penjualan ---------- */
@@ -300,6 +372,6 @@
       proyek: iSrc < 0 ? null : { upto, upd: upto + ' ' + BLN[m] + ' ' + y, all: Object.fromEntries(Object.entries(cat).map(([k, c]) => [k, c.a])), cat: rnd(pj.cat), sp: Object.values(rnd(pj.sp)), tx: Object.values(rnd(pj.tx)), brand: Object.values(rnd(pj.brand)) }, n, tot: Math.round(tot), nul: Math.round(nul) };
   }
   var SKIP = /^(MISCELLANEOUS|MARKETING ITEM|OPERATIONAL ITEM|SERVICE|HOUSEWARE & HOBBIES)$/i; // kategori di luar salesperson
-  root.OLAH = { kpi, stok, os, tabel, salper, csvRows, ZM, nn };
+  root.OLAH = { kpi, stok, stokMerge, os, tabel, salper, csvRows, ZM, nn };
   if (typeof module === 'object' && module.exports) module.exports = root.OLAH;
 })(typeof window !== 'undefined' ? window : globalThis);
