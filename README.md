@@ -78,6 +78,7 @@ Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.
   Sales memakai nilai jual 3 bulan tanpa PPN, inventory memakai nilai stok (harga modal) terakhir. Kategori Miscellaneous tidak ikut.
 - Akses: pareto sales mengikuti hak akses Sales Center (akun ber-zona hanya zonanya). Pareto stok untuk semua karyawan, nilai rupiahnya hanya HR, Manager dan Store Manager.
 - Data menu Stok Aplikasi Sales (`sales_data` key `stok`) disusun server (`item_susun_stok_`) setiap kali stok atau penjualan item diunggah. Migrasi: `0071_pareto_item_bulanan`, `0073_stok_per_tanggal`.
+- Kartu rekap (angka di atas halaman) selalu bisa diklik untuk menampilkan datanya. Halaman baru: beri isi ke-4 pada `stats([...])`, yaitu fungsi panel di `laporan.html` atau atribut tombol di `pareto.html` dan `inventory/`. `pareto_get` dengan `p_key = "*"` mengirim semua item (migrasi `0074`).
 
 ## Beranda Manager
 Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), Team Leader dengan zona melihat ringkasan zonanya saja (data disaring `sales_get`), akun lain tetap melihat daftar sub menu.
