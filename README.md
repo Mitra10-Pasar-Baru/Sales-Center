@@ -72,12 +72,12 @@ Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.
 | Skema Incentive | Sales Center | sekali sebulan atau saat berubah |
 
 ## Analisa Pareto (`aplikasi-sales/pareto.html#sales` dan `#inventory`)
-- Server menyimpan 3 bulan terakhir per item: `item_jual` (dari Salper MTD / Sales Detail Report) dan `item_stok` (stok terakhir tiap bulan dari Stock Qty and Value).
-  Bulan yang lebih lama dihapus otomatis (`item_pangkas_`). File stok dengan *Stock Date* bulan lalu hanya masuk riwayat.
+- Server menyimpan 3 bulan terakhir per item: `item_jual` (dari Salper MTD / Sales Detail Report) dan `item_stok` (stok awal dan terakhir tiap bulan menurut *Stock Date* di Stock Qty and Value).
+  Bulan yang lebih lama dihapus otomatis (`item_pangkas_`). File stok dengan *Stock Date* lebih lama dari stok terkini hanya masuk riwayat.
 - `pareto_get(src, dim, key, zona)` menghitung kelas per brand (master brand), kategori atau zona: A = item teratas sampai 80% nilai kelompok, B sampai 95%, C sisanya.
   Sales memakai nilai jual 3 bulan tanpa PPN, inventory memakai nilai stok (harga modal) terakhir. Kategori Miscellaneous tidak ikut.
 - Akses: pareto sales mengikuti hak akses Sales Center (akun ber-zona hanya zonanya). Pareto stok untuk semua karyawan, nilai rupiahnya hanya HR, Manager dan Store Manager.
-- Data menu Stok Aplikasi Sales (`sales_data` key `stok`) disusun server (`item_susun_stok_`) setiap kali stok atau penjualan item diunggah. Migrasi: `0071_pareto_item_bulanan`.
+- Data menu Stok Aplikasi Sales (`sales_data` key `stok`) disusun server (`item_susun_stok_`) setiap kali stok atau penjualan item diunggah. Migrasi: `0071_pareto_item_bulanan`, `0073_stok_per_tanggal`.
 
 ## Beranda Manager
 Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), Team Leader dengan zona melihat ringkasan zonanya saja (data disaring `sales_get`), akun lain tetap melihat daftar sub menu.
