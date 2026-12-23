@@ -119,6 +119,8 @@ tr[data-open] td:first-child b::after{content:"›";color:var(--c);font-weight:7
 .btn svg.i{width:17px;height:17px}
 .up-set{border:1px solid var(--b3);border-radius:var(--r);padding:14px;margin-bottom:12px;border-left:4px solid var(--c)}
 .up-set h2{font-size:15px;margin:0 0 4px}
+.up-list h3{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin:14px 0 0;padding-bottom:5px;border-bottom:1px solid var(--b3)}.up-list h3 small{font-weight:400;font-size:12px;color:var(--mute)}
+.up-list a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:8px 0;border-bottom:1px solid var(--b3);color:inherit;text-decoration:none;font-size:13.5px}.up-list a:last-child{border-bottom:0}.up-list a:hover b{text-decoration:underline}.up-list a b{color:var(--c)}.up-list a small{display:block;font-size:12px;color:var(--mute)}.up-list .w{flex:none;max-width:45%;text-align:right;font-size:12.5px}
 .up-set .sub{font-size:12.5px;color:var(--mute);margin:0 0 10px}
 .up-set label{display:block;font-size:12.5px;font-weight:600;margin:8px 0 4px}
 .up-set input[type=file]{font:13px var(--f);max-width:100%}
@@ -624,10 +626,24 @@ const UPS={
   skema:{inputs:[["f1","File tabel skema incentive (.xlsx/.csv)",0]]}
 };
 const PEND={};
+/* daftar semua file yang harus diunggah: file Sales Center (kartu di bawahnya) dan 4 file menu INVENTORY (diunggah di halamannya) */
+const INVF=[["stok","Stock Qty and Value"],["lokasi","Report Stock Warehouse By Location"],["transfer","Transfer Request Status Detail"],["replen","Replenishment Calculation by Date"]];
+let INVA=null,invP=null;
+function upList(){
+  const last=k=>{const a=setInfo(k)[0];return a?esc(fdt(a.at)):"Belum ada"},il=k=>{if(!INVA)return invP?"Memuat…":"–";const s=INVA.sets[k];return s?esc(fdt(s.meta.t.replace(" ","T")+":00+07:00")):"Belum ada"};
+  const row=(h,t,j,w)=>`<a href="${h}"><span><b>${t}</b><small>${j}</small></span><span class="w">${w}</span></a>`;
+  return `<h2>Daftar data yang harus diunggah</h2><p class="sub">Tekan nama file untuk mengunggah.</p>
+    <h3>Sales Center <small>terakhir diunggah</small></h3>${["salper","os","kpi","skema","fokus","stok"].map(k=>row("#update/"+k,SETS[k].t,SETS[k].j||"Saat ada laporan baru.",last(k))).join("")}
+    <h3>Inventory <small>laporan terakhir</small></h3>${INVF.map(([k,t])=>row("../inventory/#update/sales",t,k==="replen"?"Rutin. Cetak dengan Category (ALL), satu tanggal.":"Rutin.",il(k))).join("")}`;
+}
+function upInv(){
+  if(INVA||invP)return;
+  invP=SALES.rpcC("inv_access").then(a=>{INVA=a&&a.sets?a:null}).catch(()=>{}).finally(()=>{invP=null;const e=$("upList");if(e)e.innerHTML=upList()});
+}
 function upView(){
   if(!A.upload)return empty("upload","Khusus Team Leader sampai Manager","Update data hanya bisa dilakukan oleh Team Leader, Manager dan Store Manager.");
   const want=(location.hash.split("/")[1]||"");const list=SETS[want]?[want]:Object.keys(SETS);
-  return `${want&&SETS[want]?`<p style="margin:0 0 10px"><a href="#update">Lihat semua jenis data</a></p>`:""}`+list.map(k=>{const S=SETS[k],a=setInfo(k);const files=setFiles(k);
+  return `${want&&SETS[want]?`<p style="margin:0 0 10px"><a href="#update">Lihat semua jenis data</a></p>`:(upInv(),`<div class="up-set up-list" id="upList">${upList()}</div>`)}`+list.map(k=>{const S=SETS[k],a=setInfo(k);const files=setFiles(k);
     return `<div class="up-set" id="up-${k}"><h2>${S.t}</h2><p class="sub">${S.d}</p>${S.j?`<p class="sub"><b>Jadwal update:</b> ${S.j}</p>`:""}
     <p class="sub"><b>Nama file yang dipakai:</b> ${files.length?files.map(f=>`<code>${esc(f)}</code>`).join(" "):"belum ada"}${a[0]?` · diunggah ${esc(fdt(a[0].at))}${a[0].by?" oleh "+esc(tc(a[0].by)):""}`:""}<br><b>Format file:</b> ${esc(S.f)}</p>
     ${UPS[k].inputs.map(([id,lab,multi])=>`<label for="${k}-${id}">${lab}</label><input type="file" id="${k}-${id}" accept=".xlsx,.xls,.csv"${multi?" multiple":""}>`).join("")}
