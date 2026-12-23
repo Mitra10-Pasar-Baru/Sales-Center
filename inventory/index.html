@@ -131,20 +131,20 @@ const V={
       `<p class="m" style="margin:8px 2px">Biru = lokasi display. Angka di samping kode lokasi adalah qty di lokasi itu.</p>`+src("lokasi")},
   outstanding(){
     const d=D.transfer,q=kata(),kur=x=>/^closed/i.test(d.s[x[3]])&&x[9]<x[10];
-    const F={"":buka,kurang:kur,kirim:x=>/^closed/i.test(d.s[x[3]]),batal:x=>/^cancel/i.test(d.s[x[3]])};
+    const F={"":buka,nota:x=>/MS\d{10,}/i.test(x[11])&&buka(x),kurang:kur,kirim:x=>/^closed/i.test(d.s[x[3]]),batal:x=>/^cancel/i.test(d.s[x[3]])};
     const n=f=>d.r.reduce((s,x)=>s+(F[f](x)?1:0),0);
     const R=d.r.filter(x=>F[st.f](x)&&(!st.c||x[6]===+st.c)&&cari(q,x[0],x[7],x[8],x[11],d.p[x[5]]));
     R.sort((a,b)=>st.f?(b[1]<a[1]?-1:b[1]>a[1]?1:0):(a[1]<b[1]?-1:a[1]>b[1]?1:0));
     const lama=R.length?R.reduce((m,x)=>x[1]&&x[1]<m?x[1]:m,"9999"):"";
-    return alat("Cari kode, nama item, no TR, atau catatan",urut(d.c),"Semua kategori")+chips([["",`Belum dikirim (${nf(n(""))})`],["kurang",`Dikirim kurang (${nf(n("kurang"))})`],["kirim",`Sudah dikirim (${nf(n("kirim"))})`],["batal",`Batal (${nf(n("batal"))})`]])+
+    return alat("Cari kode, nama item, no TR, atau catatan",urut(d.c),"Semua kategori")+chips([["",`Belum dikirim (${nf(n(""))})`],["nota",`Untuk nota pelanggan (${nf(n("nota"))})`],["kurang",`Dikirim kurang (${nf(n("kurang"))})`],["kirim",`Sudah dikirim (${nf(n("kirim"))})`],["batal",`Batal (${nf(n("batal"))})`]])+
       stats([["Baris item",nf(R.length)],["No TR",nf(new Set(R.map(x=>x[0])).size)],["Qty belum dikirim",nf(R.reduce((s,x)=>s+x[10]-x[9],0)),"dari order "+nf(R.reduce((s,x)=>s+x[10],0))],["Order terlama",R.length?fd(lama):"–"]])+
       daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris")+
       `<p class="m" style="margin:8px 2px">Transfer dari ${esc(d.f.join(", "))}${d.per?`, tanggal order ${fd(d.per[0])} s.d. ${fd(d.per[1])}`:""}. "Sudah dikirim" berarti sudah keluar dari DC; laporan ini tidak memuat tanggal terima di toko.</p>`+src("transfer")},
   update(){
     if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
-    return `<p style="margin-top:0">Yang rutin diperbarui ada 2 file: <b>${NM.stok}</b> dan <b>${NM.lokasi}</b>. Pilih keduanya sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
-    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date bulan lalu hanya mengisi riwayat bulan itu, stok terkini tidak berubah.</p>
-    <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b>${k==="transfer"?" (opsional)":""}<span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
+    return `<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b> dan <b>${NM.transfer}</b>. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
+    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date bulan lalu hanya mengisi riwayat bulan itu, stok terkini tidak berubah. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan).</p>
+    <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
     <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
     <button class="btn" id="save" disabled>${svg(P.update.i)} Simpan ke database</button><div id="msg"></div>`}
 };

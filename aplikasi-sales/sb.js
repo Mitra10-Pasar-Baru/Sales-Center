@@ -90,6 +90,26 @@
   const cached = (name, args) => cget(name, args);
   // selalu dari internet (galat bila putus), hasilnya disimpan untuk dibuka cepat berikutnya
   const fresh = async (name, args) => { const v = await rpc(name, args); cput(name, args, v); return v; };
+  /* transfer dari DC untuk nota pelanggan: nomor nota (MS...) dibaca dari kolom catatan Transfer Request di menu Inventory.
+     TRF.html(nota) = status tiap barang indent; kosong bila nota tidak punya transfer. */
+  const TRF = { m: null, t: null, async load() {
+    const d = await rpcC('inv_get', { p_key: 'transfer' }), m = new Map(); if (!d || !d.r) return;
+    for (const x of d.r) for (const np of new Set(String(x[11] || '').toUpperCase().match(/MS\d{10,}/g) || [])) { if (!m.has(np)) m.set(np, []); m.get(np).push([...x.slice(0, 3), d.s[x[3]], ...x.slice(4)]); }
+    TRF.m = m; TRF.t = d.t; },
+  // per barang: [nama, status(tunggu|kirim|kurang), dikirim, diminta, no TR, tanggal, status DC]
+  item(np) {
+    const by = new Map(); for (const x of (TRF.m && TRF.m.get(np)) || []) { if (!by.has(x[7])) by.set(x[7], []); by.get(x[7]).push(x); }
+    return [...by.values()].map(a => { const buka = a.filter(x => !/^(closed|cancel|shipment completed)/i.test(x[3])), sh = a.reduce((s, x) => s + (x[9] || 0), 0), q = Math.max(...a.map(x => x[10] || 0));
+      const l = (buka.length ? buka : a).slice().sort((x, y) => (x[1] || '') < (y[1] || '') ? 1 : -1)[0], sd = a.map(x => x[2]).filter(Boolean).sort().pop();
+      return [l[8], buka.length ? 'tunggu' : sh >= q ? 'kirim' : 'kurang', sh, q, l[0], buka.length ? l[1] : sd || l[1], l[3]]; }); },
+  // o = nota outstanding: hanya barang yang memang masih terbuka di nota itu, yang bermasalah lebih dulu
+  html(o) {
+    const nm = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(), L = new Set((o.l || []).map(l => nm(l.nm))), U = ['kurang', 'tunggu', 'kirim'];
+    const I = TRF.item(o.np).filter(x => L.has(nm(x[0]))).sort((a, b) => U.indexOf(a[1]) - U.indexOf(b[1])); if (!I.length) return '';
+    const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), n = v => (+v || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    const B = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], f = s => s ? +s.slice(8, 10) + ' ' + B[+s.slice(5, 7) - 1] : '-';
+    const K = { tunggu: ['#8a5200', x => 'belum dikirim DC (' + e(x[6]) + '), order ' + f(x[5])], kirim: ['#1a7f37', x => 'sudah dikirim DC ' + f(x[5])], kurang: ['#c62828', x => 'DC hanya mengirim ' + n(x[2]) + ' dari ' + n(x[3]) + ', cek apakah perlu diminta ulang'] };
+    return '<div style="font-size:12.5px;line-height:1.45;margin-top:8px"><b>Transfer DC</b> · data ' + f(TRF.t) + I.map(x => '<div>' + e(x[0]) + ' × ' + n(x[3]) + '<br><span style="color:' + K[x[1]][0] + ';font-weight:600">' + K[x[1]][1](x) + '</span> · ' + e(x[4]) + '</div>').join('') + '</div>'; } };
   const fuMark = (np, undo) => rpc('sales_fu_mark', { p_np: np, p_undo: !!undo });
   const upload = (key, kind, meta, data, files) => rpc('sales_upload', { p_key: key, p_kind: kind, p_meta: meta, p_data: data, p_files: files });
   const nn = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -104,5 +124,5 @@
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p></div>';
   }
-  root.SALES = { rpc, rpcC, cached, fresh, access, get, watch, keep, fuMark, upload, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
+  root.SALES = { rpc, rpcC, cached, fresh, access, get, watch, keep, fuMark, TRF, upload, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);

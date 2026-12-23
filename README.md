@@ -60,7 +60,8 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 |---|---|---|
 | KPI New Concept | Sales Center | sekali sebulan |
 | Salper MTD | Sales Center | rutin, satu-satunya file untuk update penjualan |
-| Stock Qty and Value, Stock Warehouse By Location | Inventory | rutin, 2 file sekaligus (Transfer Request opsional) |
+| Stock Qty and Value, Stock Warehouse By Location | Inventory | rutin |
+| Transfer Request Status Detail | Inventory | rutin, untuk memantau barang indent di nota outstanding (`SALES.TRF`, nota MS dari kolom catatan) |
 | Skema Incentive | Sales Center | sekali sebulan atau saat berubah |
 
 ## Analisa Pareto (`aplikasi-sales/pareto.html#sales` dan `#inventory`)

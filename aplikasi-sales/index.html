@@ -339,6 +339,7 @@ let OS=null;
 let OSD=new Date();OSD.setHours(0,0,0,0);
 let OSJ=null,FU={};const FUP={},FUS={},FUQ={};
 SALES.watch("os",j=>{OSJ=j;OS=(j&&j.n)||[];FU=Object.assign({},(j&&j.fu)||{});for(const id in FUP){if(FUP[id])FU[id]=FUP[id];else delete FU[id]}if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{if(!OS){OS=[];draw()}});
+SALES.TRF.load().then(()=>{if(OS)draw()}).catch(()=>{});
 /* status follow up: disimpan di database, terlihat juga oleh TL */
 const fuT=id=>{const f=FU[id];return f&&new Date(f.at).toDateString()===new Date().toDateString()?f:null};
 const hm=d=>new Date(d).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
@@ -506,7 +507,7 @@ function viewTrx(p,T){
   const card=t=>{const o=t.o,more=t.items.length-3;return `<div class="trx ${t.need&&!fuT(t.id)?"need":""}">
    <div class="hd"><div><div class="doc">${esc(o.np)} · nota ${t.age} hari</div><div class="cust">${esc(o.cu)}</div></div><div class="val">${t.val?"± "+rpS(t.val):""}</div></div>
    <div class="it">${t.items.slice(0,3).map(esc).join("<br>")}${more>0?`<br>+ ${more} item lain`:""}</div>
-   <span class="pill ${t.need?"p-bad":"p-good"}">${esc(t.lab)}</span> <span class="pill p-mute">${esc(o.ty)}</span>
+   <span class="pill ${t.need?"p-bad":"p-good"}">${esc(t.lab)}</span> <span class="pill p-mute">${esc(o.ty)}</span>${SALES.TRF.html(o)}
    ${fuT(t.id)?`<div class="fu" style="margin-top:8px">Sudah di-follow up ke <b>${esc(t.who)}</b> hari ini pukul ${hm(fuT(t.id).at)}${fuT(t.id).me?"":" oleh "+esc(fuT(t.id).by||"")}.</div>${fuT(t.id).me?`<div class="acts"><button class="btn" data-undo="${esc(t.id)}">Batalkan tanda</button></div>`:""}`:
    t.need?`<div class="fu" style="margin-top:8px"><span><b>Perlu follow up</b> · ${esc(t.why)}</span><span>Hubungi: <b>${esc(t.who)}</b> (${esc(t.how)})</span><span>Tindakan: ${esc(t.act)}</span>${o.cm?`<span>Catatan nota: ${esc(o.cm)}</span>`:""}<span>Pelanggan: ${esc(o.cu)} · ${esc(o.ph||"-")}</span>${FU[t.id]?`<span>Terakhir di-follow up ${esc(fdt(FU[t.id].at))} oleh ${esc(FU[t.id].by||"-")}${FU[t.id].n>1?" ("+FU[t.id].n+"×)":""}</span>`:""}</div>
    <div class="acts"><button class="btn pri" data-msg="${esc(t.id)}">Siapkan pesan</button><button class="btn" data-done="${esc(t.id)}">Tandai sudah</button></div>`:
