@@ -188,7 +188,6 @@ const SETS={
   stok:{t:"Riwayat penjualan item 3 bulan",j:"Tidak rutin. Hanya untuk mengisi bulan yang belum ada; bulan berjalan ikut Salper MTD.",f:"Sales Detail Report beberapa bulan (.csv/.xlsx)",keys:k=>k==="stok",d:"Penjualan per item per bulan untuk menu Stok dan Analisa Pareto. Server menyimpan 3 bulan terakhir, bulan yang lebih lama dihapus otomatis. Jumlah stok diambil dari file Stock Qty and Value yang diunggah di menu INVENTORY."},
   salper:{t:"Salper MTD",j:"Rutin, setiap kali ingin memperbarui penjualan.",f:"Sales Detail Report By Salesperson (.csv/.xlsx), tanggal 1 s.d. hari ini",keys:k=>k.startsWith("laporan:"),files:()=>L&&L.s2?L.s2.files:[],at:()=>L&&L.s2?{at:L.s2.at,by:L.s2.by}:null,d:"Penjualan per salesperson per hari, dari tanggal 1 sampai kemarin. Memperbarui aktual harian dan MTD, achievement dan target harian sisa di atas data KPI bulan yang sama. Penjualan hari ini (belum lengkap) tidak dihitung. Penjualan per item untuk menu Stok dan Analisa Pareto ikut diperbarui."},
   os:{t:"Nota outstanding",f:"Report Outstanding Nota Penjualan WMS dan NAV.xlsx",keys:k=>k==="os",d:"Nota penjualan yang belum selesai dikirim. Dipakai Outstanding Sales by Sales Person dan Aplikasi Sales menu Transaksi."},
-  fokus:{t:"Daftar Item Fokus",f:"file Excel bebas (sheet pertama, baris judul kolom)",keys:k=>k==="fokus",d:"Daftar item fokus apa adanya. Kolom Kategori, Zona atau Nama Sales (bila ada) dipakai untuk membatasi siapa yang bisa melihat."},
   skema:{t:"Skema Incentive",j:"Sekali sebulan, atau saat ketentuannya berubah.",f:"file Excel bebas (sheet pertama, baris judul kolom)",keys:k=>k==="skema",d:"Tabel ketentuan insentif sales (persentase, syarat achievement, dsb.)."}
 };
 const s2f=()=>L&&L.s2?L.s2.files||[]:[];
@@ -267,7 +266,7 @@ const V={
   <div class="scroll"><table><thead><tr>${th("Salesperson","n")}${th("Target bulan","bm",1)}${th("Aktual MTD","a",1)}${th("Ach MTD","ach",1)}${th("Sisa","sisa",1)}<th class="n">Target/hari</th></tr></thead><tbody>
   ${r.slice(0,st.lim).map(p=>`<tr data-open="p:${esc(p.id)}"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td><td class="n">${rp(p.bm)}</td><td class="n">${rp(p.a)}</td><td class="n">${achB(ach(p))}</td><td class="n">${rp(Math.max(0,p.bm-p.a))}</td><td class="n"><b>${rp(Math.max(0,p.bm-p.a)/daysLeft())}</b></td></tr>`).join("")}</tbody></table></div>${more(r.length)}</div>
   <p class="note">Sumber: sheet SALES dan SALPER + PROTECTION. Target/hari = sisa target bulan ÷ sisa hari, semua hari dihitung.</p>${s2Note()}`}},
-"item-fokus":{c:"#d97706",t:"Item Fokus",i:"star",s:"Daftar item fokus",sets:["fokus"],tb:"fokus",f(){return tableView("fokus","star","Belum ada data item fokus",["Daftar item fokus: kode item, nama, brand, kategori, periode","Target qty atau nilai per item (bila ada)","Kolom Kategori/Zona/Nama Sales bila hanya untuk sebagian tim"])}},
+"item-fokus":{c:"#d97706",t:"Item Fokus",i:"star",s:"Stok terbanyak dengan margin tinggi",sets:["salper"],tb:"fk",f:()=>fokusView()},
 "target-master-brand":{kp:1,c:"#0f766e",t:"Target Master Brand",i:"award",s:"Brand yang dipegang salesperson SPP",sets:["kpi","salper"],f(){
   const r=brandGroups().filter(b=>(!st.z||b.z===st.z)&&(!st.q||(b.br+" "+b.ppl.map(p=>p.n).join(" ")).toLowerCase().includes(st.q.toLowerCase()))).sort((a,b)=>b.ty-a.ty);
   const TY=r.reduce((s,b)=>s+b.ty,0),LY=r.reduce((s,b)=>s+b.ly,0),SAL=r.reduce((s,b)=>s+b.sal,0);
@@ -380,7 +379,24 @@ const BK=[["< 50%",0,.5,"#c62828"],["50–75%",.5,.75,"#f0a83a"],["75–90%",.75
 const inB=(p,b)=>{const a=ach(p);return a!=null&&a>=b[1]&&a<b[2]};
 function brandGroups(){const g={};L.sp.filter(p=>p.t==="SPP"&&(p.bty||p.bly)).forEach(p=>{const b=g[p.br]=g[p.br]||{br:p.br,k:p.k,z:p.z,ty:p.bty||0,ly:p.bly||0,sal:0,ppl:[]};b.sal+=p.bsal||0;b.ppl.push(p)});return Object.values(g)}
 
-/* ---------- tabel bebas (Item Fokus, MIPRO, Skema) ---------- */
+/* ---------- Item Fokus: dibuat server (fokus_get) dari stok terbanyak di antara item bermargin tinggi ----------
+   baris: [kode, nama, brand, kategori, satuan, zona, stok, harga jual incl PPN, terjual 3 bulan, margin, nilai stok]; margin dan nilai kosong bila bukan Manager */
+const FKD={k:["Kategori",x=>x[3]],b:["Brand",x=>x[2]],z:["Zona",x=>x[5]]},FKN=10;
+const fkR=()=>{const q=st.q.toLowerCase().split(/\s+/).filter(Boolean);return T.fk.r.filter(x=>(!st.z||x[5]===st.z)&&q.every(w=>(x[0]+" "+x[1]+" "+x[2]+" "+x[3]).toLowerCase().includes(w)))};
+const fkG=R=>{const f=FKD[st.fk||"k"][1],m=new Map();R.forEach(x=>{const k=f(x);m.has(k)?m.get(k).push(x):m.set(k,[x])});const g=[...m];return st.fk==="b"?g.sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0])):g.sort((a,b)=>a[1][0][5].localeCompare(b[1][0][5])||a[0].localeCompare(b[0]))};
+const fkT=R=>opT("Item",R,x=>"fi:"+x[0],x=>`<b>${esc(x[1])}</b><span class="m">${esc(x[0])} · ${esc(tc(x[2]))}</span>`,[["Stok",x=>`<b>${nf(x[6])}</b> <span class="m">${esc(tc(x[4]))}</span>`],["Harga jual",x=>x[7]?rp(x[7]):"–"],...(T.fk.nilai?[["Margin",x=>pc(x[9])]]:[])]);
+const fkL=k=>/^ZONA \d$/.test(k)?(ZN[k]||tc(k))+(ZL[k]?" · "+ZL[k]:""):tc(k);
+function fokusView(){
+  const D=T.fk;if(!D)return lazy.fk===null?empty("star","Item Fokus belum bisa dimuat","Periksa koneksi internet, lalu buka lagi menu ini."):'<p class="nodata">Memuat data…</p>';
+  if(D.kosong||!D.f)return empty("star","Belum ada data item fokus","Daftar ini dibuat otomatis setelah penjualan item (Salper MTD) dan Stock Qty and Value diunggah.");
+  const dm=st.fk||"k",R=fkR(),G=fkG(R),P=G.flatMap(g=>g[1].slice(0,FKN)),nm=FKD[dm][0].toLowerCase(),laku=turun(P,x=>x[8]);
+  return stats([["Item fokus",nf(P.length),FKN+" stok terbanyak per "+nm,()=>["Urut dari stok terbanyak",fkT(turun(P,x=>x[6]))]],["Semua margin tinggi",nf(R.length),"25% margin teratas di kategorinya",()=>["Urut dari stok terbanyak",fkT(R)]],
+    D.nilai?["Nilai stok item fokus",rp(P.reduce((s,x)=>s+x[10],0)),"harga modal",()=>["Urut dari nilai stok terbesar",opT("Item",turun(P,x=>x[10]),x=>"fi:"+x[0],x=>`<b>${esc(x[1])}</b>`,[["Nilai stok",x=>rp(x[10])],["Margin",x=>pc(x[9])]])]]:["Sudah laku",nf(P.filter(x=>x[8]>=10).length),"item fokus terjual 10 atau lebih dalam 3 bulan",()=>["Urut dari yang paling laku",opT("Item",laku,x=>"fi:"+x[0],x=>`<b>${esc(x[1])}</b>`,[["Terjual",x=>nf(x[8])],["Stok",x=>nf(x[6])]])]]])+
+  `<div class="filters"><div class="chips" role="group" aria-label="Kelompok">${Object.keys(FKD).map(k=>`<button data-fk="${k}" aria-pressed="${dm===k}">Per ${FKD[k][0].toLowerCase()}</button>`).join("")}</div>${zoneChips()}${search("Cari item, kode, atau brand")}</div>${hint}`+
+  (G.slice(0,st.lim).map(([k,a])=>`<div class="card hl"><h2>${esc(fkL(k))}</h2><p class="sub">${a.length>FKN?FKN+" stok terbanyak dari "+nf(a.length)+" item margin tinggi":nf(a.length)+" item margin tinggi"}</p>${fkT(a.slice(0,FKN))}${a.length>FKN?`<button type="button" class="more" data-open="fg:${esc(k)}">Lihat semua (${nf(a.length)})</button>`:""}</div>`).join("")||'<p class="nodata">Tidak ada item yang cocok.</p>')+more(G.length)+
+  `<p class="note">Dibuat otomatis dari stok ${esc(fd(D.stok))} dan penjualan ${esc(fd(D.f))} s.d. ${esc(fd(D.l))}. Margin tinggi = 25% margin teratas di kategorinya, dihitung dari harga jual rata-rata tanpa PPN dibanding harga modal stok. ${nf(D.tanpa)} item yang tidak terjual dalam periode itu tidak ikut, karena harga jualnya tidak diketahui.</p>`}
+
+/* ---------- tabel bebas (Skema) ---------- */
 const cellH=v=>typeof v==="number"?(Math.abs(v)>=1000?nf(v,0):nf(v)):esc(v);
 function tableView(k,icon,title,need){
   const D=T[k];
@@ -612,6 +628,8 @@ function sheetHTML(key){
   if(ty==="n"){const o=OS&&OS.n&&OS.n.find(x=>x.np===a);if(!o)return null;return [o.np,esc(tc(o.sn||"Tanpa nama sales")),notaC([o,cls(o)])]}
   if(ty==="tn"){const [k,...n]=a.split(":");const nm=n.join(":");const D=T[k];const rows=D.r.filter(r=>(r.n||"(tanpa nama)")===nm);
     return [nm,rows.length+" baris · "+esc(D.sheet),tbl(D.h.map(h=>`<th>${esc(h)}</th>`).join(""),rows.map(r=>`<tr>${r.c.map(c=>`<td class="${typeof c==="number"?"n":""}">${cellH(c)}</td>`).join("")}</tr>`).join(""))]}
+  if(ty==="fg"){const R=T.fk?fkR().filter(x=>FKD[st.fk||"k"][1](x)===a):[];return R.length?[fkL(a),nf(R.length)+" item margin tinggi, urut stok terbanyak",fkT(R)]:null}
+  if(ty==="fi"){const x=T.fk&&T.fk.r.find(x=>x[0]===a);if(!x)return null;const u=" "+esc(tc(x[4]));return [x[1],x[0]+" · "+tc(x[2]),kv([["Kategori",esc(tc(x[3]))+" · "+zn(x[5])],["Stok "+esc(fd(T.fk.stok)),"<b>"+nf(x[6])+"</b>"+u],["Harga jual rata-rata (termasuk PPN)",x[7]?"Rp "+nf(x[7],0):"–"],["Terjual 3 bulan",nf(x[8])+u],...(T.fk.nilai?[["Margin",pc(x[9])],["Nilai stok (harga modal)",rp(x[10])]]:[])])]}
   if(ty==="tr"){const [k,i]=a.split(":");const D=T[k];const r=D.r[+i];if(!r)return null;
     return [String(r.c[0]||"Baris "+(+i+1)),esc(D.sheet),kv(D.h.map((h,j)=>[esc(h),cellH(r.c[j])||"–"]))]}
   return null;
@@ -640,7 +658,6 @@ const UPS={
   salper:{inputs:[["f1","Sales Detail Report By Salesperson, tanggal 1 s.d. hari ini (.csv/.xlsx)",0]]},
   stok:{inputs:[["f1","Sales Detail Report, boleh beberapa file; satu bulan hanya di satu file (.csv/.xlsx)",1]]},
   os:{inputs:[["f1","Report Outstanding Nota Penjualan WMS dan NAV (.xlsx)",0]]},
-  fokus:{inputs:[["f1","File daftar item fokus (.xlsx/.csv)",0]]},
   skema:{inputs:[["f1","File tabel skema incentive (.xlsx/.csv)",0]]}
 };
 const PEND={};
@@ -651,7 +668,7 @@ function upList(){
   const last=k=>{const a=setInfo(k)[0];return a?esc(fdt(a.at)):"Belum ada"},il=k=>{if(!INVA)return invP?"Memuat…":"–";const s=INVA.sets[k];return s?esc(fdt(s.meta.t.replace(" ","T")+":00+07:00")):"Belum ada"};
   const row=(h,t,j,w)=>`<a href="${h}"><span><b>${t}</b><small>${j}</small></span><span class="w">${w}</span></a>`;
   return `<h2>Daftar data yang harus diunggah</h2><p class="sub">Tekan nama file untuk mengunggah.</p>
-    <h3>Sales Center <small>terakhir diunggah</small></h3>${["salper","os","kpi","skema","fokus","stok"].map(k=>row("#update/"+k,SETS[k].t,SETS[k].j||"Saat ada laporan baru.",last(k))).join("")}
+    <h3>Sales Center <small>terakhir diunggah</small></h3>${["salper","os","kpi","skema","stok"].map(k=>row("#update/"+k,SETS[k].t,SETS[k].j||"Saat ada laporan baru.",last(k))).join("")}
     <h3>Inventory <small>laporan terakhir</small></h3>${INVF.map(([k,t])=>row("../inventory/#update/sales",t,k==="replen"?"Rutin. Cetak dengan Category (ALL), satu tanggal.":"Rutin.",il(k))).join("")}`;
 }
 function upInv(){
@@ -743,7 +760,7 @@ function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},
   if(!(s2&&s2.ext))L.mk=[];(L.mk||[]).forEach(p=>{p.t="Kasir";p.br="";p.k="";p.z="KASIR"});miL().forEach(p=>p.pins=insMipro(p));
   L.brand=(L.brand||[]).filter(b=>b.ty||b.ly)}
 const lazy={};
-const getT=k=>lazy[k]||(lazy[k]=SALES.get(k).then(j=>{if(k==="os")OS=j;else T[k]=j;return j}).catch(e=>{lazy[k]=null;throw e}));
+const getT=k=>lazy[k]||(lazy[k]=(k==="fk"?SALES.rpcC("fokus_get"):SALES.get(k)).then(j=>{if(k==="os")OS=j;else T[k]=j;return j}).catch(e=>{lazy[k]=null;throw e}));
 /* Buka cepat: data terakhir di HP tampil dulu, lalu semua data diambil sekaligus dari internet.
    NET.t = waktu data tersimpan yang sedang tampil; NET.off/err = gagal memperbarui. */
 const NET={t:0,off:0,err:0,busy:0,dead:0,sig:""};
@@ -806,12 +823,12 @@ let last="";
 function draw(){
   if(NET.dead||!A)return;
   const k=cur(),v=V[k];
-  if(k!==last){if(st.z==="KASIR")st.z="";st.lim=30;st.sort=null;st.q="";st.bk=null;last=k;scrollTo(0,0);closeSheet()}
+  if(k!==last){if(st.z==="KASIR")st.z="";st.lim=30;st.sort=null;st.q="";st.bk=null;last=k;if(v.tb&&lazy[v.tb]===null)delete lazy[v.tb];scrollTo(0,0);closeSheet()}
   document.documentElement.style.setProperty("--c",v.c);document.documentElement.style.setProperty("--cs",soft(v.c));
   $("navT").textContent=v.t;$("navS").innerHTML=esc(v.s)+(L&&k!=="update"&&!v.tb&&!v.need?" · "+esc(isPJ()?(PJ?"MTD "+pjLab()+" "+String(PJ.ty.upd).split(" ")[2]:""):(v.kp&&!(L.s2&&L.s2.ext)&&!(k==="growth-pb"&&L.lyOk)&&L.kper)||L.per||""):"");$("navIc").innerHTML=svg(v.i);document.title=v.t+" · Sales Center";
   $("navB").innerHTML=A?`<span class="scope" title="Cakupan data">${esc(A.scope==="all"?"Semua zona":A.scope==="zone"?(ZN[A.zone]||A.zone):A.scope==="project"?"Project":"Data saya")}</span>`:"";
   if(v.need&&!lazy[v.need]){getT(v.need).then(draw,draw)}
-  if(v.tb&&!lazy[v.tb]){getT(v.tb).then(draw,draw)}
+  if(v.tb&&!lazy[v.tb]&&lazy[v.tb]!==null){getT(v.tb).then(draw,draw)}
   const q=document.activeElement&&document.activeElement.id==="q",pos=q?document.activeElement.selectionStart:0;
   const needL=!v.tb&&!v.need&&k!=="update";
   STF=[];
@@ -830,6 +847,7 @@ main.addEventListener("click",e=>{
   if(b.dataset.z!==undefined){st.z=b.dataset.z;st.lim=30}
   else if(b.dataset.t!==undefined){st.t=b.dataset.t;st.lim=30}
   else if(b.dataset.bk!==undefined){st.bk=b.dataset.bk===""?null:+b.dataset.bk;st.lim=30}
+  else if(b.dataset.fk){st.fk=b.dataset.fk;st.lim=30}
   else if(b.dataset.gs){st.gs=b.dataset.gs}
   else if(b.dataset.os){st.os=b.dataset.os}
   else if(b.dataset.more){st.lim=1e4}

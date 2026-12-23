@@ -38,7 +38,9 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 - **Update data**: tombol "Update" di bawah tiap sub menu (atau `aplikasi-sales/laporan.html#update`), khusus Team Leader, Manager dan Store Manager.
   File Excel dibaca di browser (`aplikasi-sales/olah.js` + SheetJS) lalu disimpan ke database bersama nama file sumbernya:
   KPI New Concept (target, harian, laporan), Sales Detail Report (riwayat penjualan item 3 bulan), Report Outstanding Nota Penjualan (nota),
-  serta tabel bebas untuk Item Fokus dan Skema Incentive.
+  serta tabel bebas untuk Skema Incentive.
+- **Item Fokus** dibuat otomatis oleh `fokus_get()` (migrasi `0076_item_fokus`), tanpa file: item bermargin 25% teratas di kategorinya, lalu 10 stok terbanyak per kategori, brand, atau zona.
+  Margin dan nilai stok hanya dikirim ke HR, Manager dan Store Manager. Item yang tidak terjual 3 bulan tidak ikut karena harga jualnya tidak diketahui.
 - **Salper MTD** (`Sales Detail Report By Salesperson`, .csv/.xlsx, tanggal 1 s.d. hari ini): memperbarui penjualan harian dan MTD
   per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini tidak dihitung. Konsepnya: file KPI
   adalah data dasar (target bulan, bobot budget harian di sheet INPUT DATA SDS, LY per tanggal di sheet LY BI), Salper MTD memperbarui aktual.

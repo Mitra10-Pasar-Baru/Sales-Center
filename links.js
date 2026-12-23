@@ -34,7 +34,7 @@ window.SITE = {
         { title: "Analisa Pareto Sales", subtitle: "Item penyumbang 80% penjualan per brand, kategori & zona", url: "aplikasi-sales/pareto.html#sales", embed: true, color: "#0369a1" },
         { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "aplikasi-sales/laporan.html#dashboard-sales-person", embed: true, color: "#1f6feb" },
         { title: "Target", subtitle: "Target sales toko & per orang", url: "aplikasi-sales/laporan.html#target", embed: true, color: "#6a3fd1" },
-        { title: "Item Fokus", subtitle: "Daftar item fokus bulan berjalan", url: "aplikasi-sales/laporan.html#item-fokus", embed: true, color: "#d97706" },
+        { title: "Item Fokus", subtitle: "Stok terbanyak dengan margin tinggi per kategori, brand & zona", url: "aplikasi-sales/laporan.html#item-fokus", embed: true, color: "#d97706" },
         { title: "Target Master Brand", subtitle: "Target per master brand", url: "aplikasi-sales/laporan.html#target-master-brand", embed: true, color: "#0f766e" },
         { title: "Growth Master Brand", subtitle: "Pertumbuhan per master brand", url: "aplikasi-sales/laporan.html#growth-master-brand", embed: true, color: "#1a7f37" },
         { title: "Target PB", subtitle: "Target private brand", url: "aplikasi-sales/laporan.html#target-pb", embed: true, color: "#be185d" },
