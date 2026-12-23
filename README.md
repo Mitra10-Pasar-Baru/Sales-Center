@@ -78,7 +78,7 @@ Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.
   Sales memakai nilai jual 3 bulan tanpa PPN, inventory memakai nilai stok (harga modal) terakhir. Kategori Miscellaneous tidak ikut.
 - Akses: pareto sales mengikuti hak akses Sales Center (akun ber-zona hanya zonanya). Pareto stok untuk semua karyawan, nilai rupiahnya hanya HR, Manager dan Store Manager.
 - Data menu Stok Aplikasi Sales (`sales_data` key `stok`) disusun server (`item_susun_stok_`) setiap kali stok atau penjualan item diunggah. Migrasi: `0071_pareto_item_bulanan`, `0073_stok_per_tanggal`.
-- **Unduh daftar aksi** (`aplikasi-sales/aksi.js`, migrasi `0075_aksi_zona`): Excel per zona berisi item kelas A yang stoknya kosong dan item tidak laku, dengan saran aksi dan kolom PIC, Status, Catatan.
+- **Unduh action plan** (`aplikasi-sales/aksi.js`, migrasi `0075_aksi_zona`): Excel per zona berisi item kelas A yang stoknya kosong dan item tidak laku, dengan saran aksi dan kolom PIC, Status, Catatan.
   `aksi_get(zona)` hanya untuk Team Leader ber-zona (zonanya sendiri), Manager, Store Manager dan HR. Nilai stok rupiah hanya ada di file semua zona, supaya file zona aman dibagikan ke Team Leader. Kelas A dihitung se-toko per brand, jadi jumlahnya bisa sedikit beda dari layar akun ber-zona.
 - Kartu rekap (angka di atas halaman) selalu bisa diklik untuk menampilkan datanya. Halaman baru: beri isi ke-4 pada `stats([...])`, yaitu fungsi panel di `laporan.html` atau atribut tombol di `pareto.html` dan `inventory/`. `pareto_get` dengan `p_key = "*"` mengirim semua item (migrasi `0074`).
 

@@ -1,5 +1,5 @@
-/* Daftar aksi untuk Team Leader: Excel berisi item terlaris yang stoknya kosong dan item yang tidak laku, lengkap dengan saran aksi.
-   Data: aksi_get(zona), urutan kolom dijelaskan di komentar A dan T. Dipakai tombol "Unduh daftar aksi" di pareto.html. */
+/* Action plan untuk Team Leader: Excel berisi item terlaris yang stoknya kosong dan item yang tidak laku, lengkap dengan saran aksi.
+   Data: aksi_get(zona), urutan kolom dijelaskan di komentar A dan T. Dipakai tombol "Unduh action plan" di pareto.html. */
 (function (root) {
   const URL_X = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
   const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -62,7 +62,7 @@
     // isi = [[label, [rumus, hasil], ...]]; baris Total ditambahkan otomatis
     const blok = (judul, H, isi) => { teks(judul, { size: 12, bold: true }); baris(H, 'h'); const a = r + 1; isi.forEach(x => { const n = r + 1; baris([x[0], ...x.slice(1).map(([f, v]) => rumus(f.replace(/#/g, '$A' + n), v))]); });
       baris(['Total', ...H.slice(1).map((_, i) => { const l = 'BCDEFGH'[i]; return rumus(isi.length ? `SUM(${l}${a}:${l}${r})` : '0', isi.reduce((s, x) => s + x[i + 1][1], 0)); })], 't'); r++; };
-    teks('Daftar aksi ' + nm, { size: 15, bold: true });
+    teks('Action plan ' + nm, { size: 15, bold: true });
     teks(`Mitra10 Pasar Baru. Penjualan ${per}. Stok ${tgl(d.stok)}, lokasi ${tgl(d.lokasi)}, replenishment ${tgl(d.replen)}, transfer DC ${tgl(d.transfer)}.`, { color: { argb: 'FF555555' } }); r++;
     if (semua) blok('Per zona', ['Zona', 'Terlaris kosong (item)', 'Penjualannya (Rp)', 'Tidak laku (item)', ...(d.nilai ? ['Nilai stok tidak laku (Rp)'] : []), 'Selesai: terlaris', 'Selesai: tidak laku'], Object.keys(ZN).map(z => { const a = A.filter(x => x.z === z), t = T.filter(x => x.z === z);
       return [tc(z), [`COUNTIF(${ra('Zona')},#)`, a.length], [`SUMIF(${ra('Zona')},#,${ra(KJ)})`, jml(a, 'jv')], [`COUNTIF(${rt('Zona')},#)`, t.length], ...(d.nilai ? [[`SUMIF(${rt('Zona')},#,${rt('Nilai stok (Rp)')})`, jml(t, 'v')]] : []), [`COUNTIFS(${ra('Zona')},#,${ra('Status')},"Selesai")`, 0], [`COUNTIFS(${rt('Zona')},#,${rt('Status')},"Selesai")`, 0]]; }));
@@ -87,7 +87,7 @@
   async function unduh(zona) {
     const [d, X] = await Promise.all([root.SALES.rpc('aksi_get', { p_zona: zona || null }), muatX()]);
     const b = await buku(d, X).xlsx.writeBuffer(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    a.download = `Daftar Aksi ${d.zona ? tc(d.zona) : 'Semua Zona'} ${tgl(d.stok)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return { a: d.a.length, t: d.t.length, nama: a.download };
+    a.download = `Action Plan ${d.zona ? tc(d.zona) : 'Semua Zona'} ${tgl(d.stok)}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); return { a: d.a.length, t: d.t.length, nama: a.download };
   }
   root.AKSI = { unduh, buku, susun };
   if (typeof module === 'object' && module.exports) module.exports = root.AKSI;

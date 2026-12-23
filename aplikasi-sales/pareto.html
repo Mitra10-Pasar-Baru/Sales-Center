@@ -100,12 +100,12 @@ function ringkas(){
   return stats([[D.src==="sales"?"Penjualan 3 bulan":"Nilai stok",D.nilai?rp(sum("t")):"–",D.nilai?(D.src==="sales"?"tanpa PPN":"harga modal"):"khusus Manager",'data-k="*"'],["Item",nf(sum("n")),nf(R.length)+" "+DIM[D.dim].toLowerCase(),'data-k="*"'],["Item kelas A",nf(sum("a")),pc(sum("a")/(sum("n")||1))+" dari jumlah item",'data-k="*A"'],[RK()[0],k?nf(sum("r")):"–",k?(D.nilai&&D.src==="inv"?rp(sum("rv"))+" nilai stok":RK()[1]):"menunggu data",k&&'data-k="*r"']])+
   (R.length?`<p class="count">Ketuk angka di atas untuk melihat semua itemnya, atau ketuk ${DIM[D.dim].toLowerCase()} untuk melihat item paretonya.</p><ul class="list">${R.slice(0,st.lim).map(x=>`<li><button class="row" data-k="${esc(x.k)}"><span><b>${esc(label(D.dim,x.k))}</b><span class="m"><span class="k kA">A</span>${nf(x.a)} dari ${nf(x.n)} item${D.dim!=="zona"?" · "+x.z.map(tc).join(", "):""}</span>${k&&x.r?`<span class="badge ${D.src==="sales"?"b-bad":"b-warn"}">${nf(x.r)} ${D.src==="sales"?"item A stok habis":"item tidak laku"}</span>`:""}</span><span class="q">${D.nilai?`<b>${rp(x.t)}</b><span class="m">${pc(x.t/T)} dari total</span>`:`<b>${nf(x.n)}</b><span class="m">item</span>`}</span>${D.nilai?`<span class="bar"><i style="width:${Math.max(0,x.t/mx*100)}%"></i></span>`:""}</button></li>`).join("")}</ul>${R.length>st.lim?`<button class="btn more" data-more>Tampilkan lagi (${nf(R.length-st.lim)})</button>`:""}`:`<p class="nodata">Tidak ada yang cocok.</p>`)}
 
-/* tombol unduh daftar aksi: Team Leader mendapat zonanya, Manager memilih zona (tanpa zona = semua zona, dengan nilai stok) */
+/* tombol unduh action plan: Team Leader mendapat zonanya, Manager memilih zona (tanpa zona = semua zona, dengan nilai stok) */
 const zAksi=()=>{const r=rute();return AK&&AK.zone||(r.dim==="zona"&&ZL[r.key]?r.key:r.dim==="zona"?"":st.z)||""};
 function kartuAksi(){
   if(!AK||!D||D.kosong||!perlu())return "";const z=zAksi();
-  return `<div class="aksi"><div><b>Daftar aksi ${z?tc(z):"semua zona"}</b><span class="m">Excel: item terlaris yang stoknya kosong dan item tidak laku, dengan saran aksi${z?"":AK.nilai?" dan nilai stok (khusus Manager). Untuk Team Leader, pilih zonanya dulu":""}.</span></div>
-  <button type="button" data-aksi ${UN.sibuk?"disabled":""}>${UN.sibuk?"Menyiapkan…":"Unduh daftar aksi"}</button><p role="status" class="${UN.gagal?"bad":""}"${UN.msg?"":" hidden"}>${esc(UN.msg)}</p></div>`}
+  return `<div class="aksi"><div><b>Action plan ${z?tc(z):"semua zona"}</b><span class="m">Excel: item terlaris yang stoknya kosong dan item tidak laku, dengan saran aksi${z?"":AK.nilai?" dan nilai stok (khusus Manager). Untuk Team Leader, pilih zonanya dulu":""}.</span></div>
+  <button type="button" data-aksi ${UN.sibuk?"disabled":""}>${UN.sibuk?"Menyiapkan…":"Unduh action plan"}</button><p role="status" class="${UN.gagal?"bad":""}"${UN.msg?"":" hidden"}>${esc(UN.msg)}</p></div>`}
 async function unduhAksi(){
   UN={sibuk:1};draw();
   try{const h=await AKSI.unduh(zAksi());UN={msg:`${h.nama} terunduh: ${nf(h.a)} item terlaris yang stoknya kosong, ${nf(h.t)} item tidak laku.`}}
