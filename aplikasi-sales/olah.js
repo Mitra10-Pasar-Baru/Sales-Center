@@ -202,7 +202,7 @@
   }
 
 
-  /* ---------- tabel bebas (Item Fokus, Rekap MIPRO, Skema Incentive): sheet pertama apa adanya ---------- */
+  /* ---------- tabel bebas (Skema Incentive): sheet pertama apa adanya ---------- */
   function tabel(wb, people) {
     const nm = wb.SheetNames.find(n => { const R = rows(wb, n); return R.some(r => r && r.filter(c => c != null && c !== '').length >= 2); });
     if (!nm) throw new Error('File kosong: tidak ada tabel yang terbaca.');
