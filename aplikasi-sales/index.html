@@ -326,7 +326,7 @@ function realStock(p){
     const st=q==null?"Tanpa data stok":x[8]?"Diblokir":q<0?"Stok minus":q===0?"Habis":cover!=null&&cover<7?"Menipis":sk<=0?"Tidak laku":"Ready";
     return {code:x[4],nm:x[5],sub:STK.s[x[1]],mb:STK.m[x[3]],q,uom:STK.u[x[7]]||"",sk,sh:sk/tot,wk:dq*7,cover,pr:x[11],blk:x[8],st}});
   items.sort((a,b)=>b.sk-a.sk||(b.q||0)-(a.q||0));
-  let cum=0;items.forEach(x=>{x.cls=x.sk<=0?"-":cum<.7?"A":cum<.9?"B":"C";cum+=x.sh});
+  let cum=0;items.forEach(x=>{x.cls=x.sk<=0?"-":cum<.8?"A":cum<.95?"B":"C";cum+=x.sh});
   const nost=items.filter(x=>x.q==null&&x.sk>0);
   return realCache[key]={items,fb,nost:nost.length,nostSh:nost.reduce((s,x)=>s+x.sh,0)};
 }
@@ -339,6 +339,7 @@ let OS=null;
 let OSD=new Date();OSD.setHours(0,0,0,0);
 let OSJ=null,FU={};const FUP={},FUS={},FUQ={};
 SALES.watch("os",j=>{OSJ=j;OS=(j&&j.n)||[];FU=Object.assign({},(j&&j.fu)||{});for(const id in FUP){if(FUP[id])FU[id]=FUP[id];else delete FU[id]}if(j&&j.d)OSD=pdt(j.d);for(const k in trxCache)delete trxCache[k];draw()}).catch(()=>{if(!OS){OS=[];draw()}});
+SALES.TRF.load().then(()=>{if(OS)draw()}).catch(()=>{});
 /* status follow up: disimpan di database, terlihat juga oleh TL */
 const fuT=id=>{const f=FU[id];return f&&new Date(f.at).toDateString()===new Date().toDateString()?f:null};
 const hm=d=>new Date(d).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
@@ -484,7 +485,7 @@ function viewStok(p,RS){
   return `<div class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">${RS.fb?esc(tc(p.k))+" · semua brand":esc(brandName(p))+(p.b==="PRIVATE BRAND"?" · "+esc(tc(p.k)):"")}<small>Stok per ${esc(STK.d)} · pareto dari penjualan ${esc(STK.sd)}</small></h3></div><span class="pill p-good">Data asli</span></div>
   ${RS.nost?`<div class="card" style="background:var(--warnSoft);border-color:transparent;font-size:13px">${RS.nost.toLocaleString("id-ID")} item yang terjual (${pc(RS.nostSh)} penjualan brand ini) tidak ada di laporan stok, kemungkinan barang konsinyasi. Pareto tetap tampil, stoknya menunggu laporan stok konsinyasi.</div>`:""}
   <input class="search" id="q" placeholder="Cari nama atau kode barang" value="${esc(S.q)}">
-  <div class="chips">${[["all","Semua"],["A","Pareto A"],["ready","Ready"],["low","Habis / menipis"],["dead","Tidak laku 74 hr"]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S.f===k}">${l} ${c[k].toLocaleString("id-ID")}</button>`).join("")}</div>
+  <div class="chips">${[["all","Semua"],["A","Pareto A"],["ready","Ready"],["low","Habis / menipis"],["dead","Tidak laku "+(STK.days||0)+" hr"]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S.f===k}">${l} ${c[k].toLocaleString("id-ID")}</button>`).join("")}</div>
   <div class="card" id="stokList">${stokList(st,RS.fb)}</div>
   <p style="font-size:12.5px;color:var(--mute)">Harga = rata-rata harga jual (termasuk PPN) dari transaksi. Laku/mgg = rata-rata qty terjual per minggu. Cukup = stok ÷ rata-rata jual per hari. Stok minus perlu dicek ke admin stok.</p>`;
 }
@@ -506,7 +507,7 @@ function viewTrx(p,T){
   const card=t=>{const o=t.o,more=t.items.length-3;return `<div class="trx ${t.need&&!fuT(t.id)?"need":""}">
    <div class="hd"><div><div class="doc">${esc(o.np)} · nota ${t.age} hari</div><div class="cust">${esc(o.cu)}</div></div><div class="val">${t.val?"± "+rpS(t.val):""}</div></div>
    <div class="it">${t.items.slice(0,3).map(esc).join("<br>")}${more>0?`<br>+ ${more} item lain`:""}</div>
-   <span class="pill ${t.need?"p-bad":"p-good"}">${esc(t.lab)}</span> <span class="pill p-mute">${esc(o.ty)}</span>
+   <span class="pill ${t.need?"p-bad":"p-good"}">${esc(t.lab)}</span> <span class="pill p-mute">${esc(o.ty)}</span>${SALES.TRF.html(o)}
    ${fuT(t.id)?`<div class="fu" style="margin-top:8px">Sudah di-follow up ke <b>${esc(t.who)}</b> hari ini pukul ${hm(fuT(t.id).at)}${fuT(t.id).me?"":" oleh "+esc(fuT(t.id).by||"")}.</div>${fuT(t.id).me?`<div class="acts"><button class="btn" data-undo="${esc(t.id)}">Batalkan tanda</button></div>`:""}`:
    t.need?`<div class="fu" style="margin-top:8px"><span><b>Perlu follow up</b> · ${esc(t.why)}</span><span>Hubungi: <b>${esc(t.who)}</b> (${esc(t.how)})</span><span>Tindakan: ${esc(t.act)}</span>${o.cm?`<span>Catatan nota: ${esc(o.cm)}</span>`:""}<span>Pelanggan: ${esc(o.cu)} · ${esc(o.ph||"-")}</span>${FU[t.id]?`<span>Terakhir di-follow up ${esc(fdt(FU[t.id].at))} oleh ${esc(FU[t.id].by||"-")}${FU[t.id].n>1?" ("+FU[t.id].n+"×)":""}</span>`:""}</div>
    <div class="acts"><button class="btn pri" data-msg="${esc(t.id)}">Siapkan pesan</button><button class="btn" data-done="${esc(t.id)}">Tandai sudah</button></div>`:

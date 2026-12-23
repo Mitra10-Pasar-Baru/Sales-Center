@@ -37,7 +37,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   Di Aplikasi Sales, staff terkunci pada namanya sendiri.
 - **Update data**: tombol "Update" di bawah tiap sub menu (atau `aplikasi-sales/laporan.html#update`), khusus Team Leader, Manager dan Store Manager.
   File Excel dibaca di browser (`aplikasi-sales/olah.js` + SheetJS) lalu disimpan ke database bersama nama file sumbernya:
-  KPI New Concept (target, harian, laporan), Stock Qty and Value + Sales Detail Report (stok), Report Outstanding Nota Penjualan (nota),
+  KPI New Concept (target, harian, laporan), Sales Detail Report (riwayat penjualan item 3 bulan), Report Outstanding Nota Penjualan (nota),
   serta tabel bebas untuk Item Fokus dan Skema Incentive.
 - **Salper MTD** (`Sales Detail Report By Salesperson`, .csv/.xlsx, tanggal 1 s.d. hari ini): memperbarui penjualan harian dan MTD
   per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini tidak dihitung. Konsepnya: file KPI
@@ -54,6 +54,23 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 - **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat; nilai stok (harga modal) hanya HR, Manager, Store Manager; update data hanya Team Leader, Manager dan Store Manager (HR tidak).
 - **Update data**: tombol "Update data", lalu pilih file `Stock Qty and Value`, `Report Stock Warehouse By Location`, dan/atau
   `Transfer Request Status Detail`. Jenis file dikenali otomatis (`inventory/olah-inv.js`).
+
+## Jadwal update data
+| File | Menu | Kapan |
+|---|---|---|
+| KPI New Concept | Sales Center | sekali sebulan |
+| Salper MTD | Sales Center | rutin, satu-satunya file untuk update penjualan |
+| Stock Qty and Value, Stock Warehouse By Location | Inventory | rutin |
+| Transfer Request Status Detail | Inventory | rutin, untuk memantau barang indent di nota outstanding (`SALES.TRF`, nota MS dari kolom catatan) |
+| Skema Incentive | Sales Center | sekali sebulan atau saat berubah |
+
+## Analisa Pareto (`aplikasi-sales/pareto.html#sales` dan `#inventory`)
+- Server menyimpan 3 bulan terakhir per item: `item_jual` (dari Salper MTD / Sales Detail Report) dan `item_stok` (stok terakhir tiap bulan dari Stock Qty and Value).
+  Bulan yang lebih lama dihapus otomatis (`item_pangkas_`). File stok dengan *Stock Date* bulan lalu hanya masuk riwayat.
+- `pareto_get(src, dim, key, zona)` menghitung kelas per brand (master brand), kategori atau zona: A = item teratas sampai 80% nilai kelompok, B sampai 95%, C sisanya.
+  Sales memakai nilai jual 3 bulan tanpa PPN, inventory memakai nilai stok (harga modal) terakhir. Kategori Miscellaneous tidak ikut.
+- Akses: pareto sales mengikuti hak akses Sales Center (akun ber-zona hanya zonanya). Pareto stok untuk semua karyawan, nilai rupiahnya hanya HR, Manager dan Store Manager.
+- Data menu Stok Aplikasi Sales (`sales_data` key `stok`) disusun server (`item_susun_stok_`) setiap kali stok atau penjualan item diunggah. Migrasi: `0071_pareto_item_bulanan`.
 
 ## Beranda Manager
 Akun SM dan DSM yang membuka menu Sales Center melihat ringkasan toko (`aplikasi-sales/laporan.html#beranda`), Team Leader dengan zona melihat ringkasan zonanya saja (data disaring `sales_get`), akun lain tetap melihat daftar sub menu.

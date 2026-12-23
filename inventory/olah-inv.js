@@ -39,14 +39,16 @@
 
   /* Stock Qty and Value: satu baris per item. Nilai (harga modal) dipisah di "v" supaya database bisa menahannya. */
   function stok(b) {
-    const C = kol(b.H, { st: 'Store Code', c: 'Category Name', s: 'Sub Category Name', b: 'Brand Name', no: 'Item No', nm: 'Item Name', q: 'Quantity', bl: 'Blocked', u: 'UoM', v: 'Value (Cost Amount Actual + Cost Amount Expected)', k: 'Item Class By Value' });
-    const lc = L(), ls = L(), lb = L(), lu = L(), r = [], v = []; let q = 0, tv = 0;
+    const C = kol(b.H, { st: 'Store Code', c: 'Category Name', s: 'Sub Category Name', b: 'Brand Name', m: 'Master Brand Name', no: 'Item No', nm: 'Item Name', q: 'Quantity', bl: 'Blocked', u: 'UoM', v: 'Value (Cost Amount Actual + Cost Amount Expected)', k: 'Item Class By Value' });
+    const lc = L(), ls = L(), lb = L(), lm = L(), lu = L(), r = [], v = []; let q = 0, tv = 0;
     for (const x of b.R.slice(b.h + 1)) { const no = str(x && x[C.no]); if (!no) continue; cekSite(x[C.st], 'Stock Qty and Value');
-      r.push([lc.i(x[C.c]), ls.i(x[C.s]), lb.i(x[C.b]), no, str(x[C.nm]), r2(x[C.q]), lu.i(x[C.u]), /yes/i.test(str(x[C.bl])) ? 1 : 0, str(x[C.k])]);
+      r.push([lc.i(x[C.c]), ls.i(x[C.s]), lb.i(x[C.b]), no, str(x[C.nm]), r2(x[C.q]), lu.i(x[C.u]), /yes/i.test(str(x[C.bl])) ? 1 : 0, str(x[C.k]), lm.i(x[C.m])]);
       v.push(Math.round(num(x[C.v]))); q += num(x[C.q]); tv += num(x[C.v]); }
     if (!r.length) throw new Error('Tidak ada baris stok yang terbaca.');
-    const t = cetak(b.R, b.h);
-    return { key: 'stok', meta: { t, n: r.length, q: r2(q) }, data: { t, c: lc.a, s: ls.a, b: lb.a, u: lu.a, r, v }, info: { n: r.length, q: r2(q), v: tv } };
+    // d = Stock Date di laporan: laporan tanggal lama (mis. akhir bulan lalu) hanya masuk riwayat pareto
+    const t = cetak(b.R, b.h), sd = b.R.slice(0, b.h).flat().map(str).join(' ').match(/Stock Date: (\d{1,2} [A-Za-z]{3}\w* \d{4})/), d = sd ? iso(sd[1]) : t ? t.slice(0, 10) : null;
+    if (!d) throw new Error('Tanggal stok (Stock Date) tidak ditemukan di judul laporan.');
+    return { key: 'stok', meta: { t, d, n: r.length, q: r2(q) }, data: { t, c: lc.a, s: ls.a, b: lb.a, m: lm.a, u: lu.a, r, v }, info: { n: r.length, q: r2(q), v: tv } };
   }
   /* Stock Warehouse By Location: digabung per item, lalu per lokasi (beberapa lot di lokasi yang sama dijumlah, tanggal terima paling lama). */
   function lokasi(b) {
