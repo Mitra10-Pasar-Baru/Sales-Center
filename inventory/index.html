@@ -53,6 +53,17 @@ table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font
 .src{border:1px dashed var(--b3);border-radius:var(--r);padding:12px 14px;margin-top:16px;font-size:13px}.src p{margin:0 0 8px}
 .btn{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:.6rem;border:1px solid var(--c);background:var(--c);color:#fff;cursor:pointer;min-height:40px;text-decoration:none}.btn.ghost{background:#fff;color:var(--c)}.btn[disabled]{opacity:.5;cursor:not-allowed}
 .up li{margin:4px 0}
+/* Replenishment */
+body.rpl{--c:#0b6b74;--cs:#e4f2f3}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--b3)}.tabs a{flex:none;padding:11px 10px;min-height:44px;font-weight:600;font-size:13.5px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent}.tabs a[aria-current]{color:var(--c);border-color:var(--c)}
+.rpl select{flex:1 1 150px;max-width:100%}.rpl main h2{font-size:16px;margin:22px 0 2px}.rpl main p.m{margin:0 0 10px}.rpl .src{margin-top:20px}
+.do{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.do a{display:flex;flex-direction:column;gap:2px;padding:13px 14px;border-radius:var(--r);text-decoration:none;color:var(--ink);font-size:13px}.do b{font-size:30px;line-height:1.15}.do strong{font-size:14px}
+.do-a{background:var(--badSoft)}.do-a b{color:var(--bad)}.do-o{background:var(--warnSoft)}.do-o b{color:var(--warn)}.do-t{background:var(--cs)}.do-t b{color:var(--c)}
+.zone,.list button.zone{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:4px 12px;align-items:center}.zh{font-size:12px;color:var(--mute);padding:0 12px 6px}
+.bar{display:block;height:8px;border-radius:4px;margin-top:3px;min-width:2px}.num{font-weight:600;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.days{display:grid;gap:8px;align-items:end}.days button{border:0;background:none;padding:0;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;height:150px;font-size:12px;text-align:center}.days i{display:block;background:#dfa347;border-radius:6px 6px 0 0;min-height:3px}.days .now i{background:var(--c)}.days b{font-size:14px}
+.lv{position:relative;height:14px;background:var(--b2);border-radius:7px;margin:36px 0 32px}.lv i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:7px}.lv s{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.lv span{position:absolute;font-size:12.5px;white-space:nowrap}
+@media(max-width:620px){.rpl .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rpl .stats>div{padding:9px 8px}.rpl .stats b{font-size:15px}.zone,.list button.zone{gap:4px 9px}.do b{font-size:26px}}
 </style>
 </head>
 <body>
@@ -62,6 +73,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font
 <script src="../jembatan.js"></script>
 <script src="../aplikasi-sales/sb.js"></script>
 <script src="olah-inv.js"></script>
+<script src="replen.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -76,11 +88,12 @@ const P={
   stok:{t:"Stock Terupdate",i:"M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"},
   lokasi:{t:"Lokasi WMS",i:"M12 21s-7-6.3-7-12a7 7 0 0114 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"},
   outstanding:{t:"Outstanding Transfer",i:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2",k:"transfer"},
+  replenishment:{t:"Replenishment",i:"M21 12a9 9 0 01-15.5 6.2L3 16M3 12a9 9 0 0115.5-6.2L21 8M21 3v5h-5M3 21v-5h5",k:"replen"},
   update:{t:"Update data Inventory",i:"M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"}};
-const NM={stok:"Stock Qty and Value",lokasi:"Report Stock Warehouse By Location",transfer:"Transfer Request Status Detail"};
-const cur=()=>{const h=location.hash.replace(/^#\/?/,"");return P[h]?h:"stok"};
+const NM={stok:"Stock Qty and Value",lokasi:"Report Stock Warehouse By Location",transfer:"Transfer Request Status Detail",replen:"Replenishment Calculation by Date"};
+const rute=()=>location.hash.replace(/^#\/?/,"").split("/"),cur=()=>{const h=rute()[0];return P[h]?h:"stok"};
 let A=null;const D={},IX={},ER={};
-const st={q:"",c:"",f:"",lim:50};
+const st={q:"",c:"",f:"",z:"",v:"",h:"",lim:50};
 
 /* ---------- muat data: dari HP bila belum berubah, selain itu dari database ---------- */
 const busy={};
@@ -90,6 +103,7 @@ function load(k){
     const c=await SALES.cached("inv_get",{p_key:k});
     const v=c&&c.v&&c.v.at===A.sets[k].at&&(k!=="stok"||!!c.v.v===!!A.nilai)?c.v:await SALES.rpcC("inv_get",{p_key:k});
     if(!v)return;D[k]=v;delete ER[k];const m=IX[k]=new Map();
+    if(k==="replen")return;
     if(k==="transfer")v.r.forEach(x=>{const a=m.get(x[7]);a?a.push(x):m.set(x[7],[x])});
     else if(k==="stok")v.r.forEach((x,i)=>m.set(x[3],i));else v.r.forEach(x=>m.set(x[0],x));
   })().catch(e=>{ER[k]=e.message||String(e)}).finally(()=>{delete busy[k]}));
@@ -109,6 +123,7 @@ const locB=(d,l)=>`<span class="loc${/^DISPLAY/.test(d.z[l[1]])?" d":""}"><b>${e
 const src=k=>{const s=A.sets[k];return `<div class="src"><p><b>Sumber data:</b> ${s?`${s.files.map(esc).join(", ")}<br>Laporan dicetak ${ft(s.meta.t)}`+(s.by?` · dimasukkan oleh ${esc(tc(s.by))}`:""):"belum ada"}</p>${A.upload?`<a class="btn ghost" href="#update">${svg(P.update.i)} Update data</a>`:`<p class="m">Update data dilakukan oleh Team Leader, Manager dan Store Manager.</p>`}</div>`};
 
 /* ---------- halaman ---------- */
+const RP=REPLEN({esc,tc,nf,rp,fd,st}),bagian=()=>{const b=rute()[1]||"";return RP.TB.some(x=>x[0]===b)?b:""};
 const V={
   stok(){
     const d=D.stok,q=kata(),W=IX.lokasi;
@@ -140,9 +155,10 @@ const V={
       stats([["Baris item",nf(R.length)],["No TR",nf(new Set(R.map(x=>x[0])).size)],["Qty belum dikirim",nf(R.reduce((s,x)=>s+x[10]-x[9],0)),"dari order "+nf(R.reduce((s,x)=>s+x[10],0))],["Order terlama",R.length?fd(lama):"–"]])+
       daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris")+
       `<p class="m" style="margin:8px 2px">Transfer dari ${esc(d.f.join(", "))}${d.per?`, tanggal order ${fd(d.per[0])} s.d. ${fd(d.per[1])}`:""}. "Sudah dikirim" berarti sudah keluar dari DC; laporan ini tidak memuat tanggal terima di toko.</p>`+src("transfer")},
+  replenishment(){return RP.halaman(D.replen,bagian())+src("replen")},
   update(){
     if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
-    return `<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b> dan <b>${NM.transfer}</b>. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
+    return `<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b> dan <b>${NM.transfer}</b>. File <b>${NM.replen}</b> (Category ALL, satu tanggal) mengisi menu Replenishment. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
     <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date bulan lalu hanya mengisi riwayat bulan itu, stok terkini tidak berubah. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan).</p>
     <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
     <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
@@ -154,10 +170,11 @@ const stB=(d,x)=>{const s=d.s[x[3]];return `<span class="badge ${/^cancel/i.test
 let open=null;
 function sheet(no){
   open=no;const s=D.stok,l=D.lokasi,t=D.transfer,i=s&&IX.stok.get(no),x=i!=null?s.r[i]:null,w=l&&IX.lokasi.get(no),tr=(t&&IX.transfer.get(no)||[]),tb=tr.filter(buka);
-  $("shT").textContent=x?x[4]:w?w[1]:tr.length?tr[0][8]:no;$("shS").textContent=no+(w&&w[4]?" · barcode "+w[4]:"");
+  const ri=cur()==="replenishment"?RP.info(no):null;
+  $("shT").textContent=x?x[4]:w?w[1]:tr.length?tr[0][8]:ri?ri.nm:no;$("shS").textContent=no+(w&&w[4]?" · barcode "+w[4]:"");
   const wait=k=>ER[k]?`<p class="note err">${NM[k]} gagal dimuat: ${esc(ER[k])}</p>`:A.sets[k]?`<p class="m">Memuat…</p>`:`<p class="m">Data belum ada.</p>`;
   const wq=w?wmsQ(w):0,sel=x&&l&&Math.abs(wq-x[5])>.001;
-  $("shB").innerHTML=`<div class="kv"><div><span>Stok</span><b class="${x&&x[5]<0?"neg":""}">${s?x?nf(x[5])+" "+esc(s.u[x[6]]):"Tidak ada":"…"}</b></div><div><span>Qty di WMS</span><b>${l?nf(wq):"…"}</b></div>
+  $("shB").innerHTML=`${ri?RP.rinci(no):""}<div class="kv"><div><span>Stok</span><b class="${x&&x[5]<0?"neg":""}">${s?x?nf(x[5])+" "+esc(s.u[x[6]]):"Tidak ada":"…"}</b></div><div><span>Qty di WMS</span><b>${l?nf(wq):"…"}</b></div>
     <div><span>Bisa diambil (WMS)</span><b>${l?nf(w?wmsA(w):0):"…"}</b></div><div><span>Transfer belum dikirim</span><b>${t?nf(tb.reduce((a,y)=>a+y[10]-y[9],0)):"…"}</b></div>
     ${x&&s.v?`<div><span>Nilai stok (modal)</span><b>${rp(s.v[i])}</b></div>`:""}${x&&x[8]?`<div><span>Kelas item</span><b>${esc(x[8])}</b></div>`:""}</div>
     ${sel?`<p class="note warn">Stok dan WMS berbeda ${nf(Math.abs(wq-x[5]))}. ${wq>x[5]?"Sebagian barang di WMS mungkin sudah terjual tetapi belum keluar. ":""}Cek dulu sebelum menjanjikan ke pelanggan.</p>`:""}${x&&x[7]?`<p class="note err">Item ini diblokir (Blocked).</p>`:""}
@@ -179,7 +196,7 @@ async function baca(files){
   for(const f of files){msg(h+`<p class="note">Membaca ${esc(f.name)}…</p>`);await nap();
     try{const r=INV.olah(XLSX.read(await f.arrayBuffer())),i=r.info;if(PEND.some(p=>p.key===r.key))throw new Error("jenis file ini sudah dipilih.");
       const s=A.sets[r.key],tua=s&&s.meta.t&&r.meta.t&&r.meta.t<s.meta.t;PEND.push({...r,files:[f.name]});
-      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
+      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:r.key==="replen"?`${nf(i.n)} item dari ${nf(i.vd)} vendor, ${nf(i.po)} item diorder sistem hari itu`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
     catch(e){h+=`<p class="note err">${esc(f.name)}: ${esc(e.message)}</p>`}}
   msg(h);if($("save"))$("save").disabled=!PEND.length}
 async function simpan(){
@@ -194,11 +211,15 @@ async function simpan(){
 let last="";
 function draw(){
   const k=cur(),dk=P[k].k||k;
-  if(k!==last){Object.assign(st,{q:"",c:"",f:"",lim:50});last=k;scrollTo(0,0);tutup()}
+  const rt=k==="replenishment"?k+"/"+bagian():k;
+  // pindah bagian di Replenishment: filter zona, vendor, hari dan kata cari tetap dipakai
+  if(rt!==last){Object.assign(st,last.split("/")[0]===k?{f:"",lim:50}:{q:"",c:"",f:"",z:"",v:"",h:"",lim:50});last=rt;scrollTo(0,0);tutup()}
+  document.body.classList.toggle("rpl",k==="replenishment");
   const s=A.sets[dk];$("navT").textContent=P[k].t;document.title=P[k].t+" · Inventory";$("navIc").innerHTML=svg(P[k].i);
   $("navS").textContent=k==="update"?"Team Leader sampai Manager":s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
-  const e=document.activeElement,id=e&&(e.id==="q"||e.id==="kat")?e.id:"",pos=id==="q"?e.selectionStart:0;
+  const e=document.activeElement,id=e&&/^(q|kat|z|v|h)$/.test(e.id)?e.id:"",pos=id==="q"?e.selectionStart:0;
   $("main").innerHTML=k==="update"||D[dk]?V[k]():ER[dk]?`<p class="nodata">Gagal memuat data: ${esc(ER[dk])}</p>`:s?`<p class="nodata">Memuat data…</p>`:`<p class="nodata">Data belum dimasukkan.</p>`+src(dk);
+  const tb=$("main").querySelector(".tabs"),ta=tb&&tb.querySelector("[aria-current]");if(ta)tb.scrollLeft=ta.offsetLeft-tb.offsetLeft-60;
   if(id&&$(id)){$(id).focus();if(id==="q")$(id).setSelectionRange(pos,pos)}
   if(open)sheet(open);
 }
@@ -207,11 +228,12 @@ async function ambil(){const k=cur(),dk=P[k].k||k;if(k==="update")return draw();
 const main=$("main");let tm;
 main.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.no!==undefined){dari=b.dataset.no;sheet(dari)}
+  else if(b.dataset.set){st[b.dataset.set]=b.dataset.val;st.lim=50;if(b.dataset.ke)location.hash="replenishment/"+b.dataset.ke;else draw()}
   else if(b.dataset.f!==undefined){st.f=b.dataset.f;st.lim=50;draw()}
   else if(b.dataset.more!==undefined){st.lim+=100;draw()}
   else if(b.id==="save")simpan()});
 main.addEventListener("input",e=>{if(e.target.id==="q"){clearTimeout(tm);const v=e.target.value;st.q=v;tm=setTimeout(()=>{st.lim=50;draw()},150)}});
-main.addEventListener("change",e=>{if(e.target.id==="kat"){st.c=e.target.value;st.lim=50;draw()}else if(e.target.id==="files"&&e.target.files.length)baca([...e.target.files])});
+main.addEventListener("change",e=>{if(e.target.id==="kat"){st.c=e.target.value;st.lim=50;draw()}else if(/^[zvh]$/.test(e.target.id)){st[e.target.id]=e.target.value;st.lim=50;draw()}else if(e.target.id==="files"&&e.target.files.length)baca([...e.target.files])});
 $("shX").addEventListener("click",tutup);$("ov").addEventListener("click",e=>{if(e.target===$("ov"))tutup()});
 addEventListener("keydown",e=>{if($("ov").hidden)return;if(e.key==="Escape")tutup();if(e.key==="Tab"){e.preventDefault();$("shX").focus()}});
 addEventListener("hashchange",()=>{if(A)ambil()});

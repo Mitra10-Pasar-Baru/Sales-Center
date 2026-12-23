@@ -54,6 +54,10 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 - **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat; nilai stok (harga modal) hanya HR, Manager, Store Manager; update data hanya Team Leader, Manager dan Store Manager (HR tidak).
 - **Update data**: tombol "Update data", lalu pilih file `Stock Qty and Value`, `Report Stock Warehouse By Location`, dan/atau
   `Transfer Request Status Detail`. Jenis file dikenali otomatis (`inventory/olah-inv.js`).
+- **Replenishment** (`inventory/#replenishment`, `inventory/replen.js`): pareto stockout, perlu diorder, stok berlebih dan vendor dari file `Replenishment Calculation by Date`
+  (Category ALL, satu tanggal). Pareto = item penyumbang 80% penjualan 3 bulan (`item_jual`) di antara item file itu, dihitung `inv_replen_` saat dibaca.
+  Nilai kelebihan dan penjualan (rupiah) hanya untuk HR, Manager dan Store Manager. Kolom *Over Stock Value* dari ERP dikalikan total nilai stok, bukan harga per unit,
+  jadi dikoreksi saat diunggah (`inv_replen_nilai_`); bila ERP sudah benar, nilainya dipakai apa adanya. Migrasi: `0072_replenishment`.
 
 ## Jadwal update data
 | File | Menu | Kapan |
@@ -62,6 +66,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 | Salper MTD | Sales Center | rutin, satu-satunya file untuk update penjualan |
 | Stock Qty and Value, Stock Warehouse By Location | Inventory | rutin |
 | Transfer Request Status Detail | Inventory | rutin, untuk memantau barang indent di nota outstanding (`SALES.TRF`, nota MS dari kolom catatan) |
+| Replenishment Calculation by Date | Inventory › Replenishment | seminggu sekali, atau tiap hari untuk kontrol order |
 | Skema Incentive | Sales Center | sekali sebulan atau saat berubah |
 
 ## Analisa Pareto (`aplikasi-sales/pareto.html#sales` dan `#inventory`)

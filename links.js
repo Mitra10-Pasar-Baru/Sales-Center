@@ -57,6 +57,7 @@ window.SITE = {
         { title: "Stock Terupdate", subtitle: "Posisi stok terbaru", url: "inventory/#stok", embed: true },
         { title: "Lokasi WMS", subtitle: "Cari lokasi barang di WMS", url: "inventory/#lokasi", embed: true },
         { title: "Outstanding", subtitle: "Transfer stock dari DC yang belum dikirim", url: "inventory/#outstanding", embed: true },
+        { title: "Replenishment", subtitle: "Pareto stockout, perlu diorder & stok berlebih", url: "inventory/#replenishment", embed: true },
         { title: "Analisa Pareto Stok", subtitle: "Item penyumbang 80% nilai stok per brand, kategori & zona", url: "aplikasi-sales/pareto.html#inventory", embed: true }
       ]
     },
