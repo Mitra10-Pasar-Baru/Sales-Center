@@ -48,6 +48,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 .btn{font-weight:600;font-size:13px;padding:8px 12px;border-radius:.6rem;border:1px solid var(--c);background:#fff;color:var(--c);cursor:pointer;min-height:38px;white-space:nowrap}
 .more{width:100%;margin-top:8px}
 .note{font-size:13px;padding:9px 11px;border-radius:.6rem;background:var(--b2);margin:0 0 12px}.note.warn{background:var(--warnSoft);color:var(--warn)}
+.aksi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--b3);border-radius:var(--r);background:var(--cs);padding:10px 12px;margin-bottom:12px}
+.aksi b{display:block}.aksi button{font-weight:700;font-size:14px;min-height:44px;padding:8px 14px;border-radius:.6rem;border:0;background:var(--c);color:#fff;cursor:pointer}.aksi button:disabled{opacity:.6;cursor:wait}.aksi p{grid-column:1/-1;margin:2px 0 0;font-size:12.5px}.aksi p.bad{color:var(--bad);font-weight:600}
+@media(max-width:480px){.aksi{grid-template-columns:1fr}}
 .nodata{padding:40px 16px;text-align:center;color:var(--mute)}
 .src{border:1px dashed var(--b3);border-radius:var(--r);padding:12px 14px;margin-top:16px;font-size:13px}.src p{margin:0 0 6px}.src p:last-child{margin:0}
 </style>
@@ -57,6 +60,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offs
 <main id="main"><p class="nodata">Memuat data…</p></main>
 <script src="../jembatan.js"></script>
 <script src="sb.js"></script>
+<script src="aksi.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -75,7 +79,7 @@ const IC='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16
 const rute=()=>{const [a,b,...c]=location.hash.replace(/^#\/?/,"").split("/");let k=c.join("/");try{k=decodeURIComponent(k)}catch(e){/* pakai apa adanya */}return {src:a==="inventory"?"inv":"sales",dim:DIM[b]?b:"brand",key:k||null}};
 const ke=(r)=>"#"+(r.src==="inv"?"inventory":"sales")+"/"+r.dim+(r.key?"/"+encodeURIComponent(r.key):"");
 const semua=k=>!!k&&k[0]==="*";
-const st={z:"",q:"",f:rute().key&&semua(rute().key)?rute().key.slice(1):"",g:"",lim:60};let D=null,no=0,dari=0;
+const st={z:"",q:"",f:rute().key&&semua(rute().key)?rute().key.slice(1):"",g:"",lim:60};let D=null,no=0,dari=0,AK=null,UN={};
 const label=(dim,k)=>semua(k)?"semua "+DIM[dim].toLowerCase():dim==="zona"?tc(k)+" · "+(ZL[k]||""):tc(k);
 const risk=x=>D.src==="sales"?x[5]==="A"&&x[8]!=null&&x[8]<=0:x[8]>0&&x[10];
 
@@ -95,6 +99,19 @@ function ringkas(){
   const q=st.q.toLowerCase().trim(),R=D.r.filter(x=>!q||label(D.dim,x.k).toLowerCase().includes(q)),T=D.r.reduce((s,x)=>s+(+x.t||0),0),sum=k=>R.reduce((s,x)=>s+(+x[k]||0),0),mx=Math.max(1,...D.r.map(x=>+x.t||0)),k=perlu();
   return stats([[D.src==="sales"?"Penjualan 3 bulan":"Nilai stok",D.nilai?rp(sum("t")):"–",D.nilai?(D.src==="sales"?"tanpa PPN":"harga modal"):"khusus Manager",'data-k="*"'],["Item",nf(sum("n")),nf(R.length)+" "+DIM[D.dim].toLowerCase(),'data-k="*"'],["Item kelas A",nf(sum("a")),pc(sum("a")/(sum("n")||1))+" dari jumlah item",'data-k="*A"'],[RK()[0],k?nf(sum("r")):"–",k?(D.nilai&&D.src==="inv"?rp(sum("rv"))+" nilai stok":RK()[1]):"menunggu data",k&&'data-k="*r"']])+
   (R.length?`<p class="count">Ketuk angka di atas untuk melihat semua itemnya, atau ketuk ${DIM[D.dim].toLowerCase()} untuk melihat item paretonya.</p><ul class="list">${R.slice(0,st.lim).map(x=>`<li><button class="row" data-k="${esc(x.k)}"><span><b>${esc(label(D.dim,x.k))}</b><span class="m"><span class="k kA">A</span>${nf(x.a)} dari ${nf(x.n)} item${D.dim!=="zona"?" · "+x.z.map(tc).join(", "):""}</span>${k&&x.r?`<span class="badge ${D.src==="sales"?"b-bad":"b-warn"}">${nf(x.r)} ${D.src==="sales"?"item A stok habis":"item tidak laku"}</span>`:""}</span><span class="q">${D.nilai?`<b>${rp(x.t)}</b><span class="m">${pc(x.t/T)} dari total</span>`:`<b>${nf(x.n)}</b><span class="m">item</span>`}</span>${D.nilai?`<span class="bar"><i style="width:${Math.max(0,x.t/mx*100)}%"></i></span>`:""}</button></li>`).join("")}</ul>${R.length>st.lim?`<button class="btn more" data-more>Tampilkan lagi (${nf(R.length-st.lim)})</button>`:""}`:`<p class="nodata">Tidak ada yang cocok.</p>`)}
+
+/* tombol unduh daftar aksi: Team Leader mendapat zonanya, Manager memilih zona (tanpa zona = semua zona, dengan nilai stok) */
+const zAksi=()=>{const r=rute();return AK&&AK.zone||(r.dim==="zona"&&ZL[r.key]?r.key:r.dim==="zona"?"":st.z)||""};
+function kartuAksi(){
+  if(!AK||!D||D.kosong||!perlu())return "";const z=zAksi();
+  return `<div class="aksi"><div><b>Daftar aksi ${z?tc(z):"semua zona"}</b><span class="m">Excel: item terlaris yang stoknya kosong dan item tidak laku, dengan saran aksi${z?"":AK.nilai?" dan nilai stok (khusus Manager). Untuk Team Leader, pilih zonanya dulu":""}.</span></div>
+  <button type="button" data-aksi ${UN.sibuk?"disabled":""}>${UN.sibuk?"Menyiapkan…":"Unduh daftar aksi"}</button><p role="status" class="${UN.gagal?"bad":""}"${UN.msg?"":" hidden"}>${esc(UN.msg)}</p></div>`}
+async function unduhAksi(){
+  UN={sibuk:1};draw();
+  try{const h=await AKSI.unduh(zAksi());UN={msg:`${h.nama} terunduh: ${nf(h.a)} item terlaris yang stoknya kosong, ${nf(h.t)} item tidak laku.`}}
+  catch(e){UN={gagal:1,msg:e.net?"Tidak ada koneksi internet. Coba lagi saat sinyal ada.":e.message}}
+  draw()}
+SALES.access().then(a=>{if(a.role!=="staff"&&/^(all|zone)$/.test(a.scope)){AK={zone:a.scope==="zone"?a.zone:"",nilai:!/^(staff|team_leader)$/.test(a.role)};draw()}}).catch(()=>{/* bukan tim sales: tanpa tombol */});
 
 const isi=()=>st.g?D.r.filter(x=>tc(x[2]).toLowerCase().includes(st.g)):D.r;
 const saring=()=>{const q=st.q.toLowerCase().split(/\s+/).filter(Boolean);return isi().map((x,i)=>[x,i]).filter(([x])=>(!st.f||(st.f==="r"?risk(x):x[5]===st.f))&&q.every(w=>(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(w)))};
@@ -123,7 +140,7 @@ function draw(){
   $("main").innerHTML=(r.key?"":`<div class="seg" role="group" aria-label="Kelompok">${Object.keys(DIM).map(d=>`<button data-d="${d}" aria-pressed="${r.dim===d}">${DIM[d]}</button>`).join("")}</div>`)+
     (r.dim!=="zona"&&!(r.key&&r.dim==="kategori")&&!(siap&&D.kunci)?`<div class="chips" role="group" aria-label="Zona"><button data-z="" aria-pressed="${!st.z}">Semua zona</button>${Object.keys(ZL).map(z=>`<button data-z="${z}" aria-pressed="${st.z===z}">${tc(z)}</button>`).join("")}</div>`:"")+
     (r.key||r.dim==="brand"?`<input type="search" id="q" placeholder="${r.key?"Cari kode, nama, atau brand":"Cari brand"}" aria-label="Cari" value="${esc(st.q)}" autocomplete="off">`:"")+
-    (!D?`<p class="nodata">Memuat data…</p>`:D.kosong?`<p class="nodata">Data penjualan item dan stok belum diunggah.</p>`:(!D.r.length&&!r.key?`<p class="nodata">${S?"Penjualan item belum diunggah. Unggah Salper MTD di menu Sales Center.":"Stok belum diunggah. Unggah Stock Qty and Value di menu Inventory."}</p>`:r.key?rinci():ringkas())+sumber());
+    kartuAksi()+(!D?`<p class="nodata">Memuat data…</p>`:D.kosong?`<p class="nodata">Data penjualan item dan stok belum diunggah.</p>`:(!D.r.length&&!r.key?`<p class="nodata">${S?"Penjualan item belum diunggah. Unggah Salper MTD di menu Sales Center.":"Stok belum diunggah. Unggah Stock Qty and Value di menu Inventory."}</p>`:r.key?rinci():ringkas())+sumber());
   if(fo&&$("q")){$("q").focus();$("q").setSelectionRange(pos,pos)}
 }
 async function muat(){
@@ -136,13 +153,14 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(d.d!==undefined){location.hash=ke({src:r.src,dim:d.d})}
   else if(d.k!==undefined){dari=scrollY;bawa=semua(d.k)&&r.dim==="brand"?st.q.toLowerCase().trim():"";location.hash=ke({src:r.src,dim:r.dim,key:d.k})}
   else if(d.back!==undefined)location.hash=ke({src:r.src,dim:r.dim});
-  else if(d.z!==undefined){st.z=d.z;st.lim=60;muat()}
+  else if(d.z!==undefined){st.z=d.z;st.lim=60;UN={};muat()}
   else if(d.f!==undefined){st.f=d.f;st.lim=60;draw();if(b.closest(".stats"))$("main").querySelector(".count").scrollIntoView()}
   else if(d.g!==undefined){st.g="";st.lim=60;draw()}
   else if(d.more!==undefined){st.lim+=100;draw()}
-  else if(d.csv!==undefined)csv()});
+  else if(d.csv!==undefined)csv();
+  else if(d.aksi!==undefined)unduhAksi()});
 document.addEventListener("input",e=>{if(e.target.id!=="q")return;clearTimeout(tm);st.q=e.target.value;tm=setTimeout(()=>{if(D){st.lim=60;draw()}},150)});
-addEventListener("hashchange",async()=>{const r=rute(),balik=last&&!r.key&&last===r.src+r.dim;clearTimeout(tm);Object.assign(st,{q:"",f:semua(r.key)?r.key.slice(1):"",g:bawa,lim:60});bawa="";last=r.key?r.src+r.dim:"";if(!balik)scrollTo(0,0);await muat();if(balik)scrollTo(0,dari)});
+addEventListener("hashchange",async()=>{if(!UN.sibuk)UN={};const r=rute(),balik=last&&!r.key&&last===r.src+r.dim;clearTimeout(tm);Object.assign(st,{q:"",f:semua(r.key)?r.key.slice(1):"",g:bawa,lim:60});bawa="";last=r.key?r.src+r.dim:"";if(!balik)scrollTo(0,0);await muat();if(balik)scrollTo(0,dari)});
 last=rute().key?rute().src+rute().dim:"";muat();
 }
 </script>
