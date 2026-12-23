@@ -60,13 +60,15 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   jadi dikoreksi saat diunggah (`inv_replen_nilai_`); bila ERP sudah benar, nilainya dipakai apa adanya. Migrasi: `0072_replenishment`.
 
 ## Jadwal update data
+Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.html#update` (`upList`); file Inventory diunggah di `inventory/#update`.
+
 | File | Menu | Kapan |
 |---|---|---|
 | KPI New Concept | Sales Center | sekali sebulan |
 | Salper MTD | Sales Center | rutin, satu-satunya file untuk update penjualan |
 | Stock Qty and Value, Stock Warehouse By Location | Inventory | rutin |
 | Transfer Request Status Detail | Inventory | rutin, untuk memantau barang indent di nota outstanding (`SALES.TRF`, nota MS dari kolom catatan) |
-| Replenishment Calculation by Date | Inventory › Replenishment | seminggu sekali, atau tiap hari untuk kontrol order |
+| Replenishment Calculation by Date | Inventory | rutin, untuk menu Replenishment |
 | Skema Incentive | Sales Center | sekali sebulan atau saat berubah |
 
 ## Analisa Pareto (`aplikasi-sales/pareto.html#sales` dan `#inventory`)
