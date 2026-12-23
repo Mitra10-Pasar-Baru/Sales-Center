@@ -101,6 +101,8 @@ h1,h2,h3,.num{font-family:var(--f);letter-spacing:0}
 .kpi span{font-size:12.5px;color:var(--mute);display:block}
 .kpi .num{font-size:20px;font-weight:700;white-space:nowrap;display:block;margin-top:2px}
 .kpi small{font-size:12px;color:var(--mute)}
+button.kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;position:relative}button.kpi::after{content:"›";position:absolute;right:11px;top:7px;font-size:18px;line-height:1.2;color:var(--acc)}button.kpi:hover,button.kpi:focus-visible{border-color:var(--acc)}
+.sheet .r2{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.sheet .r2 span{color:var(--mute)}
 .bar{height:10px;background:var(--soft);border-radius:6px;position:relative;overflow:visible;border:1px solid var(--line)}
 .bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--acc)}
 .bar>u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
@@ -435,10 +437,10 @@ function viewHome(p,P,T,st){
    <div class="big">${rp(P.perDay)}</div>
    <div class="row"><span>Sisa <b>${P.left} hari</b> sampai ${MO.days} ${MO.lab} (termasuk hari ini)</span><span>${last}</span></div></div>
   <div class="kpis">
-   <div class="kpi"><span>Target bulan</span><b class="num">${rpS(P.g)}</b><small>${esc(ZN[p.z])} · ${esc(tc(p.k))}</small></div>
-   <div class="kpi"><span>Tercapai s.d. ${D>1?dlab(D-1,{day:"numeric",month:"short"}):"-"}</span><b class="num">${rpS(P.ach)}</b><small>${pc(P.pct)} dari target</small></div>
-   <div class="kpi"><span>Sisa target</span><b class="num">${rpS(P.rem)}</b><small>awal bulan ${rpS(P.base)}/hari</small></div>
-   <div class="kpi"><span>Proyeksi akhir bulan</span><b class="num">${pc(P.proj/P.g)}</b><small>kalau ritme tetap</small></div>
+   <button type="button" class="kpi" data-msg="kpi:0" aria-haspopup="dialog"><span>Target bulan</span><b class="num">${rpS(P.g)}</b><small>${esc(ZN[p.z])} · ${esc(tc(p.k))}</small></button>
+   <button type="button" class="kpi" data-msg="kpi:1" aria-haspopup="dialog"><span>Tercapai s.d. ${D>1?dlab(D-1,{day:"numeric",month:"short"}):"-"}</span><b class="num">${rpS(P.ach)}</b><small>${pc(P.pct)} dari target</small></button>
+   <button type="button" class="kpi" data-msg="kpi:2" aria-haspopup="dialog"><span>Sisa target</span><b class="num">${rpS(P.rem)}</b><small>awal bulan ${rpS(P.base)}/hari</small></button>
+   <button type="button" class="kpi" data-msg="kpi:3" aria-haspopup="dialog"><span>Proyeksi akhir bulan</span><b class="num">${pc(P.proj/P.g)}</b><small>kalau ritme tetap</small></button>
   </div>
   <div class="card"><h3>Posisi bulan ini <span class="pill ${P.status[1]}">${P.status[0]}</span><small>Garis hitam = posisi waktu (${pc(P.elapsed)} bulan sudah lewat)</small></h3>
    <div class="bar"><i style="width:${Math.min(100,P.pct*100)}%"></i><u style="left:${P.elapsed*100}%"></u></div>
@@ -543,7 +545,20 @@ function draw(reset){
   const bb=stage.querySelector(".bbar span");if(bb)bb.textContent="sales.pasarbaru / "+S.tab;
   if(S.tab==="tgt"){drawCum(p,P);calc(P)}
 }
+/* kartu angka di Beranda: rincian hari per hari dan cara hitungnya */
+function kpiSheet(i,p,P){
+  const A=MO.arr(p),D=S.D,row=(a,b)=>`<div class="r2"><span>${a}</span><b class="num">${b}</b></div>`,hari=d=>dlab(d,{weekday:"short",day:"numeric",month:"short"});
+  const wk=[[1,7],[8,14],[15,21],[22,MO.days]],sum=(a,b)=>A.slice(a-1,Math.min(b,P.done)).reduce((s,x)=>s+(x||0),0);
+  const X=[
+    ["Target bulan",rpS(P.g),row("Target per hari, awal bulan",rpS(P.base))+wk.map(([a,b])=>row(`Tanggal ${a}–${b}`,rpS(P.g*(b-a+1)/MO.days))).join("")],
+    ["Tercapai",rpS(P.ach)+" · "+pc(P.pct)+" dari target",wk.filter(([a])=>a<=P.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,P.done)}`,rpS(sum(a,b)))).join("")+`<h3 style="margin:14px 0 6px">Per hari</h3>`+(P.done?Array.from({length:P.done},(_,k)=>P.done-k).map(d=>row(hari(d),`<span style="color:${(A[d-1]||0)>=P.base?"var(--good)":"inherit"}">${rpS(A[d-1]||0)}</span>`)).join("")+`<p style="font-size:12.5px;color:var(--mute)">Hijau = mencapai target harian awal bulan ${rpS(P.base)}.</p>`:"Belum ada penjualan.")],
+    ["Sisa target",rpS(P.rem),row("Target bulan",rpS(P.g))+row("Tercapai",rpS(P.ach))+row("Sisa target",rpS(P.rem))+row("Sisa hari, termasuk hari ini",P.left+" hari")+row("Harus terjual per hari",rpS(P.perDay))+row("Target per hari, awal bulan",rpS(P.base))],
+    ["Proyeksi akhir bulan",pc(P.proj/P.g)+" dari target",row("Tercapai",rpS(P.ach))+row("Rata-rata per hari",rpS(P.done?P.ach/P.done:0))+row("Proyeksi akhir bulan",rpS(P.proj))+row("Target bulan",rpS(P.g))+row(P.proj>=P.g?"Lebih dari target":"Kurang dari target",rpS(Math.abs(P.proj-P.g)))]
+  ][i];if(!X)return "";
+  return `<div class="sheet" data-close="1"><div role="dialog" aria-label="${X[0]}"><h3 style="margin:0">${X[0]}</h3><small style="color:var(--mute);display:block;margin-bottom:10px">${X[1]}</small>${X[2]}<div class="acts" style="margin-top:12px"><button class="btn pri" data-go="tgt">Buka halaman Target</button><button class="btn" data-close="1">Tutup</button></div></div></div>`;
+}
 function sheet(p,T){
+  if(String(S.sheet).startsWith("kpi:"))return kpiSheet(+S.sheet.slice(4),p,perf(p,S.D));
   const t=T.find(x=>x.id===S.sheet);if(!t)return "";const c=contact(t);
   return `<div class="sheet" data-close="1"><div role="dialog" aria-label="Pesan follow up"><h3 style="margin:0">Pesan untuk ${esc(c.who)}</h3><small style="color:var(--mute)">${esc(c.how)}</small><pre id="msgTxt">${esc(msg(t,p))}</pre><p style="font-size:12.5px;color:var(--mute);margin:0 0 10px">WhatsApp terbuka dengan pesan sudah terisi. Pilih kontak ${esc(c.who)}, lalu kirim.</p><div class="acts"><a class="btn pri" href="https://wa.me/?text=${encodeURIComponent(msg(t,p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a><button class="btn" data-copy="1">Salin pesan</button><button class="btn" data-done="${t.id}">Tandai sudah follow up</button><button class="btn" data-close="1">Tutup</button></div></div></div>`;
 }

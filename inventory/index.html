@@ -21,6 +21,10 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 40px}
 .b-ok{background:var(--okSoft);color:var(--ok)}.b-warn{background:var(--warnSoft);color:var(--warn)}.b-bad{background:var(--badSoft);color:var(--bad)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:#fff;border:1px solid var(--b3);border-top:3px solid var(--c);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
 .stats>div{padding:10px 12px;box-shadow:-1px -1px 0 var(--b3)}
+.stats>button{font:inherit;color:inherit;text-align:left;background:#fff;border:0;padding:10px 24px 10px 12px;box-shadow:-1px -1px 0 var(--b3);cursor:pointer;position:relative}
+.stats>button::after{content:"›";position:absolute;right:10px;top:6px;font-size:18px;line-height:1.2;color:var(--c)}
+.stats>button:hover,.stats>button[aria-pressed=true]{background:var(--cs)}.stats>button:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.count{scroll-margin-top:70px}
 .stats span,.stats small{display:block;font-size:12px;color:var(--mute)}.stats b{display:block;font-size:20px;line-height:1.25;white-space:nowrap}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -63,7 +67,7 @@ body.rpl{--c:#0b6b74;--cs:#e4f2f3}
 .bar{display:block;height:8px;border-radius:4px;margin-top:3px;min-width:2px}.num{font-weight:600;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .days{display:grid;gap:8px;align-items:end}.days button{border:0;background:none;padding:0;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;height:150px;font-size:12px;text-align:center}.days i{display:block;background:#dfa347;border-radius:6px 6px 0 0;min-height:3px}.days .now i{background:var(--c)}.days b{font-size:14px}
 .lv{position:relative;height:14px;background:var(--b2);border-radius:7px;margin:36px 0 32px}.lv i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:7px}.lv s{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.lv span{position:absolute;font-size:12.5px;white-space:nowrap}
-@media(max-width:620px){.rpl .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rpl .stats>div{padding:9px 8px}.rpl .stats b{font-size:15px}.zone,.list button.zone{gap:4px 9px}.do b{font-size:26px}}
+@media(max-width:620px){.rpl .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rpl .stats>button{padding:9px 14px 9px 8px}.rpl .stats>button::after{right:5px}.rpl .stats b{font-size:15px}.zone,.list button.zone{gap:4px 9px}.do b{font-size:26px}}
 </style>
 </head>
 <body>
@@ -93,7 +97,7 @@ const P={
 const NM={stok:"Stock Qty and Value",lokasi:"Report Stock Warehouse By Location",transfer:"Transfer Request Status Detail",replen:"Replenishment Calculation by Date"};
 const rute=()=>location.hash.replace(/^#\/?/,"").split("/"),cur=()=>{const h=rute()[0];return P[h]?h:"stok"};
 let A=null;const D={},IX={},ER={};
-const st={q:"",c:"",f:"",z:"",v:"",h:"",lim:50};
+const st={q:"",c:"",f:"",s:"",g:"",z:"",v:"",h:"",lim:50};
 
 /* ---------- muat data: dari HP bila belum berubah, selain itu dari database ---------- */
 const busy={};
@@ -114,7 +118,10 @@ const cari=(q,...f)=>{const s=f.join(" ").toLowerCase();return q.every(w=>s.incl
 const kata=()=>st.q.toLowerCase().split(/\s+/).filter(Boolean);
 
 /* ---------- potongan tampilan ---------- */
-const stats=a=>`<div class="stats">${a.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||""}</small></div>`).join("")}</div>`;
+/* kartu rekap: isi ke-4 = atribut tombol, kartu bisa diklik untuk menampilkan datanya di daftar */
+const stats=a=>`<div class="stats">${a.map(x=>x[3]?`<button type="button" ${x[3]}><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||""}</small></button>`:`<div><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||""}</small></div>`).join("")}</div>`;
+const kS=v=>`data-s="${v}" aria-pressed="${st.s===v}"`,kF=v=>`data-f="${v}" aria-pressed="${st.f===v}"`,kG=v=>`data-g="${v}" aria-pressed="${st.g===v}"`;
+const nama=k=>(a,b)=>String(a[k]).localeCompare(String(b[k]));
 const chips=a=>`<div class="chips">${a.map(([v,l])=>`<button data-f="${v}" aria-pressed="${st.f===v}">${l}</button>`).join("")}</div>`;
 const alat=(ph,cats,semua)=>`<div class="filters"><input type="search" id="q" placeholder="${ph}" aria-label="${ph}" value="${esc(st.q)}" autocomplete="off"><select id="kat" aria-label="${semua}"><option value="">${semua}</option>${cats.map(([v,l])=>`<option value="${v}"${st.c===String(v)?" selected":""}>${esc(l)}</option>`).join("")}</select></div>`;
 const urut=a=>a.map((l,i)=>[i,tc(l)]).sort((x,y)=>x[1]<y[1]?-1:1);
@@ -131,18 +138,20 @@ const V={
     const R=d.r.map((x,i)=>i).filter(i=>{const x=d.r[i];return (!st.c||x[0]===+st.c)&&(!st.f||(st.f==="min"?x[5]<0:st.f==="blok"?x[7]:W&&beda(x)))&&cari(q,x[3],x[4],d.b[x[2]],d.s[x[1]])});
     let tq=0,tv=0,mn=0;R.forEach(i=>{tq+=d.r[i][5];if(d.r[i][5]<0)mn++;if(d.v)tv+=d.v[i]});
     R.sort((a,b)=>d.r[b][5]-d.r[a][5]);if(st.f==="min")R.reverse();
+    const nl=d.v&&st.s==="nilai";if(nl)R.sort((a,b)=>d.v[b]-d.v[a]);else if(st.s==="nama")R.sort((a,b)=>nama(4)(d.r[a],d.r[b]));
     return alat("Cari kode, nama, atau brand",urut(d.c),"Semua kategori")+chips([["","Semua"],["min","Stok minus"],["blok","Blocked"],...(W?[["beda","Beda dengan WMS"]]:[])])+
-      stats([["Item",nf(R.length)],["Total qty",nf(tq)],...(d.v?[["Nilai stok",rp(tv),"harga modal"]]:[]),["Stok minus",nf(mn),"item"]])+
-      daftar(R,i=>{const x=d.r[i],w=W&&W.get(x[3]);return `<li><button data-no="${esc(x[3])}"><span><b>${esc(x[4])}</b><span class="m">${esc(x[3])} · ${esc(tc(d.b[x[2]]))} · ${esc(tc(d.c[x[0]]))}${x[7]?' <span class="badge b-bad">Blocked</span>':""}</span></span><span class="q"><b class="${x[5]<0?"neg":""}">${nf(x[5])}</b> ${esc(d.u[x[6]])}${W?`<span class="m">WMS ${nf(w?wmsQ(w):0)}</span>`:""}${d.v?`<span class="m">${rp(d.v[i])}</span>`:""}</span></button></li>`},"item")+src("stok")},
+      stats([["Item",nf(R.length),"",kS("nama")],["Total qty",nf(tq),"",kS("qty")],...(d.v?[["Nilai stok",rp(tv),"harga modal",kS("nilai")]]:[]),["Stok minus",nf(mn),"item",kF("min")]])+
+      daftar(R,i=>{const x=d.r[i],w=W&&W.get(x[3]);return `<li><button data-no="${esc(x[3])}"><span><b>${esc(x[4])}</b><span class="m">${esc(x[3])} · ${esc(tc(d.b[x[2]]))} · ${esc(tc(d.c[x[0]]))}${x[7]?' <span class="badge b-bad">Blocked</span>':""}</span></span><span class="q"><b class="${x[5]<0?"neg":""}">${nf(x[5])}</b> ${esc(d.u[x[6]])}${W?`<span class="m">WMS ${nf(w?wmsQ(w):0)}</span>`:""}${d.v?`<span class="m">${rp(d.v[i])}</span>`:""}</span></button></li>`},"item, urut "+(nl?"nilai stok terbesar":st.s==="nama"?"nama A–Z":st.f==="min"?"paling minus":"qty terbanyak"))+src("stok")},
   lokasi(){
     const d=D.lokasi,q=kata(),R=[];const zn=st.c===""?-1:+st.c;const ls=new Set();let tq=0;
     for(const x of d.r){
       let L=x[5];if(zn>=0)L=L.filter(l=>l[1]===zn);if(!L.length)continue;
       if(q.length&&!cari(q,x[0],x[1],x[4])){L=L.filter(l=>cari(q,d.l[l[0]]));if(!L.length)continue}
       R.push([x,L]);for(const l of L){ls.add(l[0]);tq+=l[2]}}
+    if(st.s==="nama")R.sort((a,b)=>nama(1)(a[0],b[0]));if(st.s==="qty"){const t=new Map(R.map(r=>[r,r[1].reduce((s,l)=>s+l[2],0)]));R.sort((a,b)=>t.get(b)-t.get(a))}
     return alat("Cari kode, nama, barcode, atau kode lokasi",urut(d.z),"Semua area")+
-      stats([["Item",nf(R.length)],["Lokasi terisi",nf(ls.size)],["Qty di WMS",nf(tq)]])+
-      daftar(R,([x,L])=>`<li><button data-no="${esc(x[0])}"><span><b>${esc(x[1])}</b><span class="m">${esc(x[0])} · ${esc(tc(d.c[x[2]]))}</span></span><span class="q"><b>${nf(L.reduce((s,l)=>s+l[2],0))}</b> ${esc(d.u[x[3]])}</span><span class="locs">${L.slice(0,8).map(l=>locB(d,l)).join("")}${L.length>8?`<span class="loc">+${L.length-8} lokasi</span>`:""}</span></button></li>`,"item")+
+      stats([["Item",nf(R.length),"",kS("nama")],["Lokasi terisi",nf(ls.size),"",kG("lok")],["Qty di WMS",nf(tq),"",kS("qty")]])+(st.g==="lok"?perLok(d,R):
+      daftar(R,([x,L])=>`<li><button data-no="${esc(x[0])}"><span><b>${esc(x[1])}</b><span class="m">${esc(x[0])} · ${esc(tc(d.c[x[2]]))}</span></span><span class="q"><b>${nf(L.reduce((s,l)=>s+l[2],0))}</b> ${esc(d.u[x[3]])}</span><span class="locs">${L.slice(0,8).map(l=>locB(d,l)).join("")}${L.length>8?`<span class="loc">+${L.length-8} lokasi</span>`:""}</span></button></li>`,"item"+(st.s==="nama"?", urut nama A–Z":st.s==="qty"?", urut qty terbanyak":"")))+
       `<p class="m" style="margin:8px 2px">Biru = lokasi display. Angka di samping kode lokasi adalah qty di lokasi itu.</p>`+src("lokasi")},
   outstanding(){
     const d=D.transfer,q=kata(),kur=x=>/^closed/i.test(d.s[x[3]])&&x[9]<x[10];
@@ -150,10 +159,11 @@ const V={
     const n=f=>d.r.reduce((s,x)=>s+(F[f](x)?1:0),0);
     const R=d.r.filter(x=>F[st.f](x)&&(!st.c||x[6]===+st.c)&&cari(q,x[0],x[7],x[8],x[11],d.p[x[5]]));
     R.sort((a,b)=>st.f?(b[1]<a[1]?-1:b[1]>a[1]?1:0):(a[1]<b[1]?-1:a[1]>b[1]?1:0));
+    if(st.s==="sisa")R.sort((a,b)=>b[10]-b[9]-a[10]+a[9]);if(st.s==="lama")R.sort((a,b)=>(a[1]||"9")<(b[1]||"9")?-1:(a[1]||"9")>(b[1]||"9")?1:0);
     const lama=R.length?R.reduce((m,x)=>x[1]&&x[1]<m?x[1]:m,"9999"):"";
     return alat("Cari kode, nama item, no TR, atau catatan",urut(d.c),"Semua kategori")+chips([["",`Belum dikirim (${nf(n(""))})`],["nota",`Untuk nota pelanggan (${nf(n("nota"))})`],["kurang",`Dikirim kurang (${nf(n("kurang"))})`],["kirim",`Sudah dikirim (${nf(n("kirim"))})`],["batal",`Batal (${nf(n("batal"))})`]])+
-      stats([["Baris item",nf(R.length)],["No TR",nf(new Set(R.map(x=>x[0])).size)],["Qty belum dikirim",nf(R.reduce((s,x)=>s+x[10]-x[9],0)),"dari order "+nf(R.reduce((s,x)=>s+x[10],0))],["Order terlama",R.length?fd(lama):"–"]])+
-      daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris")+
+      stats([["Baris item",nf(R.length),"",kS("semua")],["No TR",nf(new Set(R.map(x=>x[0])).size),"",kG("tr")],["Qty belum dikirim",nf(R.reduce((s,x)=>s+x[10]-x[9],0)),"dari order "+nf(R.reduce((s,x)=>s+x[10],0)),kS("sisa")],["Order terlama",R.length?fd(lama):"–","",kS("lama")]])+(st.g==="tr"?perTR(R):
+      daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris"+(st.s==="sisa"?", urut qty belum dikirim terbanyak":st.s==="lama"?", urut order terlama":"")))+
       `<p class="m" style="margin:8px 2px">Transfer dari ${esc(d.f.join(", "))}${d.per?`, tanggal order ${fd(d.per[0])} s.d. ${fd(d.per[1])}`:""}. "Sudah dikirim" berarti sudah keluar dari DC; laporan ini tidak memuat tanggal terima di toko.</p>`+src("transfer")},
   replenishment(){return RP.halaman(D.replen,bagian())+src("replen")},
   update(){
@@ -165,6 +175,12 @@ const V={
     <button class="btn" id="save" disabled>${svg(P.update.i)} Simpan ke database</button><div id="msg"></div>`}
 };
 const stB=(d,x)=>{const s=d.s[x[3]];return `<span class="badge ${/^cancel/i.test(s)?"b-bad":buka(x)?"b-warn":"b-ok"}">${esc(s)}</span>`};
+
+/* ---------- daftar per lokasi dan per no TR (dari kartu rekap); ketuk satu baris untuk melihat itemnya ---------- */
+function perLok(d,R){const m=new Map();for(const [,L] of R)for(const l of L){const o=m.get(l[0])||{l:d.l[l[0]],z:d.z[l[1]],n:0,q:0};o.n++;o.q+=l[2];m.set(l[0],o)}
+  return daftar([...m.values()].sort((a,b)=>b.q-a.q),o=>`<li><button data-cari="${esc(o.l)}"><span><b>${esc(o.l)}</b><span class="m">${esc(tc(o.z))} · ${nf(o.n)} item</span></span><span class="q"><b>${nf(o.q)}</b></span></button></li>`,"lokasi, urut qty terbanyak")}
+function perTR(R){const m=new Map();for(const x of R){const o=m.get(x[0])||{t:x[0],o:x[1],n:0,s:0,q:0};o.n++;o.s+=x[10]-x[9];o.q+=x[10];m.set(x[0],o)}
+  return daftar([...m.values()].sort((a,b)=>(a.o||"9")<(b.o||"9")?-1:(a.o||"9")>(b.o||"9")?1:0),o=>`<li><button data-cari="${esc(o.t)}"><span><b>${esc(o.t)}</b><span class="m">Order ${fd(o.o)} · ${nf(o.n)} item</span></span><span class="q"><b>${nf(o.s)}</b><span class="m">belum dikirim, order ${nf(o.q)}</span></span></button></li>`,"no TR, urut order terlama")}
 
 /* ---------- rincian item: stok, lokasi, transfer ---------- */
 let open=null;
@@ -213,7 +229,7 @@ function draw(){
   const k=cur(),dk=P[k].k||k;
   const rt=k==="replenishment"?k+"/"+bagian():k;
   // pindah bagian di Replenishment: filter zona, vendor, hari dan kata cari tetap dipakai
-  if(rt!==last){Object.assign(st,last.split("/")[0]===k?{f:"",lim:50}:{q:"",c:"",f:"",z:"",v:"",h:"",lim:50});last=rt;scrollTo(0,0);tutup()}
+  if(rt!==last){Object.assign(st,last.split("/")[0]===k?{f:"",s:"",g:"",lim:50}:{q:"",c:"",f:"",s:"",g:"",z:"",v:"",h:"",lim:50});last=rt;scrollTo(0,0);tutup()}
   document.body.classList.toggle("rpl",k==="replenishment");
   const s=A.sets[dk];$("navT").textContent=P[k].t;document.title=P[k].t+" · Inventory";$("navIc").innerHTML=svg(P[k].i);
   $("navS").textContent=k==="update"?"Team Leader sampai Manager":s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
@@ -225,10 +241,13 @@ function draw(){
 }
 async function ambil(){const k=cur(),dk=P[k].k||k;if(k==="update")return draw();draw();await load(dk);draw();
   await Promise.all(["stok","lokasi","transfer"].filter(x=>!D[x]).map(load));if(cur()!=="update")draw()}
-const main=$("main");let tm;
+const main=$("main");let tm;const keDaftar=()=>{const e=main.querySelector(".count");if(e)e.scrollIntoView()};
 main.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.no!==undefined){dari=b.dataset.no;sheet(dari)}
   else if(b.dataset.set){st[b.dataset.set]=b.dataset.val;st.lim=50;if(b.dataset.ke)location.hash="replenishment/"+b.dataset.ke;else draw()}
+  else if(b.dataset.cari!==undefined){Object.assign(st,{q:b.dataset.cari,g:"",lim:50});draw();keDaftar()}
+  else if(b.closest(".stats")){const x=b.dataset,lagi=b.getAttribute("aria-pressed")==="true";
+    if(x.f!==undefined)Object.assign(st,{f:lagi?"":x.f,g:""});else if(x.g)st.g=lagi?"":x.g;else Object.assign(st,{s:lagi?"":x.s,g:""});st.lim=50;draw();keDaftar()}
   else if(b.dataset.f!==undefined){st.f=b.dataset.f;st.lim=50;draw()}
   else if(b.dataset.more!==undefined){st.lim+=100;draw()}
   else if(b.id==="save")simpan()});

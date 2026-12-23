@@ -22,9 +22,11 @@ window.REPLEN = ({ esc, tc, nf, rp, fd, st }) => {
   const jalan = x => (x.po ? B('PO vendor ' + nf(x.po), 'ok') : '') + (x.tr ? B('TR dari DC ' + nf(x.tr), 'ok') : '') + (x.to ? B('TO dikirim ' + nf(x.to), 'ok') : '');
   const saran = x => x.qp ? B(`Diorder sistem ${fd(D.d).replace(/ \d{4}$/, '')}: ${nf(x.qp)}`, 'ok') : x.sg ? B('Saran sistem ' + nf(x.sg)) : '';
   const kepala = x => `<b>${esc(x.nm)}</b><span class="m">${esc(x.no)} · ${esc(tc(x.vd))} · order ${HR[x.hr] || '–'}</span>`;
-  const stats = a => `<div class="stats">${a.filter(Boolean).map(x => `<div><span>${x[0]}</span><b>${x[1]}</b><small>${x[2] || ''}</small></div>`).join('')}</div>`;
+  const stats = a => `<div class="stats">${a.filter(Boolean).map(x => `<button type="button" ${x[3]}><span>${x[0]}</span><b>${x[1]}</b><small>${x[2] || ''}</small></button>`).join('')}</div>`;
+  const kF = v => `data-f="${v}" aria-pressed="${st.f === v}"`, kS = v => `data-s="${v}" aria-pressed="${st.s === v}"`;
+  const perJual = R => { if (D.j && st.s === 'jl') R.sort((a, b) => b.jl - a.jl); };
   const chips = a => `<div class="chips">${a.map(([v, l]) => `<button data-f="${v}" aria-pressed="${st.f === v}">${l}</button>`).join('')}</div>`;
-  const daftar = (R, row) => `<p class="count">${nf(R.length)} item</p>` + (R.length ? `<ul class="list">${R.slice(0, st.lim).map(x => `<li><button data-no="${esc(x.no)}">${row(x)}</button></li>`).join('')}</ul>${R.length > st.lim ? `<button class="more" data-more>Tampilkan ${nf(Math.min(100, R.length - st.lim))} lagi</button>` : ''}` : '<p class="nodata">Tidak ada item yang cocok dengan filter ini.</p>');
+  const daftar = (R, row) => `<p class="count">${nf(R.length)} item${st.s === 'jl' ? ', urut penjualan terbesar' : st.s === 'nilai' ? ', urut nilai kelebihan terbesar' : ''}</p>` + (R.length ? `<ul class="list">${R.slice(0, st.lim).map(x => `<li><button data-no="${esc(x.no)}">${row(x)}</button></li>`).join('')}</ul>${R.length > st.lim ? `<button class="more" data-more>Tampilkan ${nf(Math.min(100, R.length - st.lim))} lagi</button>` : ''}` : '<p class="nodata">Tidak ada item yang cocok dengan filter ini.</p>');
   const saring = (A, F) => ({ R: A.filter(F[st.f] || F['']), n: k => nf(A.filter(F[k]).length) });
 
   const V = {
@@ -45,16 +47,16 @@ window.REPLEN = ({ esc, tc, nf, rp, fd, st }) => {
     },
     stockout() {
       const { R, n } = saring(I.filter(x => x.l === 1 && cocok(x)), { '': () => 1, tak: x => !x.jln, ada: x => x.jln, min: x => x.q < 0 });
-      R.sort((a, b) => !!a.jln - !!b.jln || a.i - b.i);
+      R.sort((a, b) => !!a.jln - !!b.jln || a.i - b.i); perJual(R);
       return chips([['', `Semua (${n('')})`], ['tak', `Belum ada barang jalan (${n('tak')})`], ['ada', `Barang jalan (${n('ada')})`], ['min', `Stok minus (${n('min')})`]]) +
-        stats([['Pareto stockout', nf(R.length), 'item'], D.j && ['Penjualan item ini', rp(sum(R, 'jl')), per()], ['Belum ada barang jalan', nf(R.filter(x => !x.jln).length), 'item']]) +
+        stats([['Pareto stockout', nf(R.length), 'item', kF('')], D.j && ['Penjualan item ini', rp(sum(R, 'jl')), per(), kS('jl')], ['Belum ada barang jalan', nf(R.filter(x => !x.jln).length), 'item', kF('tak')]]) +
         daftar(R, x => `<span>${kepala(x)}${jalan(x) || B('Belum ada PO atau transfer', 'bad')}${saran(x)}</span><span class="q"><b class="neg">${nf(x.q)}</b>${D.j ? `<span class="m">jual ${rp(x.jl)}</span>` : ''}</span>`);
     },
     order() {
-      const { R, n } = saring(I.filter(x => x.l === 2 && cocok(x)), { '': () => 1, kini: x => x.hr === KINI || x.hr === 0, tujuh: x => x.cov != null && x.cov <= 7, mandek });
-      return chips([['', `Semua (${n('')})`], ['kini', `Jadwal ${HR[KINI]} (${n('kini')})`], ['tujuh', `Cukup 7 hari atau kurang (${n('tujuh')})`], ['mandek', `Tidak disarankan sistem (${n('mandek')})`]]) +
+      const { R, n } = saring(I.filter(x => x.l === 2 && cocok(x)), { '': () => 1, kini: x => x.hr === KINI || x.hr === 0, tujuh: x => x.cov != null && x.cov <= 7, mandek, sys: x => x.qp }); perJual(R);
+      return chips([['', `Semua (${n('')})`], ['kini', `Jadwal ${HR[KINI]} (${n('kini')})`], ['tujuh', `Cukup 7 hari atau kurang (${n('tujuh')})`], ['mandek', `Tidak disarankan sistem (${n('mandek')})`], ['sys', `Sudah diorder sistem (${n('sys')})`]]) +
         (st.f === 'mandek' ? '<p class="note warn">Stok item ini sudah di titik order, tetapi sistem menyarankan 0. Biasanya karena stok sudah sama dengan atau di atas stok maksimum, jadi setting maksimumnya perlu ditinjau.</p>' : '') +
-        stats([['Perlu diorder', nf(R.length), 'item'], D.j && ['Penjualan item ini', rp(sum(R, 'jl')), per()], ['Sudah diorder sistem', nf(R.filter(x => x.qp).length), 'item, ' + fd(D.d)]]) +
+        stats([['Perlu diorder', nf(R.length), 'item', kF('')], D.j && ['Penjualan item ini', rp(sum(R, 'jl')), per(), kS('jl')], ['Sudah diorder sistem', nf(R.filter(x => x.qp).length), 'item, ' + fd(D.d), kF('sys')]]) +
         daftar(R, x => `<span>${kepala(x)}${mandek(x) ? B('Saran sistem 0, maks ' + nf(x.mx), 'bad') : saran(x)}</span><span class="q"><b>${nf(x.q)}</b><span class="m">titik order ${nf(x.rop)}</span>${hari(x) ? `<span class="m">cukup ${hari(x)}</span>` : ''}</span>`);
     },
     berlebih() {
@@ -62,7 +64,7 @@ window.REPLEN = ({ esc, tc, nf, rp, fd, st }) => {
       R.sort((a, b) => D.v ? b.ovv - a.ovv : b.ov - a.ov);
       return chips([['', `Semua (${n('')})`], ['mati', `Tidak terjual ${sejak()} (${n('mati')})`], ['par', `Barang pareto (${n('par')})`], ['jalan', `Masih ada barang jalan (${n('jalan')})`]]) +
         (st.f === 'par' ? '<p class="note warn">Barang pareto yang melebihi maksimum belum tentu bermasalah. Bisa jadi stok maksimumnya terlalu kecil. Lihat berapa hari stoknya cukup.</p>' : '') +
-        stats([['Stok berlebih', nf(R.length), 'item'], D.v && ['Nilai kelebihan', rp(sum(R, 'ovv')), 'harga modal'], D.v ? ['Tidak terjual', rp(sum(R.filter(x => !x.jual), 'ovv')), sejak()] : ['Tidak terjual', nf(R.filter(x => !x.jual).length), 'item ' + sejak()]]) +
+        stats([['Stok berlebih', nf(R.length), 'item', kF('')], D.v && ['Nilai kelebihan', rp(sum(R, 'ovv')), 'harga modal', kS('nilai')], D.v ? ['Tidak terjual', rp(sum(R.filter(x => !x.jual), 'ovv')), sejak(), kF('mati')] : ['Tidak terjual', nf(R.filter(x => !x.jual).length), 'item ' + sejak(), kF('mati')]]) +
         daftar(R, x => `<span>${kepala(x)}${!x.jual ? B('Tidak terjual ' + sejak(), 'bad') : x.par ? B('Pareto', 'ok') : ''}${jalan(x)}</span><span class="q"><b>${D.v ? rp(x.ovv) : '+' + nf(x.ov)}</b><span class="m">lebih ${nf(x.ov)} dari stok ${nf(x.q)}</span>${hari(x) ? `<span class="m">cukup ${hari(x)}</span>` : ''}</span>`);
     },
     vendor() {
