@@ -142,8 +142,9 @@ const V={
       `<p class="m" style="margin:8px 2px">Transfer dari ${esc(d.f.join(", "))}${d.per?`, tanggal order ${fd(d.per[0])} s.d. ${fd(d.per[1])}`:""}. "Sudah dikirim" berarti sudah keluar dari DC; laporan ini tidak memuat tanggal terima di toko.</p>`+src("transfer")},
   update(){
     if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
-    return `<p style="margin-top:0">Pilih satu, dua, atau ketiga file sekaligus. Jenis file dikenali otomatis, dan data lama jenis itu diganti.</p>
-    <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
+    return `<p style="margin-top:0">Yang rutin diperbarui ada 2 file: <b>${NM.stok}</b> dan <b>${NM.lokasi}</b>. Pilih keduanya sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
+    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date bulan lalu hanya mengisi riwayat bulan itu, stok terkini tidak berubah.</p>
+    <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b>${k==="transfer"?" (opsional)":""}<span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
     <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
     <button class="btn" id="save" disabled>${svg(P.update.i)} Simpan ke database</button><div id="msg"></div>`}
 };
@@ -178,13 +179,13 @@ async function baca(files){
   for(const f of files){msg(h+`<p class="note">Membaca ${esc(f.name)}…</p>`);await nap();
     try{const r=INV.olah(XLSX.read(await f.arrayBuffer())),i=r.info;if(PEND.some(p=>p.key===r.key))throw new Error("jenis file ini sudah dipilih.");
       const s=A.sets[r.key],tua=s&&s.meta.t&&r.meta.t&&r.meta.t<s.meta.t;PEND.push({...r,files:[f.name]});
-      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
+      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
     catch(e){h+=`<p class="note err">${esc(f.name)}: ${esc(e.message)}</p>`}}
   msg(h);if($("save"))$("save").disabled=!PEND.length}
 async function simpan(){
   const b=$("save"),J=PEND;b.disabled=true;PEND=[];let h="";
   for(const p of J){msg(h+`<p class="note">Menyimpan ${NM[p.key]}…</p>`);
-    try{await SALES.rpc("inv_upload",{p_key:p.key,p_meta:p.meta,p_data:p.data,p_files:p.files});delete D[p.key];h+=`<p class="note ok">${NM[p.key]} tersimpan.</p>`}
+    try{const o=await SALES.rpc("inv_upload",{p_key:p.key,p_meta:p.meta,p_data:p.data,p_files:p.files});delete D[p.key];h+=`<p class="note ok">${NM[p.key]} tersimpan${o&&o.riwayat?` sebagai riwayat stok ${fd(p.meta.d)}. Stok terkini tidak berubah`:""}.</p>`}
     catch(e){PEND.push(p);h+=`<p class="note err">${NM[p.key]} gagal disimpan: ${esc(e.message)}</p>`}}
   try{A=await SALES.rpcC("inv_access")}catch(e){/* daftar diperbarui saat halaman dibuka lagi */}
   draw();msg(h);if($("save"))$("save").disabled=!PEND.length}

@@ -326,7 +326,7 @@ function realStock(p){
     const st=q==null?"Tanpa data stok":x[8]?"Diblokir":q<0?"Stok minus":q===0?"Habis":cover!=null&&cover<7?"Menipis":sk<=0?"Tidak laku":"Ready";
     return {code:x[4],nm:x[5],sub:STK.s[x[1]],mb:STK.m[x[3]],q,uom:STK.u[x[7]]||"",sk,sh:sk/tot,wk:dq*7,cover,pr:x[11],blk:x[8],st}});
   items.sort((a,b)=>b.sk-a.sk||(b.q||0)-(a.q||0));
-  let cum=0;items.forEach(x=>{x.cls=x.sk<=0?"-":cum<.7?"A":cum<.9?"B":"C";cum+=x.sh});
+  let cum=0;items.forEach(x=>{x.cls=x.sk<=0?"-":cum<.8?"A":cum<.95?"B":"C";cum+=x.sh});
   const nost=items.filter(x=>x.q==null&&x.sk>0);
   return realCache[key]={items,fb,nost:nost.length,nostSh:nost.reduce((s,x)=>s+x.sh,0)};
 }
@@ -484,7 +484,7 @@ function viewStok(p,RS){
   return `<div class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">${RS.fb?esc(tc(p.k))+" · semua brand":esc(brandName(p))+(p.b==="PRIVATE BRAND"?" · "+esc(tc(p.k)):"")}<small>Stok per ${esc(STK.d)} · pareto dari penjualan ${esc(STK.sd)}</small></h3></div><span class="pill p-good">Data asli</span></div>
   ${RS.nost?`<div class="card" style="background:var(--warnSoft);border-color:transparent;font-size:13px">${RS.nost.toLocaleString("id-ID")} item yang terjual (${pc(RS.nostSh)} penjualan brand ini) tidak ada di laporan stok, kemungkinan barang konsinyasi. Pareto tetap tampil, stoknya menunggu laporan stok konsinyasi.</div>`:""}
   <input class="search" id="q" placeholder="Cari nama atau kode barang" value="${esc(S.q)}">
-  <div class="chips">${[["all","Semua"],["A","Pareto A"],["ready","Ready"],["low","Habis / menipis"],["dead","Tidak laku 74 hr"]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S.f===k}">${l} ${c[k].toLocaleString("id-ID")}</button>`).join("")}</div>
+  <div class="chips">${[["all","Semua"],["A","Pareto A"],["ready","Ready"],["low","Habis / menipis"],["dead","Tidak laku "+(STK.days||0)+" hr"]].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S.f===k}">${l} ${c[k].toLocaleString("id-ID")}</button>`).join("")}</div>
   <div class="card" id="stokList">${stokList(st,RS.fb)}</div>
   <p style="font-size:12.5px;color:var(--mute)">Harga = rata-rata harga jual (termasuk PPN) dari transaksi. Laku/mgg = rata-rata qty terjual per minggu. Cukup = stok ÷ rata-rata jual per hari. Stok minus perlu dicek ke admin stok.</p>`;
 }

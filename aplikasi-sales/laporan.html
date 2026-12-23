@@ -179,12 +179,12 @@ const ALL=()=>A.scope==="all";
 
 /* ---------- sumber data ---------- */
 const SETS={
-  kpi:{t:"KPI New Concept",f:"New Concept Kpi Tl Com 2026 - <BULAN>.xlsx",keys:k=>k.startsWith("harian:")||k.startsWith("laporan:"),d:"Target bulan, penjualan harian per salesperson, rekap kategori, brand, Private Brand dan Protection. Dipakai Dashboard, Target, Target/Growth Master Brand, Target/Growth PB, Achievement, Rekap MIPRO, Skema Incentive dan Aplikasi Sales."},
-  stok:{t:"Stok & penjualan item",f:"Stock Qty and Value.xlsx + Sales Detail Report (.xlsx, atau .csv By Salesperson; beberapa bulan)",keys:k=>k==="stok",d:"Stok per item dan harga jual rata-rata (penjualan 3 bulan terakhir). Cukup sekali dengan Sales Detail Report beberapa bulan; sesudahnya penjualan bulan berjalan diperbarui otomatis setiap unggah Salper MTD. Dipakai Aplikasi Sales menu Stok dan untuk menaksir nilai nota outstanding."},
-  salper:{t:"Salper MTD",f:"Sales Detail Report By Salesperson (.csv/.xlsx), tanggal 1 s.d. hari ini",keys:k=>k.startsWith("laporan:"),files:()=>L&&L.s2?L.s2.files:[],at:()=>L&&L.s2?{at:L.s2.at,by:L.s2.by}:null,d:"Penjualan per salesperson per hari, dari tanggal 1 sampai kemarin. Memperbarui aktual harian dan MTD, achievement dan target harian sisa di atas data KPI bulan yang sama. Penjualan hari ini (belum lengkap) tidak dihitung."},
+  kpi:{t:"KPI New Concept",j:"Sekali sebulan, di awal bulan.",f:"New Concept Kpi Tl Com 2026 - <BULAN>.xlsx",keys:k=>k.startsWith("harian:")||k.startsWith("laporan:"),d:"Target bulan, penjualan harian per salesperson, rekap kategori, brand, Private Brand dan Protection. Dipakai Dashboard, Target, Target/Growth Master Brand, Target/Growth PB, Achievement, Rekap MIPRO, Skema Incentive dan Aplikasi Sales."},
+  stok:{t:"Riwayat penjualan item 3 bulan",j:"Tidak rutin. Hanya untuk mengisi bulan yang belum ada; bulan berjalan ikut Salper MTD.",f:"Sales Detail Report beberapa bulan (.csv/.xlsx)",keys:k=>k==="stok",d:"Penjualan per item per bulan untuk menu Stok dan Analisa Pareto. Server menyimpan 3 bulan terakhir, bulan yang lebih lama dihapus otomatis. Jumlah stok diambil dari file Stock Qty and Value yang diunggah di menu INVENTORY."},
+  salper:{t:"Salper MTD",j:"Rutin, setiap kali ingin memperbarui penjualan.",f:"Sales Detail Report By Salesperson (.csv/.xlsx), tanggal 1 s.d. hari ini",keys:k=>k.startsWith("laporan:"),files:()=>L&&L.s2?L.s2.files:[],at:()=>L&&L.s2?{at:L.s2.at,by:L.s2.by}:null,d:"Penjualan per salesperson per hari, dari tanggal 1 sampai kemarin. Memperbarui aktual harian dan MTD, achievement dan target harian sisa di atas data KPI bulan yang sama. Penjualan hari ini (belum lengkap) tidak dihitung. Penjualan per item untuk menu Stok dan Analisa Pareto ikut diperbarui."},
   os:{t:"Nota outstanding",f:"Report Outstanding Nota Penjualan WMS dan NAV.xlsx",keys:k=>k==="os",d:"Nota penjualan yang belum selesai dikirim. Dipakai Outstanding Sales by Sales Person dan Aplikasi Sales menu Transaksi."},
   fokus:{t:"Daftar Item Fokus",f:"file Excel bebas (sheet pertama, baris judul kolom)",keys:k=>k==="fokus",d:"Daftar item fokus apa adanya. Kolom Kategori, Zona atau Nama Sales (bila ada) dipakai untuk membatasi siapa yang bisa melihat."},
-  skema:{t:"Skema Incentive",f:"file Excel bebas (sheet pertama, baris judul kolom)",keys:k=>k==="skema",d:"Tabel ketentuan insentif sales (persentase, syarat achievement, dsb.)."}
+  skema:{t:"Skema Incentive",j:"Sekali sebulan, atau saat ketentuannya berubah.",f:"file Excel bebas (sheet pertama, baris judul kolom)",keys:k=>k==="skema",d:"Tabel ketentuan insentif sales (persentase, syarat achievement, dsb.)."}
 };
 const s2f=()=>L&&L.s2?L.s2.files||[]:[];
 const setInfo=s=>{const S=SETS[s];if(S.at){const x=S.at();return x?[x]:[]}const a=(A.sets||[]).filter(x=>S.keys(x.key)).sort((x,y)=>x.at<y.at?1:-1);
@@ -617,7 +617,7 @@ const readWb=async f=>{await loadX();return XLSX.read(await f.arrayBuffer(),{cel
 const UPS={
   kpi:{inputs:[["f1","File KPI New Concept bulan berjalan (.xlsx)",0]]},
   salper:{inputs:[["f1","Sales Detail Report By Salesperson, tanggal 1 s.d. hari ini (.csv/.xlsx)",0]]},
-  stok:{inputs:[["f1","Stock Qty and Value (.xlsx)",0],["f2","Sales Detail Report, boleh beberapa file/bulan (.xlsx/.csv)",1],["f3","Opsional: Salper MTD (Sales Detail Report By Salesperson .csv) untuk menandai item Private Brand",0]]},
+  stok:{inputs:[["f1","Sales Detail Report, boleh beberapa file; satu bulan hanya di satu file (.csv/.xlsx)",1]]},
   os:{inputs:[["f1","Report Outstanding Nota Penjualan WMS dan NAV (.xlsx)",0]]},
   fokus:{inputs:[["f1","File daftar item fokus (.xlsx/.csv)",0]]},
   skema:{inputs:[["f1","File tabel skema incentive (.xlsx/.csv)",0]]}
@@ -627,7 +627,7 @@ function upView(){
   if(!A.upload)return empty("upload","Khusus Team Leader sampai Manager","Update data hanya bisa dilakukan oleh Team Leader, Manager dan Store Manager.");
   const want=(location.hash.split("/")[1]||"");const list=SETS[want]?[want]:Object.keys(SETS);
   return `${want&&SETS[want]?`<p style="margin:0 0 10px"><a href="#update">Lihat semua jenis data</a></p>`:""}`+list.map(k=>{const S=SETS[k],a=setInfo(k);const files=setFiles(k);
-    return `<div class="up-set" id="up-${k}"><h2>${S.t}</h2><p class="sub">${S.d}</p>
+    return `<div class="up-set" id="up-${k}"><h2>${S.t}</h2><p class="sub">${S.d}</p>${S.j?`<p class="sub"><b>Jadwal update:</b> ${S.j}</p>`:""}
     <p class="sub"><b>Nama file yang dipakai:</b> ${files.length?files.map(f=>`<code>${esc(f)}</code>`).join(" "):"belum ada"}${a[0]?` · diunggah ${esc(fdt(a[0].at))}${a[0].by?" oleh "+esc(tc(a[0].by)):""}`:""}<br><b>Format file:</b> ${esc(S.f)}</p>
     ${UPS[k].inputs.map(([id,lab,multi])=>`<label for="${k}-${id}">${lab}</label><input type="file" id="${k}-${id}" accept=".xlsx,.xls,.csv"${multi?" multiple":""}>`).join("")}
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-proc="${k}">${svg("upload")} Baca file</button><button class="btn ghost" data-save="${k}" ${PEND[k]?"":"disabled"}>Simpan ke database</button></div>
@@ -656,15 +656,12 @@ async function proc(k){
           (luar.length&&!isPJ()?` ${luar.length} kode salesperson tidak ada di KPI (${rp(Object.keys(r.sp).filter(id=>!ids.has(id)).reduce((s,id)=>s+r.sp[id].a,0))}), hanya masuk total kategori.`:"")+
           (r.nul?` Penjualan tanpa salesperson ${rp(r.nul)} masuk total kategori.`:"")+
           ` Target bulan tetap dari KPI; aktual, budget MTD, achievement, growth, brand, IPD/UPT dan MIPRO diperbarui.`};
-      // penjualan per item untuk menu Stok: ganti bulan berjalan, stok per item tetap dari upload Stock Qty and Value terakhir
-      msg(k,"Membaca data stok…");const st=await SALES.rpc("sales_get",{p_kind:"stokfull"}).catch(()=>null);
-      if(st&&st.r){const m=OLAH.stokMerge(st,R,new Date());p.up=[["stok","stok",{d:m.d,sd:m.sd},m,[(st.files||[])[0]||"Stock Qty and Value.xlsx",f.name]]];
-        p.txt+=` Penjualan per item (menu Stok) ikut diperbarui: ${esc(m.sd)}${st.mo?"":" (bulan sebelumnya belum tersimpan, jadi rata-rata memakai bulan ini saja)"}; jumlah stok tetap per ${esc(m.d||"-")}.`}
-      else p.txt+=` Data stok belum ada, jadi menu Stok belum ikut diperbarui.`}
-    else if(k==="stok"){const f2=fl(k,"f2");if(!f2.length)throw new Error("Pilih juga Sales Detail Report (minimal satu file).");
-      const ws=await readWb(f1[0]);const rd=async f=>/\.csv$/i.test(f.name)||/^text\//.test(f.type)?OLAH.csvRows(new TextDecoder("windows-1252").decode(await f.arrayBuffer())):await readWb(f);
-      const wsales=[];for(const f of f2)wsales.push(await rd(f));const f3=fl(k,"f3"),wm=[];for(const f of f3)wm.push(await rd(f));const r=OLAH.stok(ws,wsales,wm);
-      p={files:[f1[0].name,...f2.map(f=>f.name),...f3.map(f=>f.name)],jobs:[["stok","stok",{d:r.d,sd:r.sd},r]],txt:`Stok per ${esc(r.d||"-")}: ${r.r.length} item, penjualan ${esc(r.sd)} (${r.days} hari).${r.tb||f3.length?"":" <b>Catatan:</b> file penjualan ini tidak punya kolom Master Type Brand, jadi item Private Brand belum tertandai. Tambahkan file Salper MTD di kolom opsional supaya menu Stok salesperson Private Brand terisi."}`}}
+      // penjualan per item bulan ini untuk menu Stok & Analisa Pareto (server menyimpan 3 bulan terakhir)
+      const it=OLAH.itemJual([R],new Date());p.post.push(["item_jual_simpan",{p_bulan:it.bulan,p_sc:it.sc,p_files:[f.name]}]);
+      p.txt+=` Penjualan ${nf(it.n,0)} item untuk menu Stok dan Analisa Pareto ikut diperbarui.`}
+    else if(k==="stok"){const R=[];for(const f of f1)R.push(/\.csv$/i.test(f.name)||/^text\//.test(f.type)?OLAH.csvRows(new TextDecoder("windows-1252").decode(await f.arrayBuffer())):await readWb(f));
+      const r=OLAH.itemJual(R,new Date()),nm=f1.map(f=>f.name);
+      p={files:nm,rpc:["item_jual_simpan",{p_bulan:r.bulan,p_sc:r.sc,p_files:nm}],txt:`<b>${esc(r.sd)}</b>: ${nf(r.n,0)} item, ${rp(r.tot)} tanpa PPN (di luar Miscellaneous). Per bulan: ${r.bulan.map(b=>`${esc(b.ym)} ${rp(b.r.reduce((s,x)=>s+x[6],0))}`).join(", ")}. Data bulan-bulan itu akan diganti; server hanya menyimpan 3 bulan terakhir.`}}
     else if(k==="os"){msg(k,"Membaca file dan data stok untuk harga…");const sk=await SALES.get("stok").catch(()=>null);const ppl=H.length?H[H.length-1].p:[];
       const r=OLAH.os(await readWb(f1[0]),sk,ppl);const un=r.n.filter(o=>!o.sid).length;
       p={files:[f1[0].name],jobs:[["os","os",{d:r.d},r]],txt:`Data per ${esc(fd(r.d))}: ${r.n.length} nota, ${r.n.reduce((s,o)=>s+o.l.length,0)} baris barang. ${un?un+" nota belum cocok dengan nama salesperson.":"Semua nota cocok dengan salesperson."}${sk?"":" Data stok belum ada, nilai nota tidak bisa ditaksir."}`}}
@@ -674,7 +671,7 @@ async function proc(k){
   }catch(e){msg(k,esc(e.message||e),"err")}
 }
 async function save(k){const p=PEND[k];if(!p)return;const sv=document.querySelector(`[data-save="${k}"]`);if(sv)sv.disabled=true;msg(k,"Menyimpan…");
-  try{if(p.rpc){await SALES.rpc(p.rpc[0],p.rpc[1]);for(const [key,kind,meta,data,fs] of p.up||[])await SALES.upload(key,kind,meta,data,fs)}else for(const [key,kind,meta,data] of p.jobs)await SALES.upload(key,kind,meta,data,p.files);for(const [n,a] of p.post||[])await SALES.rpc(n,a);PEND[k]=null;
+  try{if(p.rpc)await SALES.rpc(p.rpc[0],p.rpc[1]);else for(const [key,kind,meta,data] of p.jobs)await SALES.upload(key,kind,meta,data,p.files);for(const [n,a] of p.post||[])await SALES.rpc(n,a);PEND[k]=null;
     PEND_SAVED=1;try{await reload()}catch(e){if(!e.net)throw e}finally{PEND_SAVED=0}msg(k,"Tersimpan. File: "+p.files.map(f=>"<code>"+esc(f)+"</code>").join(" ")+". Semua halaman Sales Center sekarang memakai data ini.","ok")}
   catch(e){msg(k,"Gagal menyimpan: "+esc(e.message||e),"err");if(sv)sv.disabled=false}}
 
