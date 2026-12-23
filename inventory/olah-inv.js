@@ -1,4 +1,4 @@
-/* Pengolah file Excel untuk menu INVENTORY (Stock Terupdate, Lokasi WMS, Outstanding).
+/* Pengolah file Excel untuk menu INVENTORY (Stock Terupdate, Lokasi WMS, Outstanding, Replenishment).
    Dipakai di browser (window.XLSX dari SheetJS) dan bisa diuji di Node (require('xlsx')).
    Workbook dibaca TANPA cellDates: tanggal berupa angka Excel supaya tidak bergeser karena zona waktu. */
 (function (root) {
@@ -76,15 +76,35 @@
     const pm = b.R.slice(0, b.h).flat().map(str).join(' ').match(/Order Date: (\S+) to (\S+?),/), per = pm ? [iso(pm[1]), iso(pm[2])] : null, t = cetak(b.R, b.h);
     return { key: 'transfer', meta: { t, n: r.length, buka }, data: { t, per, c: lc.a, s: ls.a, f: lf.a, p: lp.a, r }, info: { n: r.length, buka, sisa: r2(sisa) } };
   }
+  /* Replenishment Calculation by Date: satu baris per item. v = Over Stock Value apa adanya, dikoreksi di database (inv_replen_nilai_).
+     Urutan kolom r dijelaskan di fungsi database inv_replen_. vd = [nama vendor, lead time setting, rata-rata lead time nyata]. */
+  function replen(b) {
+    const C = kol(b.H, { st: 'Site No', dt: 'Date', c: 'Item Category', b: 'Item Brand', vd: 'Vendor Name', no: 'Item No', nm: 'Item Name', h: 'Order Day', q: 'Stock On Hand', mn: 'Minimum Stock', mx: 'Maximum Stock', ro: 'Reorder Point',
+      av: 'Average Sales', po: 'Outstanding PO', tr: 'Outstanding TR', to: 'Outstanding TO', sg: 'System Suggested Quantity', qp: 'Quantity PO', lt: 'Lead Time', la: 'Highest Avg Lead Time Actual', o: 'Over Stock Qty', v: 'Over Stock Value' });
+    const jd = b.R.slice(0, b.h).flat().map(str).join(' '), kt = jd.match(/Category: ([^,]+),/);
+    if (kt && !/ALL/i.test(kt[1])) throw new Error('Laporan ini hanya untuk kategori ' + kt[1] + '. Cetak ulang dengan Category (ALL).');
+    const HR = ['everyday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const lc = L(), lb = L(), lv = L(), r = [], v = [], ld = [], ada = new Set(); let d = null, po = 0;
+    for (const x of b.R.slice(b.h + 1)) { const no = str(x && x[C.no]); if (!no) continue; cekSite(x[C.st], 'Replenishment Calculation by Date');
+      if (ada.has(no)) throw new Error('Item ' + no + ' muncul dua kali. Cetak laporan untuk satu tanggal saja.'); ada.add(no);
+      d = d || iso(x[C.dt]); const h = HR.indexOf(str(x[C.h]).toLowerCase()), vi = lv.i(x[C.vd]), l = ld[vi] || (ld[vi] = [0, 0, 0]);
+      l[0]++; l[1] += num(x[C.lt]); l[2] += num(x[C.la]); if (num(x[C.qp]) > 0) po++;
+      r.push([lc.i(x[C.c]), lb.i(x[C.b]), vi, no, str(x[C.nm]), h, ...['q', 'mn', 'mx', 'ro', 'av', 'po', 'tr', 'to', 'sg', 'qp', 'lt', 'la', 'o'].map(k => r2(x[C[k]]))]); v.push(Math.round(num(x[C.v]))); }
+    if (!r.length) throw new Error('Tidak ada baris replenishment yang terbaca.');
+    if (!d) throw new Error('Tanggal replenishment tidak terbaca.');
+    const t = cetak(b.R, b.h) || d + ' 00:00';
+    return { key: 'replen', meta: { t, d, n: r.length }, data: { t, d, c: lc.a, b: lb.a, vd: lv.a.map((n, i) => [n, r2(ld[i][1] / ld[i][0]), r2(ld[i][2] / ld[i][0])]), r, v }, info: { n: r.length, vd: lv.a.length, po } };
+  }
   // status yang barangnya belum keluar dari DC
   const terbuka = s => !/^(closed|cancel|shipment completed)/i.test(s);
   // kenali jenis file dari judul kolomnya
   function olah(wb) {
     const b = baca(wb), has = n => b.H.includes(n);
+    if (has('reorder point') && has('system suggested quantity')) return replen(b);
     if (has('storage location id')) return lokasi(b);
     if (has('transfer request no') && has('shipped quantity')) return transfer(b);
     if (has('quantity') && has('blocked')) return stok(b);
-    throw new Error('File tidak dikenali. Pakai Stock Qty and Value, Report Stock Warehouse By Location, atau Transfer Request Status Detail.');
+    throw new Error('File tidak dikenali. Pakai Stock Qty and Value, Report Stock Warehouse By Location, Transfer Request Status Detail, atau Replenishment Calculation by Date.');
   }
   root.INV = { olah, terbuka, BLN };
   if (typeof module === 'object' && module.exports) module.exports = root.INV;
