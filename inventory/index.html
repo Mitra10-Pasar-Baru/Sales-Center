@@ -159,7 +159,7 @@ const V={
   update(){
     if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
     return `${rute()[1]==="sales"?`<p style="margin:0 0 10px"><a href="../aplikasi-sales/laporan.html#update">Kembali ke daftar data Sales Center</a></p>`:""}<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b>, <b>${NM.transfer}</b> dan <b>${NM.replen}</b>. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
-    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date bulan lalu hanya mengisi riwayat bulan itu, stok terkini tidak berubah. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan). File replenishment mengisi menu Replenishment; cetak dengan Category (ALL) dan satu tanggal.</p>
+    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok awal dan stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date lebih lama hanya mengisi riwayat, stok terkini tidak berubah; beberapa file stok dengan tanggal berbeda boleh dipilih sekaligus. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan). File replenishment mengisi menu Replenishment; cetak dengan Category (ALL) dan satu tanggal.</p>
     <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
     <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
     <button class="btn" id="save" disabled>${svg(P.update.i)} Simpan ke database</button><div id="msg"></div>`}
@@ -194,9 +194,9 @@ async function baca(files){
   PEND=[];$("save").disabled=true;let h="";
   try{await loadX()}catch(e){msg(`<p class="note err">${esc(e.message)}</p>`);return}
   for(const f of files){msg(h+`<p class="note">Membaca ${esc(f.name)}…</p>`);await nap();
-    try{const r=INV.olah(XLSX.read(await f.arrayBuffer())),i=r.info;if(PEND.some(p=>p.key===r.key))throw new Error("jenis file ini sudah dipilih.");
-      const s=A.sets[r.key],tua=s&&s.meta.t&&r.meta.t&&r.meta.t<s.meta.t;PEND.push({...r,files:[f.name]});
-      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:r.key==="replen"?`${nf(i.n)} item dari ${nf(i.vd)} vendor, ${nf(i.po)} item diorder sistem hari itu`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
+    try{const r=INV.olah(XLSX.read(await f.arrayBuffer())),i=r.info;if(PEND.some(p=>p.key===r.key&&(r.key!=="stok"||p.meta.d===r.meta.d)))throw new Error(r.key==="stok"?"stok tanggal ini sudah dipilih.":"jenis file ini sudah dipilih.");
+      const s=A.sets[r.key],riw=r.key==="stok"&&s&&r.meta.d<(s.meta.d||(s.meta.t||"").slice(0,10)),tua=!riw&&s&&s.meta.t&&r.meta.t&&r.meta.t<s.meta.t;PEND.push({...r,files:[f.name]});
+      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:r.key==="replen"?`${nf(i.n)} item dari ${nf(i.vd)} vendor, ${nf(i.po)} item diorder sistem hari itu`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${riw?"<br>Hanya masuk riwayat stok, stok terkini tidak berubah.":tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
     catch(e){h+=`<p class="note err">${esc(f.name)}: ${esc(e.message)}</p>`}}
   msg(h);if($("save"))$("save").disabled=!PEND.length}
 async function simpan(){
