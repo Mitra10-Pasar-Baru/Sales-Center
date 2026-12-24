@@ -49,6 +49,7 @@ h1{font-size:23px;line-height:1.2}h2{font-size:17px}.mt{color:var(--mute)}.s{fon
 .det{padding:16px;display:flex;flex-wrap:wrap;gap:18px;scroll-margin-top:10px}.det .fo{flex:1 1 190px;max-width:270px;display:flex;flex-direction:column;gap:10px}.det .fo button{border:0;padding:0;background:#dfe6ef;border-radius:10px;overflow:hidden;height:260px}.det .fo img{width:100%;height:100%;object-fit:cover;display:block}
 .det .is{flex:999 1 290px;display:flex;flex-direction:column;gap:14px}
 .isian{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.isian label{font-size:13px;font-weight:700}.isian input,.isian select,.isian textarea{display:block;width:100%;margin-top:5px;font-weight:400}.isian textarea{padding:10px 11px;min-height:70px}.isian .l{grid-column:1/-1}
+.baca{margin:0;display:grid;gap:10px}.baca dt{font-size:13px;font-weight:700}.baca dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}thead th{font-size:13px;background:var(--bg)}tbody th{font-weight:600}
 .kot{display:inline-block;width:13px;height:13px;border-radius:4px;border:1.5px solid #8a96a6;margin-right:3px;vertical-align:-2px}.kot.y{background:#1a7f37;border-color:#1a7f37}
 .wa{background:#dcf3e2;border-radius:12px;padding:14px;white-space:pre-wrap;max-height:420px;overflow:auto}
@@ -62,6 +63,12 @@ h1{font-size:23px;line-height:1.2}h2{font-size:17px}.mt{color:var(--mute)}.s{fon
 <main id="app"><p class="kosong">Memuat…</p></main>
 <input type="file" id="berkas" accept="image/*" capture="environment" hidden>
 <script src="../jembatan.js"></script>
+<script>
+/* Akun tamu ODOL (hanya melihat) disimpan terpisah dari login Aplikasi Absensi, jadi menu lain tidak ikut terbuka.
+   Login karyawan didahulukan, kecuali tamu masuk saat sesi karyawan itu sudah habis ("abai"). */
+(function(){ var g = function(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }, a = g('absensi-auth'), t = g('odol-tamu');
+  window.SB_AUTH_KEY = t && t.access_token && (!a || !a.access_token || t.abai === a.refresh_token) ? 'odol-tamu' : 'absensi-auth'; })();
+</script>
 <script src="../aplikasi-sales/sb.js"></script>
 <script src="leaflet/leaflet.js"></script>
 <script>
@@ -81,7 +88,7 @@ const tgl = (d, o) => new Date(d).toLocaleDateString('id-ID', { ...TZ, ...(o || 
 const iso = d => new Date(d).toLocaleDateString('en-CA', TZ);
 const PANJANG = { weekday:'long', day:'numeric', month:'long', year:'numeric' };
 const gmap = (a, b) => 'https://www.google.com/maps?q='+(+a).toFixed(6)+','+(+b).toFixed(6);
-const uid = () => { try { return JSON.parse(localStorage.getItem('absensi-auth')).user.id; } catch(e){ return null; } };
+const uid = () => { try { return JSON.parse(localStorage.getItem(window.SB_AUTH_KEY)).user.id; } catch(e){ return null; } };
 let aku = null, tab = 'foto';
 
 /* ---------- antrean kiriman di HP: foto disimpan dulu, dikirim begitu ada sinyal ---------- */
@@ -232,7 +239,7 @@ let L = { hari:7, saring:'Semua', pilih:null, data:[], tim:null }, peta = null, 
 async function lokasi(){
   app.innerHTML = '<p class="kosong">Memuat lokasi…</p>';
   try { const h = aku.today, d0 = new Date(h+'T00:00:00Z'); d0.setUTCDate(d0.getUTCDate() - (L.hari - 1));
-    const [d, t] = await Promise.all([S.rpc('odol_daftar', { p_dari:d0.toISOString().slice(0, 10), p_sampai:h }), L.tim || S.rpc('odol_tim')]); L.data = d; L.tim = t; }
+    const [d, t] = await Promise.all([S.rpc('odol_daftar', { p_dari:d0.toISOString().slice(0, 10), p_sampai:h }), L.tim || (aku.tamu ? [] : S.rpc('odol_tim'))]); L.data = d; L.tim = t; }
   catch(e){ if (tab === 'lokasi') gagal(e, lokasi); return; }
   if (tab !== 'lokasi') return;
   app.innerHTML = '<div class="lebar"><div class="alat"><label class="s"><b>Tampilkan</b> <select id="hari">'+[[1,'Hari ini'],[7,'7 hari terakhir'],[30,'30 hari terakhir'],[90,'90 hari terakhir']].map(x => '<option value="'+x[0]+'"'+(x[0] === L.hari ? ' selected' : '')+'>'+x[1]+'</option>').join('')+'</select></label><div class="chips" id="saring" role="group" aria-label="Saring status"></div></div>'+
@@ -263,17 +270,29 @@ function pilih(id, geser){
   L.pilih = id; const r = L.data.find(x => x.id === id), y = $('daftar').scrollTop; gambar(); $('daftar').scrollTop = y; peta.panTo([r.lat, r.lng]); detail();
   if (geser && innerWidth < 900) $('det').scrollIntoView({ behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
+const kepala = r => '<div class="fo"><button type="button" id="besar" aria-label="Perbesar foto"><img alt="Foto '+esc(r.jenis)+'" data-foto="'+esc(r.foto)+'"></button><a class="btn k g" href="'+gmap(r.lat, r.lng)+'" target="_blank" rel="noopener">'+ic('pin')+'Buka Google Maps</a></div>'+
+    '<div class="is"><div><h2 style="font-size:20px">'+esc(r.jenis)+(r.area ? ', '+esc(r.area) : '')+'</h2><p class="s mt">Difoto '+esc(r.oleh)+' ('+esc(r.zona)+'), '+tgl(r.at)+' pukul '+jam(r.at)+(r.akurasi ? ', akurasi '+r.akurasi+' m' : '')+'</p></div>';
+function pasangKepala(r, d){
+  d.querySelectorAll('img').forEach(pasangFoto);
+  $('besar').onclick = () => foto(r.foto).then(u => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lb'; b.setAttribute('aria-label', 'Tutup foto'); b.innerHTML = '<img alt="Foto lokasi" src="'+u+'">'; b.onclick = () => b.remove(); b.onkeydown = e => { if (e.key === 'Escape') b.remove(); }; document.body.append(b); b.focus(); }, () => {});
+}
+// tamu: isi follow up hanya dibaca (database juga menolak perubahan dari akun tamu)
+function detailTamu(r, d){
+  d.innerHTML = kepala(r)+'<div>'+lencana(r.status)+'</div><dl class="baca">'+
+    [['Ditugaskan ke', r.pic_nama], ['Nama proyek / pemilik', r.pemilik], ['Kontak mandor', r.kontak], ['Kebutuhan material', r.kebutuhan], ['Catatan', r.catatan]].map(f => '<div><dt>'+f[0]+'</dt><dd>'+(f[1] ? esc(f[1]) : '<span class="mt">Belum diisi</span>')+'</dd></div>').join('')+'</dl>'+
+    (r.ubah_at ? '<p class="s mt">Terakhir diubah '+esc(r.ubah_oleh)+', '+tgl(r.ubah_at)+' '+jam(r.ubah_at)+'</p>' : '')+'</div>';
+  pasangKepala(r, d);
+}
 function detail(){
   const r = L.data.find(x => x.id === L.pilih), d = $('det'); d.hidden = !r; if (!r) return;
+  if (aku.tamu) { detailTamu(r, d); return; }
   const Z = [...new Set(L.tim.map(t => t.zona))], ada = !r.pic || L.tim.some(t => t.id === r.pic);
-  d.innerHTML = '<div class="fo"><button type="button" id="besar" aria-label="Perbesar foto"><img alt="Foto '+esc(r.jenis)+'" data-foto="'+esc(r.foto)+'"></button><a class="btn k g" href="'+gmap(r.lat, r.lng)+'" target="_blank" rel="noopener">'+ic('pin')+'Buka Google Maps</a></div>'+
-    '<div class="is"><div><h2 style="font-size:20px">'+esc(r.jenis)+(r.area ? ', '+esc(r.area) : '')+'</h2><p class="s mt">Difoto '+esc(r.oleh)+' ('+esc(r.zona)+'), '+tgl(r.at)+' pukul '+jam(r.at)+(r.akurasi ? ', akurasi '+r.akurasi+' m' : '')+'</p></div>'+
+  d.innerHTML = kepala(r)+
     '<div class="chips" role="group" aria-label="Status follow up">'+Object.keys(ST).map(s => '<button type="button" aria-pressed="'+(s === r.status)+'" data-st="'+s+'">'+s+'</button>').join('')+'</div>'+
     '<form class="isian" id="isian"><label>Ditugaskan ke<select name="pic"><option value="">Pilih orang</option>'+(ada ? '' : '<option value="'+r.pic+'" selected>'+esc(r.pic_nama)+'</option>')+Z.map(z => '<optgroup label="'+esc(z)+'">'+L.tim.filter(t => t.zona === z).map(t => '<option value="'+t.id+'"'+(t.id === r.pic ? ' selected' : '')+'>'+esc(t.nama)+(t.tl ? ' (TL)' : '')+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
     [['pemilik','Nama proyek / pemilik','Diisi saat follow up'],['kontak','Kontak mandor','Nama dan nomor HP'],['kebutuhan','Kebutuhan material','Mis. keramik, cat, sanitair']].map(f => '<label>'+f[1]+'<input name="'+f[0]+'" maxlength="200" autocomplete="off" placeholder="'+f[2]+'" value="'+esc(r[f[0]])+'"></label>').join('')+
     '<label class="l">Catatan<textarea name="catatan" maxlength="1000">'+esc(r.catatan)+'</textarea></label><button class="btn k l">Simpan</button></form><p class="s mt" id="ket" role="status">'+(r.ubah_at ? 'Terakhir diubah '+esc(r.ubah_oleh)+', '+tgl(r.ubah_at)+' '+jam(r.ubah_at) : '')+'</p></div>';
-  d.querySelectorAll('img').forEach(pasangFoto);
-  $('besar').onclick = () => foto(r.foto).then(u => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lb'; b.setAttribute('aria-label', 'Tutup foto'); b.innerHTML = '<img alt="Foto lokasi" src="'+u+'">'; b.onclick = () => b.remove(); b.onkeydown = e => { if (e.key === 'Escape') b.remove(); }; document.body.append(b); b.focus(); }, () => {});
+  pasangKepala(r, d);
   const f = $('isian'), isi = () => { const o = {}; ['pic','pemilik','kontak','kebutuhan','catatan'].forEach(k => { if (f.elements[k].value.trim() !== (r[k] || '')) o[k] = f.elements[k].value; }); return o; };
   const simpanUbah = async o => {
     if (!Object.keys(o).length) { $('ket').textContent = 'Belum ada yang diubah.'; return; }
@@ -300,23 +319,44 @@ function gambarRekap(){
     '<div class="dua"><section class="kartu" style="flex:999 1 520px;overflow:hidden"><div style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><div><h2 style="font-size:20px">'+sudah.length+' dari '+wajib+' orang sudah setor</h2><p class="s mt">'+tg+'. Total '+lok+' lokasi'+(libur.length ? ', '+libur.length+' orang libur' : '')+'.</p></div><div class="chips">'+['Semua','Belum setor','Sudah setor'].map(s => '<button type="button" aria-pressed="'+(s === R.saring)+'" data-s="'+s+'">'+s+'</button>').join('')+'</div></div>'+
     '<div class="tbl"><table><thead><tr><th scope="col">Nama</th><th scope="col">Zona</th><th scope="col">'+(R.d.tanggal === aku.today ? 'Hari ini' : 'Tanggal ini')+'</th><th scope="col">Setor 7 hari terakhir</th></tr></thead><tbody>'+
     (T.map(o => '<tr><th scope="row">'+esc(o.nama)+(o.tl ? ' <span class="s mt">TL</span>' : '')+'</th><td>'+esc(o.zona)+'</td><td>'+(o.n ? '<span class="st" style="background:#dcf3e2;color:#14582b">'+o.n+' lokasi</span>' : o.libur ? '<span class="st" style="background:#e3e8ef;color:#4b5868">Libur</span>' : '<span class="st" style="background:#fde2e0;color:#a3160f">Belum setor</span>')+'</td><td style="white-space:nowrap">'+o.hari.map(h => '<span class="kot'+(h ? ' y' : '')+'"></span>').join('')+' '+o.hari.filter(Boolean).length+' hari</td></tr>').join('') || '<tr><td colspan="4" class="mt">Tidak ada nama di pilihan ini.</td></tr>')+'</tbody></table></div></section>'+
-    '<section class="kartu" style="flex:1 1 300px;padding:16px;display:flex;flex-direction:column;gap:12px"><div><h2>Pesan rekap untuk grup WA</h2><p class="s mt">Tersusun otomatis dari data rekap.</p></div><div class="wa" id="wa"></div><button type="button" class="btn k" id="salin">Salin pesan</button></section></div></div>';
-  $('wa').textContent = pesan;
+    (aku.tamu ? '' : '<section class="kartu" style="flex:1 1 300px;padding:16px;display:flex;flex-direction:column;gap:12px"><div><h2>Pesan rekap untuk grup WA</h2><p class="s mt">Tersusun otomatis dari data rekap.</p></div><div class="wa" id="wa"></div><button type="button" class="btn k" id="salin">Salin pesan</button></section>')+'</div></div>';
   $('tg').onchange = e => { if (e.target.value) { R.t = e.target.value; rekap(); } }; $('zn').onchange = e => { R.zona = e.target.value; gambarRekap(); };
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { R.saring = b.dataset.s; gambarRekap(); });
+  if (aku.tamu) return;
+  $('wa').textContent = pesan;
   $('salin').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(pesan); b.textContent = 'Pesan tersalin'; } catch(x){ const s = getSelection(); s.selectAllChildren($('wa')); b.textContent = document.execCommand('copy') ? 'Pesan tersalin' : 'Blok teks di atas lalu salin'; } };
 }
 
+/* ---------- akun tamu: hanya melihat ---------- */
+const FORM_TAMU = '<details class="kartu" style="padding:14px 16px"><summary style="font-weight:700;cursor:pointer">Masuk sebagai tamu</summary><form id="fTamu" class="isian" style="grid-template-columns:1fr;margin-top:12px"><label>Nama pengguna<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Kata sandi<input name="p" type="password" autocomplete="current-password" required></label><button class="btn k">Masuk</button><p class="s" id="ketTamu" role="alert" style="color:#a3160f"></p></form></details>';
+async function masukTamu(e){
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'), k = t => { b.disabled = false; $('ketTamu').textContent = t; };
+  b.disabled = true; $('ketTamu').textContent = '';
+  let r, j;
+  try { r = await fetch(S.SB_URL+'/auth/v1/token?grant_type=password', { method:'POST', headers:{ apikey:S.SB_KEY, 'content-type':'application/json' }, body:JSON.stringify({ email:f.elements.u.value.trim().toLowerCase()+'@tamu.mitra10pb.app', password:f.elements.p.value }) }); j = await r.json(); }
+  catch(x){ k('Tidak ada koneksi. Periksa internet, lalu coba lagi.'); return; }
+  if (!r.ok) { k(r.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.' : r.status >= 500 ? 'Server sedang bermasalah. Coba lagi sebentar.' : 'Nama pengguna atau kata sandi salah.'); return; }
+  let a = null; try { a = JSON.parse(localStorage.getItem('absensi-auth')); } catch(x){ /* abaikan */ }
+  localStorage.setItem('odol-tamu', JSON.stringify({ ...j, abai:a && a.refresh_token || null }));
+  location.reload();
+}
+async function keluarTamu(){
+  try { const t = await S.token(); await fetch(S.SB_URL+'/auth/v1/logout?scope=local', { method:'POST', headers:{ apikey:S.SB_KEY, Authorization:'Bearer '+t } }); } catch(x){ /* tetap keluar di HP ini */ }
+  localStorage.removeItem('odol-tamu'); location.reload();
+}
 function gagal(e, ulang){
   const login = e instanceof S.NoLogin;
-  app.innerHTML = '<div class="kecil"><h1>'+(login ? 'Masuk dulu' : e.net ? 'Tidak ada koneksi' : 'Belum bisa dibuka')+'</h1><p class="mt">'+esc(e.net ? 'Periksa internet, lalu coba lagi.' : e.message)+'</p>'+(login ? '<a class="btn" target="_top" href="../#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' : '<button type="button" class="btn" id="ulangi">Coba lagi</button>')+'</div>';
+  app.innerHTML = '<div class="kecil"><h1>'+(login ? 'Masuk dulu' : e.net ? 'Tidak ada koneksi' : 'Belum bisa dibuka')+'</h1><p class="mt">'+esc(e.net ? 'Periksa internet, lalu coba lagi.' : e.message)+'</p>'+(login ? '<a class="btn" target="_top" href="../#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' : '<button type="button" class="btn" id="ulangi">Coba lagi</button>')+(login ? FORM_TAMU : '')+'</div>';
+  if (login) $('fTamu').onsubmit = masukTamu;
   if ($('ulangi')) $('ulangi').onclick = ulang;
 }
 function buka(t){
-  if (!aku.tl) t = 'foto'; tab = t; kamStop(); gpsStop(); draf = null;
-  $('tabs').hidden = !aku.tl;
-  $('tabs').innerHTML = [['foto','Foto lokasi'],['lokasi','Lokasi dan follow up'],['rekap','Rekap harian']].map(x => '<button type="button" data-t="'+x[0]+'"'+(x[0] === t ? ' aria-current="page"' : '')+'>'+x[1]+'</button>').join('');
-  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { history.replaceState(null, '', '#'+b.dataset.t); buka(b.dataset.t); });
+  if (aku.tamu) { if (t === 'foto') t = 'lokasi'; } else if (!aku.tl) t = 'foto';
+  tab = t; kamStop(); gpsStop(); draf = null;
+  $('tabs').hidden = !aku.tl && !aku.tamu;
+  $('tabs').innerHTML = [['foto','Foto lokasi'],['lokasi','Lokasi dan follow up'],['rekap','Rekap harian']].filter(x => !aku.tamu || x[0] !== 'foto').map(x => '<button type="button" data-t="'+x[0]+'"'+(x[0] === t ? ' aria-current="page"' : '')+'>'+x[1]+'</button>').join('')+(aku.tamu ? '<button type="button" id="keluar" style="margin-left:auto">Keluar</button>' : '');
+  if (aku.tamu) $('keluar').onclick = keluarTamu;
+  $('tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { history.replaceState(null, '', '#'+b.dataset.t); buka(b.dataset.t); });
   ({ foto:beranda, lokasi, rekap })[t]();
 }
 async function mulai(){

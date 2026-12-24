@@ -2,7 +2,7 @@
    Data sales tidak disimpan di situs ini: hanya bisa dibaca lewat fungsi database setelah login,
    dan database yang membatasi isi data menurut peran & zona (sales_access, sales_get, sales_upload). */
 (function (root) {
-  const SB_URL = 'https://yxflpclvhoxjimeftmmr.supabase.co', SB_KEY = 'sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD', AUTH_KEY = 'absensi-auth';
+  const SB_URL = 'https://yxflpclvhoxjimeftmmr.supabase.co', SB_KEY = 'sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD', AUTH_KEY = root.SB_AUTH_KEY || 'absensi-auth';   // ODOL memakai kunci lain untuk akun tamu
   const ses = () => { try { const v = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return v && v.access_token ? v : null; } catch (e) { return null; } };
   // satu pembaruan token untuk semua permintaan yang berjalan bersamaan (refresh token hanya sekali pakai)
   let refP = null;

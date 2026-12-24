@@ -68,6 +68,9 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GPS dan waktunya tercatat otomatis, lalu Team Leader menindaklanjuti.
 - **Hak akses** (dijaga di database, `odol_scope_`): pengguna sama dengan Sales Center. Staff hanya mengirim foto + jenis bangunan dan melihat kirimannya sendiri.
   Daftar, peta, follow up dan rekap (`odol_daftar`, `odol_ubah`, `odol_rekap`) hanya Team Leader Sales, Manager, Store Manager dan HR.
+- **Akun tamu** (migrasi `0080_odol_tamu`, tabel `odol_tamu`): melihat daftar, peta, foto dan rekap seperti Team Leader, tanpa bisa mengirim, menugaskan atau mengubah (`odol_lihat` untuk membaca, `odol_wajib_tl_` untuk mengubah).
+  Tamu bukan karyawan (tidak ada di `employees`), jadi tidak masuk absensi dan rekap, dan ditolak menu lain yang perlu login. Masuk lewat "Masuk sebagai tamu" di halaman ODOL; sesinya disimpan terpisah (`odol-tamu`).
+  Kata sandi tidak boleh ditulis di repo ini. Menutup akses: `odol_tamu.aktif = false`.
 - **Data**: tabel `odol_lokasi`, foto di bucket tertutup `odol` (folder per orang, ± 100 KB per foto, plus gambar kecil `_k.jpg`). Migrasi: `0079_odol` (`odol/0079_odol.sql`).
 - Foto disimpan dulu di HP (IndexedDB `odol-antre`) dan dikirim ulang otomatis bila sinyal putus; `client_id` mencegah data ganda. Unggah foto tidak lewat jembatan WiFi kantor.
 - Nama wilayah dan peta memakai OpenStreetMap (gratis, tanpa kunci); tombol "Buka Google Maps" memakai titik koordinat. Leaflet 1.9.4 ada di `odol/leaflet/`.
