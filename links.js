@@ -101,7 +101,7 @@ window.SITE = {
     {
       id: "absensi",
       title: "ABSENSI",
-      subtitle: "Jadwal, istirahat & dinas luar",
+      subtitle: "Jadwal, istirahat, dinas luar & pemakaian HP",
       color: "blue",
       icon: "calendar",
       items: [
@@ -111,18 +111,21 @@ window.SITE = {
         { title: "Schedule", subtitle: "Jadwal kerja saya", url: "absensi/#/jadwal", embed: true },
         { title: "Perubahan Jadwal", subtitle: "Form tukar / ubah jadwal", url: "absensi/#/pengajuan/baru?type=tukar_jadwal", embed: true },
         { title: "Istirahat", subtitle: "Rekap istirahat & keluar hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=istirahat", embed: true },
-        { title: "Dinas Luar", subtitle: "Form izin dinas luar", url: "absensi/#/pengajuan/baru?type=dinas_luar", embed: true }
+        { title: "Dinas Luar", subtitle: "Form izin dinas luar", url: "absensi/#/pengajuan/baru?type=dinas_luar", embed: true },
+        { title: "Form Pemakaian HP", subtitle: "Ajukan izin pakai HP", url: "absensi/#/pengajuan/baru?type=pakai_hp", embed: true },
+        { title: "Rekap Pemakaian HP", subtitle: "Rekap izin pakai HP hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=hp", embed: true }
       ]
     },
     {
-      id: "pemakaian-hp",
-      title: "PEMAKAIAN HP",
-      subtitle: "Pencatatan penggunaan HP",
+      id: "odol",
+      title: "ODOL",
+      subtitle: "Foto & lokasi proyek, One Day One Location",
       color: "red",
-      icon: "phone",
+      icon: "pin",
+      direct: true, // langsung membuka aplikasinya, tanpa daftar sub menu
       items: [
-        { title: "Form Pemakaian HP", subtitle: "Ajukan izin pakai HP", url: "absensi/#/pengajuan/baru?type=pakai_hp", embed: true },
-        { title: "Rekap Pemakaian HP", subtitle: "Rekap izin pakai HP hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=hp", embed: true }
+        /* Aplikasi di folder odol/. Staff hanya foto + jenis bangunan; daftar, follow up dan rekap untuk Team Leader ke atas (dijaga database). */
+        { title: "Foto Lokasi", subtitle: "Foto bangunan, titik Google Maps tercatat otomatis (ODOL)", url: "odol/", embed: true }
       ]
     },
     {

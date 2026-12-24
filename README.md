@@ -1,6 +1,6 @@
 # Digital Sales Center · Mitra10 Pasar Baru
 
-Portal web tim toko: Sales Center, Inventory, Promotion, Absensi, Pemakaian HP.
+Portal web tim toko: Sales Center, Inventory, Promotion, Absensi (termasuk Pemakaian HP), ODOL.
 
 Alamat: https://mitra10-pasar-baru.github.io/Sales-Center/
 
