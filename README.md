@@ -64,6 +64,15 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   Nilai kelebihan dan penjualan (rupiah) hanya untuk HR, Manager dan Store Manager. Kolom *Over Stock Value* dari ERP dikalikan total nilai stok, bukan harga per unit,
   jadi dikoreksi saat diunggah (`inv_replen_nilai_`); bila ERP sudah benar, nilainya dipakai apa adanya. Migrasi: `0072_replenishment`.
 
+## Menu ODOL (folder `odol/`)
+One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GPS dan waktunya tercatat otomatis, lalu Team Leader menindaklanjuti.
+- **Hak akses** (dijaga di database, `odol_scope_`): pengguna sama dengan Sales Center. Staff hanya mengirim foto + jenis bangunan dan melihat kirimannya sendiri.
+  Daftar, peta, follow up dan rekap (`odol_daftar`, `odol_ubah`, `odol_rekap`) hanya Team Leader Sales, Manager, Store Manager dan HR.
+- **Data**: tabel `odol_lokasi`, foto di bucket tertutup `odol` (folder per orang, ± 100 KB per foto, plus gambar kecil `_k.jpg`). Migrasi: `0079_odol` (`odol/0079_odol.sql`).
+- Foto disimpan dulu di HP (IndexedDB `odol-antre`) dan dikirim ulang otomatis bila sinyal putus; `client_id` mencegah data ganda. Unggah foto tidak lewat jembatan WiFi kantor.
+- Nama wilayah dan peta memakai OpenStreetMap (gratis, tanpa kunci); tombol "Buka Google Maps" memakai titik koordinat. Leaflet 1.9.4 ada di `odol/leaflet/`.
+- Rekap harian menghitung semua tim Sales aktif; yang jadwalnya libur hari itu tidak dihitung belum setor.
+
 ## Jadwal update data
 Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.html#update` (`upList`); file Inventory diunggah di `inventory/#update`.
 

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ODOL · Mitra10 Pasar Baru</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+:root{color-scheme:light;--c:#0b4ea2;--cs:#e2ecfa;--y:#ffcc00;--ink:#1b2430;--mute:#5d6b7c;--line:#e3e8ef;--bg:#f4f6fa;--f:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--f)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+a{color:var(--c)}h1,h2,p{margin:0}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tabs{display:flex;gap:18px;overflow-x:auto;background:#fff;border-bottom:3px solid var(--c);padding:0 16px}
+.tabs button{flex:none;min-height:48px;padding:0 2px;border:0;background:none;font-weight:700;color:var(--mute)}
+.tabs button[aria-current]{color:var(--c);box-shadow:inset 0 -4px 0 var(--y)}
+.kecil{max-width:520px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.lebar{max-width:1240px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:23px;line-height:1.2}h2{font-size:17px}.mt{color:var(--mute)}.s{font-size:13px}
+.jepret{border:0;border-radius:20px;background:var(--c);color:#fff;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.jepret span{width:110px;height:110px;border-radius:50%;background:var(--y);color:#073a7a;display:grid;place-items:center}.jepret svg{width:56px;height:56px;stroke-width:1.7}
+.jepret b{font-size:22px}
+.pita{border-radius:12px;padding:13px 14px;background:#ffe9a8;color:#5c4300}.pita.ok{background:#dcf3e2;color:#14582b}.pita.err{background:#fde2e0;color:#8f130d}.pita.info{background:var(--cs);color:#083a79}
+.riw{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.riw div{flex:1}
+.st{font-size:12px;font-weight:700;padding:4px 9px;border-radius:7px;white-space:nowrap}
+.btn{min-height:52px;border:1.5px solid var(--c);border-radius:12px;background:var(--c);color:#fff;font-size:16px;font-weight:700;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none}
+.btn.g{background:#fff;color:var(--c)}.btn[disabled]{background:var(--line);border-color:var(--line);color:#4b5868;cursor:default}.btn.k{min-height:44px;font-size:14px}
+.penuh{position:fixed;inset:0;z-index:1000;background:#000;color:#fff;display:flex;flex-direction:column}
+.penuh video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.atas{position:relative;display:flex;justify-content:space-between;gap:8px;padding:12px}
+.atas>*{min-height:44px;border:0;border-radius:10px;padding:0 14px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;background:#1b2430;color:#fff}.atas .siap{background:#14582b}
+.bwh{position:relative;margin-top:auto;padding:16px 16px max(18px,env(safe-area-inset-bottom));background:#000;text-align:center;font-size:13px}
+.shut{display:block;margin:4px auto 14px;width:76px;height:76px;border-radius:50%;border:5px solid #000;box-shadow:0 0 0 4px #fff;background:#fff}.shut[disabled]{opacity:.4}
+.hasil{position:relative;margin:-16px -16px 0}.hasil img{display:block;width:100%;height:min(38vh,330px);object-fit:cover}.hasil button{position:absolute;right:12px;bottom:12px}
+.fakta{display:flex;gap:12px}.fakta svg{color:var(--c);margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 14px;border:1.5px solid #b9c6d8;border-radius:10px;background:#fff;font-weight:600}.chips button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.kirim{position:sticky;bottom:0;margin:0 -16px -16px;padding:12px 16px max(14px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}.kirim .btn{width:100%}
+.bulat{width:84px;height:84px;border-radius:50%;background:#1a7f37;color:#fff;display:grid;place-items:center;margin:18px auto 0}.bulat svg{width:46px;height:46px;stroke-width:3}.bulat.w{background:#ffe9a8;color:#6b4e00}
+.kartu{background:#fff;border:1px solid var(--line);border-radius:14px}
+.alat{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.alat select,.alat input,.isian input,.isian select,.isian textarea{min-height:44px;border:1px solid #b9c6d8;border-radius:9px;background:#fff;padding:0 11px;font-size:16px}
+.dua{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.daftar{flex:1 1 360px;overflow:auto;max-height:820px}.kanan{flex:999 1 480px;display:flex;flex-direction:column;gap:14px}
+.brs{width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;padding:10px 12px;display:flex;gap:12px;align-items:center}.brs[aria-pressed=true]{background:#edf3fc}.brs .t{flex:1}.brs .t *{display:block}
+.fk{width:52px;height:52px;border-radius:9px;object-fit:cover;background:#dfe6ef;flex:none}
+#peta{height:310px;border-radius:14px;z-index:0}
+.det{padding:16px;display:flex;flex-wrap:wrap;gap:18px;scroll-margin-top:10px}.det .fo{flex:1 1 190px;max-width:270px;display:flex;flex-direction:column;gap:10px}.det .fo button{border:0;padding:0;background:#dfe6ef;border-radius:10px;overflow:hidden;height:260px}.det .fo img{width:100%;height:100%;object-fit:cover;display:block}
+.det .is{flex:999 1 290px;display:flex;flex-direction:column;gap:14px}
+.isian{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.isian label{font-size:13px;font-weight:700}.isian input,.isian select,.isian textarea{display:block;width:100%;margin-top:5px;font-weight:400}.isian textarea{padding:10px 11px;min-height:70px}.isian .l{grid-column:1/-1}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}thead th{font-size:13px;background:var(--bg)}tbody th{font-weight:600}
+.kot{display:inline-block;width:13px;height:13px;border-radius:4px;border:1.5px solid #8a96a6;margin-right:3px;vertical-align:-2px}.kot.y{background:#1a7f37;border-color:#1a7f37}
+.wa{background:#dcf3e2;border-radius:12px;padding:14px;white-space:pre-wrap;max-height:420px;overflow:auto}
+.kosong{padding:30px 16px;color:var(--mute)}
+.lb{position:fixed;inset:0;z-index:1100;background:#0a1220;border:0;padding:0;display:grid;place-items:center;width:100%}.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.pin{background:none;border:0}
+</style>
+</head>
+<body>
+<nav class="tabs" id="tabs" aria-label="Menu ODOL" hidden></nav>
+<main id="app"><p class="kosong">Memuat…</p></main>
+<input type="file" id="berkas" accept="image/*" capture="environment" hidden>
+<script src="../jembatan.js"></script>
+<script src="../aplikasi-sales/sb.js"></script>
+<script src="leaflet/leaflet.js"></script>
+<script>
+(function(){
+'use strict';
+const S = window.SALES, app = document.getElementById('app'), $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = { cam:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>', pin:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  jam:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', org:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', ok:'<path d="M5 12l5 5 9-10"/>', off:'<path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM3 3l18 18"/>' };
+const ic = k => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+I[k]+'</svg>';
+const JENIS = ['Rumah tinggal','Ruko','Gedung bertingkat','Gudang / pabrik','Kos / apartemen','Fasilitas umum','Renovasi','Lainnya'];
+const ST = { 'Baru':['#0b4ea2','#e2ecfa','#0b4ea2'], 'Ditugaskan':['#6b4e00','#ffe9a8','#b77900'], 'Sudah dihubungi':['#4a3296','#ebe5fa','#6b4fc4'], 'Deal':['#14582b','#dcf3e2','#1a7f37'], 'Tidak lanjut':['#4b5868','#e3e8ef','#6f7c8c'] };
+const lencana = s => '<span class="st" style="color:'+ST[s][0]+';background:'+ST[s][1]+'">'+esc(s)+'</span>';
+const TZ = { timeZone:'Asia/Jakarta' }, HB = { day:'numeric', month:'short' };
+const jam = d => new Date(d).toLocaleTimeString('id-ID', { ...TZ, hour:'2-digit', minute:'2-digit' }).replace(':', '.');
+const tgl = (d, o) => new Date(d).toLocaleDateString('id-ID', { ...TZ, ...(o || HB) });
+const iso = d => new Date(d).toLocaleDateString('en-CA', TZ);
+const PANJANG = { weekday:'long', day:'numeric', month:'long', year:'numeric' };
+const gmap = (a, b) => 'https://www.google.com/maps?q='+(+a).toFixed(6)+','+(+b).toFixed(6);
+const uid = () => { try { return JSON.parse(localStorage.getItem('absensi-auth')).user.id; } catch(e){ return null; } };
+let aku = null, tab = 'foto';
+
+/* ---------- antrean kiriman di HP: foto disimpan dulu, dikirim begitu ada sinyal ---------- */
+let dbP = null;
+const db = () => dbP || (dbP = new Promise((ok, no) => { const q = indexedDB.open('odol-antre', 1); q.onupgradeneeded = () => q.result.createObjectStore('k', { keyPath:'id' }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }));
+const idb = async (mode, f) => { const st = (await db()).transaction('k', mode).objectStore('k'), q = f(st); return new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
+const antre = async () => { const u = uid(); try { return (await idb('readonly', s => s.getAll())).filter(x => x.uid === u); } catch(e){ return []; } };
+let sibuk = null, galat = '';
+// sinyal yang menggantung dianggap putus; kiriman ulang aman karena id-nya sama
+const batas = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new S.NetErr()), ms); })]).finally(() => clearTimeout(t)); };
+async function unggah(path, blob){
+  const t = await S.token(); if (!t) throw new S.NoLogin('Sesi login habis. Masuk lagi di Aplikasi Absensi.');
+  let r; try { r = await fetch(S.SB_URL+'/storage/v1/object/odol/'+path, { method:'POST', headers:{ apikey:S.SB_KEY, Authorization:'Bearer '+t, 'content-type':'image/jpeg' }, body:blob }); } catch(e){ throw new S.NetErr(); }
+  if (r.ok) return;
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 409 || j.error === 'Duplicate' || j.statusCode === '409') return;   // sudah terunggah pada percobaan sebelumnya
+  if (r.status >= 500) throw new S.NetErr();
+  throw new Error(j.message || 'Foto gagal diunggah ('+r.status+')');
+}
+function kirimAntrean(){
+  return sibuk || (sibuk = (async () => {
+    galat = '';
+    for (const x of await antre()) {
+      try {
+        await batas(unggah(x.path, x.foto), 30000); await batas(unggah(x.path.replace('.jpg', '_k.jpg'), x.kecil), 15000);
+        const a = await batas(S.rpc('odol_kirim', { p_client:x.id, p_foto:x.path, p_lat:x.lat, p_lng:x.lng, p_akurasi:x.akurasi, p_jenis:x.jenis, p_area:await wilayah(x.lat, x.lng), p_at:x.at }), 15000);
+        await idb('readwrite', s => s.delete(x.id));
+        if (a && a.ok) aku = a;
+      } catch(e){ galat = e.net ? 'sinyal' : e.message; if (e.net) break; }
+    }
+  })().finally(() => { sibuk = null; }));
+}
+// nama wilayah dari OpenStreetMap; boleh gagal, titik koordinat tetap tersimpan
+async function wilayah(lat, lng){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 5000);
+  try { const j = await (await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=id&lat='+lat+'&lon='+lng, { signal:c.signal })).json(), a = j.address || {};
+    return a.suburb || a.village || a.city_district || a.town || a.city || a.county || null; } catch(e){ return null; } finally { clearTimeout(t); }
+}
+
+/* ---------- layar foto ---------- */
+let fix = null, fixErr = 0, watch = null, aliran = null, draf = null;
+function gpsMulai(cb){
+  gpsStop(); fix = null; fixErr = 0;
+  if (!navigator.geolocation) { fixErr = 1; cb(); return; }
+  watch = navigator.geolocation.watchPosition(p => {
+    // pakai titik paling teliti; titik lama (> 20 detik) diganti yang baru
+    if (!fix || p.coords.accuracy <= fix.akurasi || Date.now() - fix.t > 20000) fix = { lat:p.coords.latitude, lng:p.coords.longitude, akurasi:Math.round(p.coords.accuracy), t:Date.now() };
+    fixErr = 0; cb();
+  }, e => { if (!fix) { fixErr = e.code; cb(); } }, { enableHighAccuracy:true, maximumAge:0, timeout:30000 });
+}
+function gpsStop(){ if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; }
+function kamStop(){ if (aliran) aliran.getTracks().forEach(t => t.stop()); aliran = null; const p = document.querySelector('.penuh'); if (p) p.remove(); }
+
+async function beranda(){
+  kamStop(); gpsStop(); draf = null;
+  const q = await antre(); if (tab !== 'foto' || draf) return;
+  const n = aku.hari_ini + q.filter(x => iso(x.at) === aku.today).length;
+  app.innerHTML = '<div class="kecil"><div><h1>One Day One Location</h1><p class="mt">Lihat bangunan atau proyek di jalan? Foto di sini.</p></div>'+
+    '<button type="button" class="jepret" id="mulai"><span>'+ic('cam')+'</span><b>Foto lokasi</b>Titik Google Maps tercatat otomatis</button>'+
+    (n ? '<div class="pita ok"><b>Hari ini sudah setor '+n+' lokasi.</b> Boleh tambah lagi.</div>' : '<div class="pita"><b>Hari ini Anda belum setor.</b> Minimal 1 lokasi per hari.</div>')+
+    (q.length ? '<div class="pita '+(galat && galat !== 'sinyal' ? 'err' : 'info')+'"><b>'+q.length+' foto menunggu dikirim.</b> '+(galat && galat !== 'sinyal' ? esc(galat) : 'Tersimpan di HP ini dan terkirim otomatis saat ada sinyal.')+'<br><button type="button" class="btn g k" id="ulang" style="margin-top:10px">Kirim sekarang</button></div>' : '')+
+    '<section><h2 style="margin-bottom:8px">Kiriman saya</h2>'+(aku.kiriman.length ? aku.kiriman.map(k => '<div class="riw"><div><b>'+esc(k.jenis)+'</b><div class="s mt">'+(k.area ? esc(k.area)+', ' : '')+(iso(k.at) === aku.today ? 'hari ini' : tgl(k.at))+' '+jam(k.at)+'</div></div>'+lencana(k.status)+'</div>').join('') : '<p class="mt">Belum ada kiriman. Mulai dari tombol Foto lokasi.</p>')+'</section></div>';
+  $('mulai').onclick = kamera;
+  if ($('ulang')) $('ulang').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Mengirim…'; await kirimAntrean(); beranda(); };
+}
+async function kamera(){
+  gpsMulai(() => { const g = $('gps'); if (g) { g.className = fix ? 'siap' : ''; g.innerHTML = ic(fixErr ? 'off' : 'pin')+(fix ? 'Lokasi siap, akurasi '+fix.akurasi+' m' : fixErr ? 'Lokasi belum aktif' : 'Mencari lokasi…'); } if (draf) segarLokasi(); if (fixErr === 1) izin(); });
+  const p = document.createElement('div'); p.className = 'penuh';
+  p.innerHTML = '<video playsinline muted autoplay></video><div class="atas"><button type="button" id="batal">Batal</button><span id="gps">'+ic('pin')+'Mencari lokasi…</span></div><div class="bwh"><button type="button" class="shut" id="shut" aria-label="Ambil foto" disabled></button>Pastikan bangunan terlihat utuh</div>';
+  document.body.append(p); $('batal').onclick = beranda;
+  const v = p.querySelector('video');
+  try {
+    if (!navigator.mediaDevices) throw 0;
+    const a = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1920 }, height:{ ideal:1080 } } });
+    if (!p.isConnected) { a.getTracks().forEach(t => t.stop()); return; }
+    aliran = a; v.srcObject = a; await v.play().catch(() => {});
+    const siap = () => { if (v.videoWidth) $('shut') && ($('shut').disabled = false); }; v.onloadeddata = siap; siap();
+    $('shut').onclick = () => ambil(v, v.videoWidth, v.videoHeight);
+  } catch(e){   // kamera dalam aplikasi tidak tersedia: pakai aplikasi kamera HP
+    if (!p.isConnected) return;
+    p.querySelector('.bwh').innerHTML = '<p style="font-size:15px;margin-bottom:12px">Kamera belum diizinkan di sini. Izinkan di pengaturan browser, atau pakai aplikasi kamera HP.</p><button type="button" class="btn" id="kamHp" style="width:100%">Buka kamera HP</button>';
+    $('kamHp').onclick = () => $('berkas').click();
+  }
+}
+$('berkas').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { ambil(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); }; im.src = u; };
+const jpg = (src, w, h, sisi, mutu) => new Promise((ok, no) => { const k = Math.min(1, sisi / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : no(new Error('Foto gagal diproses')), 'image/jpeg', mutu); });
+async function ambil(src, w, h){
+  const d = { at:new Date().toISOString(), jenis:'' };
+  [d.foto, d.kecil] = await Promise.all([jpg(src, w, h, 1100, .62), jpg(src, w, h, 240, .6)]);   // ± 100 KB supaya hemat kuota dan penyimpanan
+  if (fix) d.pos = { ...fix };
+  draf = d; kamStop(); periksa();
+}
+function periksa(){
+  const u = URL.createObjectURL(draf.foto);
+  app.innerHTML = '<div class="kecil"><div class="hasil"><img src="'+u+'" alt="Foto yang baru diambil"><button type="button" class="btn g k" id="lagi">Foto ulang</button></div>'+
+    '<section style="display:flex;flex-direction:column;gap:11px"><h2>Tercatat otomatis</h2><div class="fakta">'+ic('pin')+'<div id="lok"></div></div>'+
+    '<div class="fakta">'+ic('jam')+'<div>'+tgl(draf.at, PANJANG)+'<div class="s mt">Pukul '+jam(draf.at)+' WIB</div></div></div><div class="fakta">'+ic('org')+'<div>'+esc(aku.name)+'<div class="s mt">'+esc(aku.zone)+'</div></div></div></section>'+
+    '<section><h2 style="margin-bottom:10px">Jenis bangunan</h2><div class="chips">'+JENIS.map(j => '<button type="button" aria-pressed="false" data-j="'+esc(j)+'">'+esc(j)+'</button>').join('')+'</div></section>'+
+    '<div class="kirim"><button type="button" class="btn" id="kirim" disabled></button></div></div>';
+  window.scrollTo(0, 0);
+  $('lagi').onclick = () => { draf = null; kamera(); };
+  app.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { draf.jenis = b.dataset.j; app.querySelectorAll('[data-j]').forEach(x => x.setAttribute('aria-pressed', x === b)); segarLokasi(); });
+  $('kirim').onclick = simpan; segarLokasi();
+}
+function segarLokasi(){
+  if (!draf || !$('lok')) return;
+  // titik terbaik dalam 45 detik sejak foto; setelah itu tidak diganti supaya tidak bergeser saat berjalan
+  if (fix && (!draf.pos || (fix.akurasi < draf.pos.akurasi && Date.now() - new Date(draf.at) < 45000))) draf.pos = { ...fix };
+  const p = draf.pos;
+  $('lok').innerHTML = p ? '<a href="'+gmap(p.lat, p.lng)+'" target="_blank" rel="noopener"><b>Lihat titik di Google Maps</b></a><div class="s mt">Akurasi '+p.akurasi+' meter'+(p.akurasi > 100 ? '. Kurang teliti, coba foto ulang di tempat terbuka.' : '')+'</div>'
+    : fixErr ? '<b>Lokasi belum didapat</b><div class="s mt">Pastikan Lokasi atau GPS di HP menyala.</div>' : '<b>Mencari lokasi…</b><div class="s mt">Tunggu sebentar.</div>';
+  const b = $('kirim'); b.disabled = !p || !draf.jenis; b.textContent = !draf.jenis ? 'Pilih jenis bangunan dulu' : !p ? 'Menunggu lokasi…' : 'Kirim lokasi';
+}
+function izin(){
+  kamStop(); gpsStop(); draf = null;
+  app.innerHTML = '<div class="kecil"><div class="bulat w" style="margin-left:0">'+ic('off')+'</div><div><h1>Lokasi HP belum aktif</h1><p class="mt" style="margin-top:8px">Tanpa lokasi, titik Google Maps tidak bisa dicatat dan foto belum bisa dikirim.</p></div>'+
+    '<ol style="margin:0;padding-left:22px;line-height:1.8"><li>Nyalakan Lokasi atau GPS di HP.</li><li>Ketuk tombol di bawah.</li><li>Pilih Izinkan saat HP bertanya.</li></ol><p class="s mt">Kalau HP tidak bertanya lagi: buka pengaturan situs di browser, lalu ubah Lokasi menjadi Izinkan.</p>'+
+    '<button type="button" class="btn" id="lagi">Izinkan lokasi</button><button type="button" class="btn g" id="balik">Kembali</button></div>';
+  $('lagi').onclick = kamera; $('balik').onclick = beranda;
+}
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+async function simpan(){
+  const d = draf, b = $('kirim'); b.disabled = true; b.textContent = 'Mengirim…'; gpsStop();
+  const id = uuid(), x = { id, uid:uid(), path:aku.emp+'/'+iso(d.at).slice(0, 7)+'/'+id+'.jpg', foto:d.foto, kecil:d.kecil, lat:d.pos.lat, lng:d.pos.lng, akurasi:d.pos.akurasi, jenis:d.jenis, at:d.at };
+  try { await idb('readwrite', s => s.put(x)); }
+  catch(e){ b.disabled = false; b.textContent = 'Kirim lokasi'; alert('Foto tidak bisa disimpan di HP ini. Kosongkan sedikit penyimpanan HP lalu coba lagi.'); return; }
+  if (sibuk) await sibuk; await kirimAntrean();
+  const sisa = (await antre()).some(y => y.id === id); draf = null;
+  if (tab !== 'foto') return;
+  app.innerHTML = '<div class="kecil"><div class="bulat'+(sisa ? ' w' : '')+'">'+ic(sisa ? 'jam' : 'ok')+'</div><div style="text-align:center"><h1>'+(sisa ? 'Tersimpan di HP' : 'Lokasi terkirim')+'</h1><p class="mt" style="margin-top:8px">'+
+    (sisa ? (galat === 'sinyal' ? 'Sinyal sedang lemah. Foto terkirim otomatis saat ada sinyal dan menu ODOL dibuka.' : esc(galat)) : 'Setoran hari ini sudah tercatat. Team Leader bisa langsung melihatnya.')+'</p></div>'+
+    '<div class="kartu" style="display:flex;overflow:hidden"><img src="'+URL.createObjectURL(d.foto)+'" alt="Foto yang dikirim" style="width:118px;height:140px;object-fit:cover;flex:none"><div style="padding:14px"><b>'+esc(d.jenis)+'</b><div class="s mt">'+tgl(d.at, { day:'numeric', month:'short', year:'numeric' })+', '+jam(d.at)+' WIB</div><a href="'+gmap(d.pos.lat, d.pos.lng)+'" target="_blank" rel="noopener" style="display:inline-block;padding:10px 0;font-weight:600">Buka Google Maps</a></div></div>'+
+    '<button type="button" class="btn" id="lain">'+ic('cam')+'Foto lokasi lain</button><button type="button" class="btn g" id="selesai">Selesai</button></div>';
+  window.scrollTo(0, 0); $('lain').onclick = kamera; $('selesai').onclick = beranda;
+}
+
+/* ---------- foto dari penyimpanan tertutup ---------- */
+const urls = new Map();
+async function foto(path){
+  if (!urls.has(path)) urls.set(path, (async () => { const t = await S.token(), r = await fetch(S.SB_URL+'/storage/v1/object/authenticated/odol/'+path, { headers:{ apikey:S.SB_KEY, Authorization:'Bearer '+t } }); if (!r.ok) throw 0; return URL.createObjectURL(await r.blob()); })().catch(e => { urls.delete(path); throw e; }));
+  return urls.get(path);
+}
+const pasangFoto = el => foto(el.dataset.foto).then(u => { el.src = u; }, () => { el.alt = 'Foto belum bisa dimuat'; });
+const lihat = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { lihat.unobserve(e.target); pasangFoto(e.target); } }), { rootMargin:'200px' }) : { observe:pasangFoto };
+
+/* ---------- Team Leader ke atas: lokasi dan follow up ---------- */
+let L = { hari:7, saring:'Semua', pilih:null, data:[], tim:null }, peta = null, lapis = null;
+async function lokasi(){
+  app.innerHTML = '<p class="kosong">Memuat lokasi…</p>';
+  try { const h = aku.today, d0 = new Date(h+'T00:00:00Z'); d0.setUTCDate(d0.getUTCDate() - (L.hari - 1));
+    const [d, t] = await Promise.all([S.rpc('odol_daftar', { p_dari:d0.toISOString().slice(0, 10), p_sampai:h }), L.tim || S.rpc('odol_tim')]); L.data = d; L.tim = t; }
+  catch(e){ if (tab === 'lokasi') gagal(e, lokasi); return; }
+  if (tab !== 'lokasi') return;
+  app.innerHTML = '<div class="lebar"><div class="alat"><label class="s"><b>Tampilkan</b> <select id="hari">'+[[1,'Hari ini'],[7,'7 hari terakhir'],[30,'30 hari terakhir'],[90,'90 hari terakhir']].map(x => '<option value="'+x[0]+'"'+(x[0] === L.hari ? ' selected' : '')+'>'+x[1]+'</option>').join('')+'</select></label><div class="chips" id="saring" role="group" aria-label="Saring status"></div></div>'+
+    '<div class="dua"><section class="kartu daftar" id="daftar" aria-label="Daftar lokasi"></section><div class="kanan"><section class="kartu" id="peta" aria-label="Peta lokasi"></section><section class="kartu det" id="det" aria-label="Detail lokasi" hidden></section></div></div></div>';
+  $('hari').onchange = e => { L.hari = +e.target.value; L.pilih = null; lokasi(); };
+  if (peta) peta.remove();
+  peta = window.L.map('peta').setView([-6.178, 106.63], 12);
+  window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; OpenStreetMap' }).addTo(peta);
+  lapis = window.L.layerGroup().addTo(peta);
+  if (!L.data.some(r => r.id === L.pilih)) L.pilih = L.data.length ? L.data[0].id : null;
+  gambar(true); detail();
+}
+const tampil = () => L.data.filter(r => L.saring === 'Semua' || r.status === L.saring);
+function gambar(pas){
+  $('saring').innerHTML = ['Semua', ...Object.keys(ST)].map(s => '<button type="button" aria-pressed="'+(s === L.saring)+'" data-s="'+s+'">'+s+' '+(s === 'Semua' ? L.data.length : L.data.filter(r => r.status === s).length)+'</button>').join('');
+  $('saring').querySelectorAll('button').forEach(b => b.onclick = () => { L.saring = b.dataset.s; gambar(true); });
+  const T = tampil();
+  $('daftar').innerHTML = T.map(r => '<button type="button" class="brs" aria-pressed="'+(r.id === L.pilih)+'" data-id="'+r.id+'"><img class="fk" alt="" data-foto="'+esc(r.foto.replace('.jpg', '_k.jpg'))+'"><span class="t"><b>'+esc(r.jenis)+'</b><span class="s mt">'+(r.area ? esc(r.area)+', ' : '')+tgl(r.at)+' '+jam(r.at)+'</span><span class="s mt">'+esc(r.oleh)+'</span></span>'+lencana(r.status)+'</button>').join('') ||
+    '<p class="kosong">'+(L.data.length ? 'Belum ada lokasi dengan status ini. Pilih status lain di atas.' : 'Belum ada kiriman lokasi di rentang waktu ini.')+'</p>';
+  $('daftar').querySelectorAll('.brs').forEach(b => b.onclick = () => pilih(+b.dataset.id, true));
+  $('daftar').querySelectorAll('img').forEach(i => lihat.observe(i));
+  lapis.clearLayers();
+  T.forEach(r => { const a = r.id === L.pilih, w = a ? 46 : 32;
+    window.L.marker([r.lat, r.lng], { title:r.jenis+', '+r.status, zIndexOffset:a ? 1000 : 0, icon:window.L.divIcon({ className:'pin', iconSize:[w, w], iconAnchor:[w/2, w], html:'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24"><path d="M12 23.5s8.500-8.500 8.500-14.500a8.500 8.500 0 0 0-17 0c0 6 8.500 14.500 8.500 14.500z" fill="'+ST[r.status][2]+'" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9" r="3" fill="#fff"/></svg>' }) }).on('click', () => pilih(r.id)).addTo(lapis); });
+  if (pas && T.length) peta.fitBounds(T.map(r => [r.lat, r.lng]), { padding:[45, 45], maxZoom:15 });
+}
+function pilih(id, geser){
+  L.pilih = id; const r = L.data.find(x => x.id === id), y = $('daftar').scrollTop; gambar(); $('daftar').scrollTop = y; peta.panTo([r.lat, r.lng]); detail();
+  if (geser && innerWidth < 900) $('det').scrollIntoView({ behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+function detail(){
+  const r = L.data.find(x => x.id === L.pilih), d = $('det'); d.hidden = !r; if (!r) return;
+  const Z = [...new Set(L.tim.map(t => t.zona))], ada = !r.pic || L.tim.some(t => t.id === r.pic);
+  d.innerHTML = '<div class="fo"><button type="button" id="besar" aria-label="Perbesar foto"><img alt="Foto '+esc(r.jenis)+'" data-foto="'+esc(r.foto)+'"></button><a class="btn k g" href="'+gmap(r.lat, r.lng)+'" target="_blank" rel="noopener">'+ic('pin')+'Buka Google Maps</a></div>'+
+    '<div class="is"><div><h2 style="font-size:20px">'+esc(r.jenis)+(r.area ? ', '+esc(r.area) : '')+'</h2><p class="s mt">Difoto '+esc(r.oleh)+' ('+esc(r.zona)+'), '+tgl(r.at)+' pukul '+jam(r.at)+(r.akurasi ? ', akurasi '+r.akurasi+' m' : '')+'</p></div>'+
+    '<div class="chips" role="group" aria-label="Status follow up">'+Object.keys(ST).map(s => '<button type="button" aria-pressed="'+(s === r.status)+'" data-st="'+s+'">'+s+'</button>').join('')+'</div>'+
+    '<form class="isian" id="isian"><label>Ditugaskan ke<select name="pic"><option value="">Pilih orang</option>'+(ada ? '' : '<option value="'+r.pic+'" selected>'+esc(r.pic_nama)+'</option>')+Z.map(z => '<optgroup label="'+esc(z)+'">'+L.tim.filter(t => t.zona === z).map(t => '<option value="'+t.id+'"'+(t.id === r.pic ? ' selected' : '')+'>'+esc(t.nama)+(t.tl ? ' (TL)' : '')+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
+    [['pemilik','Nama proyek / pemilik','Diisi saat follow up'],['kontak','Kontak mandor','Nama dan nomor HP'],['kebutuhan','Kebutuhan material','Mis. keramik, cat, sanitair']].map(f => '<label>'+f[1]+'<input name="'+f[0]+'" maxlength="200" autocomplete="off" placeholder="'+f[2]+'" value="'+esc(r[f[0]])+'"></label>').join('')+
+    '<label class="l">Catatan<textarea name="catatan" maxlength="1000">'+esc(r.catatan)+'</textarea></label><button class="btn k l">Simpan</button></form><p class="s mt" id="ket" role="status">'+(r.ubah_at ? 'Terakhir diubah '+esc(r.ubah_oleh)+', '+tgl(r.ubah_at)+' '+jam(r.ubah_at) : '')+'</p></div>';
+  d.querySelectorAll('img').forEach(pasangFoto);
+  $('besar').onclick = () => foto(r.foto).then(u => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lb'; b.setAttribute('aria-label', 'Tutup foto'); b.innerHTML = '<img alt="Foto lokasi" src="'+u+'">'; b.onclick = () => b.remove(); b.onkeydown = e => { if (e.key === 'Escape') b.remove(); }; document.body.append(b); b.focus(); }, () => {});
+  const f = $('isian'), isi = () => { const o = {}; ['pic','pemilik','kontak','kebutuhan','catatan'].forEach(k => { if (f.elements[k].value.trim() !== (r[k] || '')) o[k] = f.elements[k].value; }); return o; };
+  const simpanUbah = async o => {
+    if (!Object.keys(o).length) { $('ket').textContent = 'Belum ada yang diubah.'; return; }
+    d.querySelectorAll('button,select').forEach(b => b.disabled = true); $('ket').textContent = 'Menyimpan…';
+    try { const n = await S.rpc('odol_ubah', { p_id:r.id, p_isi:o }); L.data = L.data.map(x => x.id === n.id ? n : x); if (tab !== 'lokasi') return; gambar(); if (L.pilih === n.id) { detail(); $('ket').textContent = 'Tersimpan.'; } }
+    catch(e){ if (!$('ket')) return; d.querySelectorAll('button,select').forEach(b => b.disabled = false); $('ket').textContent = 'Belum tersimpan: '+e.message; }
+  };
+  f.onsubmit = e => { e.preventDefault(); simpanUbah(isi()); };
+  d.querySelectorAll('[data-st]').forEach(b => b.onclick = () => simpanUbah({ ...isi(), status:b.dataset.st }));
+}
+
+/* ---------- Team Leader ke atas: rekap harian ---------- */
+let R = { t:null, saring:'Semua', zona:'' };
+async function rekap(){
+  app.innerHTML = '<p class="kosong">Memuat rekap…</p>'; let d;
+  try { d = await S.rpc('odol_rekap', { p_tanggal:R.t }); } catch(e){ if (tab === 'rekap') gagal(e, rekap); return; }
+  if (tab !== 'rekap') return; R.d = d; gambarRekap();
+}
+function gambarRekap(){
+  const semua = R.d.orang, Z = [...new Set(semua.map(o => o.zona))], O = semua.filter(o => !R.zona || o.zona === R.zona), sudah = O.filter(o => o.n), libur = O.filter(o => !o.n && o.libur), belum = O.filter(o => !o.n && !o.libur), wajib = O.length - libur.length;
+  const T = { Semua:O, 'Belum setor':belum, 'Sudah setor':sudah }[R.saring], tg = tgl(R.d.tanggal+'T05:00:00Z', PANJANG), lok = O.reduce((a, o) => a + o.n, 0);
+  const pesan = '*Rekap ODOL, '+tg+'*'+(R.zona ? '\n'+R.zona : '')+'\nSudah setor: '+sudah.length+' dari '+wajib+' orang ('+lok+' lokasi)\n'+(belum.length ? '\n*Belum setor:*\n'+Z.filter(z => belum.some(o => o.zona === z)).map(z => '_'+z+'_\n'+belum.filter(o => o.zona === z).map((o, i) => (i+1)+'. '+o.nama).join('\n')).join('\n')+'\n\nMohon foto 1 lokasi hari ini lewat menu ODOL di Digital Sales Center.' : '\nSemua sudah setor. Terima kasih!');
+  app.innerHTML = '<div class="lebar"><div class="alat"><label class="s"><b>Tanggal</b> <input type="date" id="tg" max="'+aku.today+'" value="'+R.d.tanggal+'"></label><label class="s"><b>Zona</b> <select id="zn"><option value="">Semua zona</option>'+Z.map(z => '<option'+(z === R.zona ? ' selected' : '')+'>'+esc(z)+'</option>').join('')+'</select></label></div>'+
+    '<div class="dua"><section class="kartu" style="flex:999 1 520px;overflow:hidden"><div style="padding:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><div><h2 style="font-size:20px">'+sudah.length+' dari '+wajib+' orang sudah setor</h2><p class="s mt">'+tg+'. Total '+lok+' lokasi'+(libur.length ? ', '+libur.length+' orang libur' : '')+'.</p></div><div class="chips">'+['Semua','Belum setor','Sudah setor'].map(s => '<button type="button" aria-pressed="'+(s === R.saring)+'" data-s="'+s+'">'+s+'</button>').join('')+'</div></div>'+
+    '<div class="tbl"><table><thead><tr><th scope="col">Nama</th><th scope="col">Zona</th><th scope="col">'+(R.d.tanggal === aku.today ? 'Hari ini' : 'Tanggal ini')+'</th><th scope="col">Setor 7 hari terakhir</th></tr></thead><tbody>'+
+    (T.map(o => '<tr><th scope="row">'+esc(o.nama)+(o.tl ? ' <span class="s mt">TL</span>' : '')+'</th><td>'+esc(o.zona)+'</td><td>'+(o.n ? '<span class="st" style="background:#dcf3e2;color:#14582b">'+o.n+' lokasi</span>' : o.libur ? '<span class="st" style="background:#e3e8ef;color:#4b5868">Libur</span>' : '<span class="st" style="background:#fde2e0;color:#a3160f">Belum setor</span>')+'</td><td style="white-space:nowrap">'+o.hari.map(h => '<span class="kot'+(h ? ' y' : '')+'"></span>').join('')+' '+o.hari.filter(Boolean).length+' hari</td></tr>').join('') || '<tr><td colspan="4" class="mt">Tidak ada nama di pilihan ini.</td></tr>')+'</tbody></table></div></section>'+
+    '<section class="kartu" style="flex:1 1 300px;padding:16px;display:flex;flex-direction:column;gap:12px"><div><h2>Pesan rekap untuk grup WA</h2><p class="s mt">Tersusun otomatis dari data rekap.</p></div><div class="wa" id="wa"></div><button type="button" class="btn k" id="salin">Salin pesan</button></section></div></div>';
+  $('wa').textContent = pesan;
+  $('tg').onchange = e => { if (e.target.value) { R.t = e.target.value; rekap(); } }; $('zn').onchange = e => { R.zona = e.target.value; gambarRekap(); };
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { R.saring = b.dataset.s; gambarRekap(); });
+  $('salin').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(pesan); b.textContent = 'Pesan tersalin'; } catch(x){ const s = getSelection(); s.selectAllChildren($('wa')); b.textContent = document.execCommand('copy') ? 'Pesan tersalin' : 'Blok teks di atas lalu salin'; } };
+}
+
+function gagal(e, ulang){
+  const login = e instanceof S.NoLogin;
+  app.innerHTML = '<div class="kecil"><h1>'+(login ? 'Masuk dulu' : e.net ? 'Tidak ada koneksi' : 'Belum bisa dibuka')+'</h1><p class="mt">'+esc(e.net ? 'Periksa internet, lalu coba lagi.' : e.message)+'</p>'+(login ? '<a class="btn" target="_top" href="../#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' : '<button type="button" class="btn" id="ulangi">Coba lagi</button>')+'</div>';
+  if ($('ulangi')) $('ulangi').onclick = ulang;
+}
+function buka(t){
+  if (!aku.tl) t = 'foto'; tab = t; kamStop(); gpsStop(); draf = null;
+  $('tabs').hidden = !aku.tl;
+  $('tabs').innerHTML = [['foto','Foto lokasi'],['lokasi','Lokasi dan follow up'],['rekap','Rekap harian']].map(x => '<button type="button" data-t="'+x[0]+'"'+(x[0] === t ? ' aria-current="page"' : '')+'>'+x[1]+'</button>').join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { history.replaceState(null, '', '#'+b.dataset.t); buka(b.dataset.t); });
+  ({ foto:beranda, lokasi, rekap })[t]();
+}
+async function mulai(){
+  try {
+    aku = await S.rpcC('odol_akses');
+    if (!aku || !aku.ok) { const e = aku && aku.login ? new S.NoLogin(aku.msg) : new Error(aku && aku.msg || 'Menu ODOL belum bisa dibuka.'); throw e; }
+  } catch(e){ gagal(e, mulai); return; }
+  const h = location.hash.slice(1);
+  // data tersimpan dari kemarin (offline): hitungan hari ini mulai dari nol
+  if (aku.today !== iso(Date.now())) { aku = { ...aku, today:iso(Date.now()), hari_ini:0 }; }
+  buka(['foto','lokasi','rekap'].includes(h) ? h : aku.tl && innerWidth >= 900 ? 'lokasi' : 'foto');
+  segarkan();
+}
+async function segarkan(){ if (!aku || !aku.ok || !(await antre()).length) return; await kirimAntrean(); if (tab === 'foto' && $('mulai') && !document.querySelector('.penuh')) beranda(); }
+addEventListener('online', segarkan); setInterval(segarkan, 45000);
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (aku && aku.ok && ['foto','lokasi','rekap'].includes(h) && h !== tab) buka(h); });
+addEventListener('pagehide', () => { kamStop(); gpsStop(); });
+mulai();
+})();
+</script>
+</body>
+</html>
