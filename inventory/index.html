@@ -52,6 +52,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .x{width:40px;height:40px;border-radius:10px;border:1px solid var(--b3);background:#fff;cursor:pointer;display:grid;place-items:center;color:var(--ink);flex:none}
 @media(max-width:620px){.ov{align-items:flex-end}.sheet{height:88dvh;border-radius:16px 16px 0 0}}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kv div{border:1px solid var(--b3);border-radius:.6rem;padding:8px 10px}.kv span{display:block;font-size:12px;color:var(--mute)}.kv b{font-size:16px}
+.kv{grid-auto-flow:dense}.kv button{font:inherit;color:inherit;text-align:left;background:#fff;border:1px solid var(--b3);border-radius:.6rem;padding:8px 22px 8px 10px;cursor:pointer;position:relative;min-width:0;overflow-wrap:anywhere}.kv button::after{content:"›";position:absolute;right:9px;top:5px;font-size:18px;line-height:1.2;color:var(--c)}.kv button[aria-expanded=true]{background:var(--cs);border-color:var(--c)}.kv button[aria-expanded=true]::after{transform:rotate(90deg)}.kv button:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.kv .kd{grid-column:1/-1;background:var(--cs);border-color:var(--c)}.kv .kd[hidden]{display:none}.kd p{display:flex;justify-content:space-between;gap:12px;margin:4px 0 0;font-size:13.5px}.kd p span{font-size:13px}.kd p b{font-size:13.5px;text-align:right}
 table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:6px;border-bottom:1px solid var(--b3)}td{padding:7px 6px;border-bottom:1px solid var(--b3);vertical-align:top;overflow-wrap:anywhere}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{font-size:13px;padding:9px 11px;border-radius:.6rem;background:var(--b2);margin:10px 0}.note.warn{background:var(--warnSoft);color:var(--warn)}.note.ok{background:var(--okSoft);color:var(--ok)}.note.err{background:var(--badSoft);color:var(--bad)}
 .src{border:1px dashed var(--b3);border-radius:var(--r);padding:12px 14px;margin-top:16px;font-size:13px}.src p{margin:0 0 8px}
@@ -130,7 +132,7 @@ const locB=(d,l)=>`<span class="loc${/^DISPLAY/.test(d.z[l[1]])?" d":""}"><b>${e
 const src=k=>{const s=A.sets[k];return `<div class="src"><p><b>Sumber data:</b> ${s?`${s.files.map(esc).join(", ")}<br>Laporan dicetak ${ft(s.meta.t)}`+(s.by?` · dimasukkan oleh ${esc(tc(s.by))}`:""):"belum ada"}</p>${A.upload?`<a class="btn ghost" href="#update">${svg(P.update.i)} Update data</a>`:`<p class="m">Update data dilakukan oleh Team Leader, Manager dan Store Manager.</p>`}</div>`};
 
 /* ---------- halaman ---------- */
-const RP=REPLEN({esc,tc,nf,rp,fd,st}),bagian=()=>{const b=rute()[1]||"";return RP.TB.some(x=>x[0]===b)?b:""};
+const RP=REPLEN({esc,tc,nf,rp,fd,st,kartu:K=>kartu(K)}),bagian=()=>{const b=rute()[1]||"";return RP.TB.some(x=>x[0]===b)?b:""};
 const V={
   stok(){
     const d=D.stok,q=kata(),W=IX.lokasi;
@@ -183,6 +185,8 @@ function perTR(R){const m=new Map();for(const x of R){const o=m.get(x[0])||{t:x[
   return daftar([...m.values()].sort((a,b)=>(a.o||"9")<(b.o||"9")?-1:(a.o||"9")>(b.o||"9")?1:0),o=>`<li><button data-cari="${esc(o.t)}"><span><b>${esc(o.t)}</b><span class="m">Order ${fd(o.o)} · ${nf(o.n)} item</span></span><span class="q"><b>${nf(o.s)}</b><span class="m">belum dikirim, order ${nf(o.q)}</span></span></button></li>`,"no TR, urut order terlama")}
 
 /* ---------- rincian item: stok, lokasi, transfer ---------- */
+const kartu=K=>`<div class="kv">${K.map(([a,b,d,neg])=>`<${d?'button type="button" data-kv aria-expanded="false"':"div"}><span>${a}</span><b class="${neg?"neg":""}">${b}</b></${d?"button":"div"}>${d?`<div class="kd" data-l="${esc(a)}" hidden><strong>${a}</strong>${typeof d==="string"?`<p>${esc(d)}</p>`:d.map(([n,v])=>`<p><span>${esc(n)}</span><b>${esc(v)}</b></p>`).join("")}</div>`:""}`).join("")}</div>`;
+const bukaKv=b=>{const d=b.nextElementSibling,on=d.hidden;$("shB").querySelectorAll(".kd").forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute("aria-expanded","false")});d.hidden=!on;b.setAttribute("aria-expanded",on);kvO=on?d.dataset.l:""};let kvO="";
 let open=null;
 function sheet(no){
   open=no;const s=D.stok,l=D.lokasi,t=D.transfer,i=s&&IX.stok.get(no),x=i!=null?s.r[i]:null,w=l&&IX.lokasi.get(no),tr=(t&&IX.transfer.get(no)||[]),tb=tr.filter(buka);
@@ -190,16 +194,21 @@ function sheet(no){
   $("shT").textContent=x?x[4]:w?w[1]:tr.length?tr[0][8]:ri?ri.nm:no;$("shS").textContent=no+(w&&w[4]?" · barcode "+w[4]:"");
   const wait=k=>ER[k]?`<p class="note err">${NM[k]} gagal dimuat: ${esc(ER[k])}</p>`:A.sets[k]?`<p class="m">Memuat…</p>`:`<p class="m">Data belum ada.</p>`;
   const wq=w?wmsQ(w):0,sel=x&&l&&Math.abs(wq-x[5])>.001;
-  $("shB").innerHTML=`${ri?RP.rinci(no):""}<div class="kv"><div><span>Stok</span><b class="${x&&x[5]<0?"neg":""}">${s?x?nf(x[5])+" "+esc(s.u[x[6]]):"Tidak ada":"…"}</b></div><div><span>Qty di WMS</span><b>${l?nf(wq):"…"}</b></div>
-    <div><span>Bisa diambil (WMS)</span><b>${l?nf(w?wmsA(w):0):"…"}</b></div><div><span>Transfer belum dikirim</span><b>${t?nf(tb.reduce((a,y)=>a+y[10]-y[9],0)):"…"}</b></div>
-    ${x&&s.v?`<div><span>Nilai stok (modal)</span><b>${rp(s.v[i])}</b></div>`:""}${x&&x[8]?`<div><span>Kelas item</span><b>${esc(x[8])}</b></div>`:""}</div>
+  // kartu angka: [judul, angka, rincian]; diketuk untuk membuka rinciannya
+  const g=(L,f)=>{const m={};for(const y of L)m[l.z[y[1]]]=(m[l.z[y[1]]]||0)+f(y);return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([z,n])=>[tc(z),nf(n)])},ut=x?" "+s.u[x[6]]:"",W5=w?w[5]:[];
+  const K=[["Stok",s?x?nf(x[5])+ut:"Tidak ada":"…",x&&[["Stok sistem",nf(x[5])+ut],...(l?[["Qty di WMS",nf(wq)],["Selisih WMS dan stok",nf(wq-x[5])]]:[]),["Transfer DC belum dikirim",t?nf(tb.reduce((a,y)=>a+y[10]-y[9],0)):"…"],["Kategori",tc(s.c[x[0]])],["Brand",tc(s.b[x[2]])]],x&&x[5]<0],
+    ["Qty di WMS",l?nf(wq):"…",l&&(w?[...g(W5,y=>y[2]),["Jumlah lokasi",nf(W5.length)]]:[["Lokasi WMS","tidak ada"]])],["Bisa diambil (WMS)",l?nf(w?wmsA(w):0):"…",l&&(w?[...g(W5,y=>y[3]),["Belum bisa diambil",nf(wq-wmsA(w))]]:[["Lokasi WMS","tidak ada"]])],
+    ["Transfer belum dikirim",t?nf(tb.reduce((a,y)=>a+y[10]-y[9],0)):"…",t&&(tb.length?tb.map(y=>[y[0]+" · order "+fd(y[1]),nf(y[10]-y[9])+" dari "+nf(y[10])]):[["Transfer yang belum dikirim","0"]])],
+    x&&s.v&&["Nilai stok (modal)",rp(s.v[i]),[["Nilai stok",rp(s.v[i])],["Stok",nf(x[5])+ut],["Modal per unit",x[5]?rp(s.v[i]/x[5]):"–"],["Nilai stok kategori "+tc(s.c[x[0]]),rp(s.r.reduce((a,y,j)=>a+(y[0]===x[0]?s.v[j]:0),0))]]],x&&x[8]&&["Kelas item",esc(x[8]),[["Kelas item dari file Stock Qty and Value",x[8]]]]].filter(Boolean);
+  $("shB").innerHTML=`${ri?RP.rinci(no):""}${kartu(K)}
     ${sel?`<p class="note warn">Stok dan WMS berbeda ${nf(Math.abs(wq-x[5]))}. ${wq>x[5]?"Sebagian barang di WMS mungkin sudah terjual tetapi belum keluar. ":""}Cek dulu sebelum menjanjikan ke pelanggan.</p>`:""}${x&&x[7]?`<p class="note err">Item ini diblokir (Blocked).</p>`:""}
     <h3>Lokasi</h3>${l?w?`<table><thead><tr><th>Lokasi</th><th>Area</th><th class="n">Qty</th><th class="n">Terima</th></tr></thead><tbody>${w[5].map(y=>`<tr><td style="white-space:nowrap"><b>${esc(l.l[y[0]])}</b></td><td>${esc(tc(l.z[y[1]]))}${y[5]?`<span class="m">Exp ${fd(y[5])}</span>`:""}</td><td class="n">${nf(y[2])}${y[3]!==y[2]?`<span class="m">bisa ${nf(y[3])}</span>`:""}</td><td class="n">${fd(y[4])}</td></tr>`).join("")}</tbody></table>`:`<p class="m">Tidak ada di lokasi WMS mana pun.</p>`:wait("lokasi")}
     <h3>Transfer dari DC</h3>${t?tr.length?`<table><thead><tr><th>No TR</th><th>Status</th><th class="n">Dikirim / order</th></tr></thead><tbody>${tr.slice().sort((a,b)=>b[1]<a[1]?-1:1).map(y=>`<tr><td>${esc(y[0])}<span class="m">Order ${fd(y[1])} · ${esc(tc(t.p[y[5]]))}</span>${y[11]?`<span class="m">${esc(y[11])}</span>`:""}</td><td>${stB(t,y)}${y[2]?`<span class="m">${fd(y[2])}</span>`:""}</td><td class="n">${nf(y[9])} / ${nf(y[10])}</td></tr>`).join("")}</tbody></table>`:`<p class="m">Tidak ada transfer dalam periode laporan.</p>`:wait("transfer")}`;
+  if(kvO){const d=$("shB").querySelector(`.kd[data-l="${CSS.escape(kvO)}"]`);if(d){d.hidden=false;d.previousElementSibling.setAttribute("aria-expanded","true")}}
   if($("ov").hidden){$("ov").hidden=false;$("shB").scrollTop=0;$("shX").focus()}
 }
 let dari=null;
-const tutup=()=>{open=null;$("ov").hidden=true;if(dari){const e=document.querySelector(`[data-no="${CSS.escape(dari)}"]`);if(e)e.focus();dari=null}};
+const tutup=()=>{open=null;kvO="";$("ov").hidden=true;if(dari){const e=document.querySelector(`[data-no="${CSS.escape(dari)}"]`);if(e)e.focus();dari=null}};
 
 /* ---------- update data ---------- */
 const XLSX_URL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";let xP=null,PEND=[];
@@ -240,7 +249,9 @@ function draw(){
   if(open)sheet(open);
 }
 async function ambil(){const k=cur(),dk=P[k].k||k;if(k==="update")return draw();draw();await load(dk);draw();
-  await Promise.all(["stok","lokasi","transfer"].filter(x=>!D[x]).map(load));if(cur()!=="update")draw()}
+  await Promise.all(["stok","lokasi","transfer"].filter(x=>!D[x]).map(load));if(cur()!=="update")draw();buka1()}
+/* alamat #stok/<kode item>: langsung membuka rincian item (dari Analisa Pareto dan laporan Sales Center) */
+const buka1=()=>{const no=cur()==="stok"&&rute()[1];if(no)sheet(decodeURIComponent(no))};
 const main=$("main");let tm;const keDaftar=()=>{const e=main.querySelector(".count");if(e)e.scrollIntoView()};
 main.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.no!==undefined){dari=b.dataset.no;sheet(dari)}
@@ -253,8 +264,8 @@ main.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)retur
   else if(b.id==="save")simpan()});
 main.addEventListener("input",e=>{if(e.target.id==="q"){clearTimeout(tm);const v=e.target.value;st.q=v;tm=setTimeout(()=>{st.lim=50;draw()},150)}});
 main.addEventListener("change",e=>{if(e.target.id==="kat"){st.c=e.target.value;st.lim=50;draw()}else if(/^[zvh]$/.test(e.target.id)){st[e.target.id]=e.target.value;st.lim=50;draw()}else if(e.target.id==="files"&&e.target.files.length)baca([...e.target.files])});
-$("shX").addEventListener("click",tutup);$("ov").addEventListener("click",e=>{if(e.target===$("ov"))tutup()});
-addEventListener("keydown",e=>{if($("ov").hidden)return;if(e.key==="Escape")tutup();if(e.key==="Tab"){e.preventDefault();$("shX").focus()}});
+$("shX").addEventListener("click",tutup);$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-kv]");if(b)bukaKv(b)});$("ov").addEventListener("click",e=>{if(e.target===$("ov"))tutup()});
+addEventListener("keydown",e=>{if($("ov").hidden)return;if(e.key==="Escape")tutup();if(e.key==="Tab"){const f=[$("shX"),...$("shB").querySelectorAll("button")],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}});
 addEventListener("hashchange",()=>{if(A)ambil()});
 (async()=>{const k=cur();$("navT").textContent=P[k].t;$("navIc").innerHTML=svg(P[k].i);
   try{A=await SALES.rpcC("inv_access");if(!A.ok)throw new SALES.NoLogin(A.msg);await ambil()}
