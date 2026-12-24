@@ -1,10 +1,10 @@
 /* Service worker — Digital Sales Center Mitra10 Pasar Baru
    - Halaman & links.js: ambil dari internet dulu (selalu terbaru), cadangan offline dari cache.
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
-   - Folder aplikasi-sales/ dan inventory/: ambil dari internet dulu; bila lebih dari 3 detik (sinyal lemah) atau offline pakai salinan terakhir.
+   - Folder aplikasi-sales/, inventory/ dan odol/: ambil dari internet dulu; bila lebih dari 3 detik (sinyal lemah) atau offline pakai salinan terakhir.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v38';
+const VERSION = 'sc-v39';
 const CORE = ['./', 'index.html', 'links.js', 'jembatan.js', 'jembatan.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;                 // Google Sheet/Form/Drive dll: langsung ke internet
   if (url.pathname.startsWith(scopePath + 'absensi/')) return; // diurus service worker absensi
 
-  const isData = /^(aplikasi-sales|inventory)\//.test(url.pathname.slice(scopePath.length));
+  const isData = /^(aplikasi-sales|inventory|odol)\//.test(url.pathname.slice(scopePath.length));
   const isPage = req.mode === 'navigate';
   const isFresh = isPage || /\/(index\.html|links\.js|jembatan\.js(?:on)?|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
     || isData; // halaman data selalu terbaru
