@@ -1,7 +1,7 @@
 {
   "name": "Digital Sales Center · Mitra10 Pasar Baru",
   "short_name": "Sales Center",
-  "description": "Portal tim Mitra10 Pasar Baru: sales, inventory, promo, absensi, pemakaian HP, upgrade skill.",
+  "description": "Portal tim Mitra10 Pasar Baru: sales, inventory, promo, absensi, ODOL, upgrade skill.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
