@@ -463,7 +463,7 @@ const hariT=(x,cols)=>H3("Per hari")+opT("Tanggal",x.day.map((_,i)=>i).reverse()
 const katT=(x,f,hd,row)=>x.cs.length<2?"":(x.t==="*"&&ALL()?H3("Per zona")+zT(hd,row):"")+H3("Per kategori")+kT(turun(x.cs,f),hd,row);
 const itB=x=>x.one?`<button type="button" class="btn ghost" style="margin:12px 0 0" data-open="it:kategori|${esc(x.cs[0].k)}">Lihat item yang terjual</button>`:x.t==="z"?`<button type="button" class="btn ghost" style="margin:12px 0 0" data-open="it:zona|${esc(x.id)}">Lihat item yang terjual</button>`:"";
 const DET={
-a:s=>()=>{const x=cak(s),A_=x.S("a");return [x.nm+" · "+mtdLab(),cal([["Aktual MTD",rp(A_)],["Rata-rata per hari",rp(A_/x.u)]])+itB(x)+katT(x,c=>c.a,thn("Aktual")+thn("Porsi"),c=>td(rp(c.a))+td(pc(c.a/A_)))+
+a:s=>()=>{const x=cak(s),A_=x.S("a");return [x.nm+" · "+mtdLab(),cal([["Aktual MTD",rp(A_)],["Rata-rata per hari",rp(A_/x.u)]])+itB(x)+rinB(s)+katT(x,c=>c.a,thn("Aktual")+thn("Porsi"),c=>td(rp(c.a))+td(pc(c.a/A_)))+
   hariT(x,[["Sales",i=>rp(x.day[i])],["Target",i=>rp(x.tg(i))]])+(x.t!=="*"?H3("Per brand")+bT_(turun(x.bs.filter(b=>b.ty),b=>b.ty),[["TY",b=>rp(b.ty)],["Porsi",b=>pc(b.ty/A_)]]):"")+
   H3("Per salesperson")+pT(turun(x.ps,p=>p.a),[["Aktual",p=>rp(p.a)],["Ach",p=>achB(ach(p))||"–"]])+nt("Penjualan salesperson bisa mencakup kategori lain, dan penjualan tanpa salesperson tidak masuk daftar ini. Jadi jumlahnya bisa berbeda dari total.")]},
 b:s=>()=>{const x=cak(s),A_=x.S("a"),B=x.S("b"),BM=x.S("bm");return [x.nm+" · "+mtdLab(),cal([BM&&["Target sebulan",rp(BM)],["Bobot 1–"+x.u+" "+esc(META().lab||""),pc(BM?B/BM:jml(bobot(),x.u))],["Budget MTD",rp(B)],["Aktual MTD",rp(A_)],["Selisih",sgn(A_-B)],["Achievement",achB(B?A_/B:null)||"–"],BM&&["Sisa target bulan",rp(Math.max(0,BM-A_))],BM&&["Butuh per hari, "+daysLeft()+" hari lagi",rp(Math.max(0,BM-A_)/daysLeft())]])+
@@ -471,22 +471,22 @@ b:s=>()=>{const x=cak(s),A_=x.S("a"),B=x.S("b"),BM=x.S("bm");return [x.nm+" · "
 g:s=>()=>{const x=cak(s),A_=x.S("aL"),Y=x.S("ly");return [x.nm+" · "+gLab(),cal([["Tahun ini",rp(A_)],["Tahun lalu",rp(Y)],["Selisih",sgn(A_-Y)],["Growth",grH(gr(A_,Y))]])+
   katT(x,c=>c.ly-c.aL,thn("TY")+thn("LY")+thn("Growth"),c=>td(rp(c.aL))+td(rp(c.ly))+td(grH(gr(c.aL,c.ly))))+H3("Per brand, dari penurunan terbesar")+bT_(turun(x.bs,b=>b.ly-b.ty),[["TY",b=>rp(b.ty)],["LY",b=>rp(b.ly)],["Selisih",b=>sgn(b.ty-b.ly)]])+
   (x.ly?hariT(x,[["TY",i=>rp(x.day[i])],["LY",i=>rp(x.ly(i))],["Selisih",i=>sgn(x.day[i]-x.ly(i))]]):"")+nt("Data tahun lalu tersedia per kategori, brand dan tanggal. Rincian tahun lalu per item dan per salesperson tidak ada di file KPI.")]},
-pb:s=>()=>{const x=cak(s),A_=x.S("pa"),B=x.S("pb"),Y=x.S("ply"),T_=x.S("a"),ps=x.ps.filter(p=>p.pbm!=null);return [x.nm+" · "+mtdLab(),cal([["Aktual PB",rp(A_)],["Budget PB MTD",rp(B)],["Selisih",sgn(A_-B)],["Achievement",achB(B?A_/B:null)||"–"],["PB tahun lalu",rp(Y)],["Growth PB",grH(gr(x.S("paL"),Y))],["Kontribusi ke sales",T_?pc(A_/T_):"–"]])+
-  katT(x,c=>c.pb-c.pa,thn("Aktual PB")+thn("Selisih")+thn("Ach"),c=>td(rp(c.pa))+td(sgn(c.pa-c.pb))+td(achB(c.pb?c.pa/c.pb:null)))+(ps.length?H3("Salesperson Private Brand")+pT(turun(ps,p=>p.pba),[["Aktual PB",p=>rp(p.pba)],["Budget",p=>rp(p.pbmtd)],["Ach",p=>achB(p.pbmtd?p.pba/p.pbmtd:null)||"–"]]):"")+nt("PB juga dijual oleh salesperson lain. Rincian PB per hari dan per item belum disimpan.")]},
-inv:s=>()=>{const x=cak(s),I=x.S("inv"),Y=x.S("invly"),iv=x.cs.some(c=>c.ivd)&&x.ld("ivd");return [x.nm+" · "+xLab(),cal([["Invoice",nf(I,0)],["Invoice tahun lalu",nf(Y,0)],["Growth",grH(gr(I,Y))],["Rata-rata per hari",nf(I/x.u)],["Rata-rata nilai per invoice",I?rp(x.S("a")/I):"–"]])+
+pb:s=>()=>{const x=cak(s),A_=x.S("pa"),B=x.S("pb"),Y=x.S("ply"),T_=x.S("a"),ps=x.ps.filter(p=>p.pbm!=null);return [x.nm+" · "+mtdLab(),cal([["Aktual PB",rp(A_)],["Budget PB MTD",rp(B)],["Selisih",sgn(A_-B)],["Achievement",achB(B?A_/B:null)||"–"],["PB tahun lalu",rp(Y)],["Growth PB",grH(gr(x.S("paL"),Y))],["Kontribusi ke sales",T_?pc(A_/T_):"–"]])+rinB(s,"pb")+
+  katT(x,c=>c.pb-c.pa,thn("Aktual PB")+thn("Selisih")+thn("Ach"),c=>td(rp(c.pa))+td(sgn(c.pa-c.pb))+td(achB(c.pb?c.pa/c.pb:null)))+(ps.length?H3("Salesperson Private Brand")+pT(turun(ps,p=>p.pba),[["Aktual PB",p=>rp(p.pba)],["Budget",p=>rp(p.pbmtd)],["Ach",p=>achB(p.pbmtd?p.pba/p.pbmtd:null)||"–"]]):"")+nt("PB juga dijual oleh salesperson lain.")]},
+inv:s=>()=>{const x=cak(s),I=x.S("inv"),Y=x.S("invly"),iv=x.cs.some(c=>c.ivd)&&x.ld("ivd");return [x.nm+" · "+xLab(),cal([["Invoice",nf(I,0)],["Invoice tahun lalu",nf(Y,0)],["Growth",grH(gr(I,Y))],["Rata-rata per hari",nf(I/x.u)],["Rata-rata nilai per invoice",I?rp(x.S("a")/I):"–"]])+rinB(s)+
   katT(x,c=>c.inv,thn("Invoice")+thn("LY")+thn("Growth"),c=>td(nf(c.inv,0))+td(nf(c.invly,0))+td(grH(gr(c.inv,c.invly))))+H3("Per salesperson")+pT(turun(x.ps.filter(p=>p.ipd),p=>p.ipd),[["Invoice ±",p=>nf(p.ipd*x.u,0)],["Per hari",p=>nf(p.ipd)]])+
-  (iv?H3("Tahun lalu per hari")+cal(x.day.map((_,i)=>[tgl(i),nf(iv(i),0)]),"Tanggal"):"")+nt((x.one?"":"Satu invoice yang berisi beberapa kategori dihitung di tiap kategori. ")+"Satu invoice bisa dilayani beberapa salesperson. Daftar nomor invoice belum disimpan, jadi rinciannya berhenti di sini.")]},
-mi:s=>()=>{const x=cak(s),ps=s==="*"?miL():x.ps;return [x.nm+" · "+xLab(),miT(turun(ps.filter(p=>p.pri||p.prb),p=>p.pri))]}
+  (iv?H3("Tahun lalu per hari")+cal(x.day.map((_,i)=>[tgl(i),nf(iv(i),0)]),"Tanggal"):"")+nt((x.one?"":"Satu invoice yang berisi beberapa kategori dihitung di tiap kategori. ")+"Satu invoice bisa dilayani beberapa salesperson.")]},
+mi:s=>()=>{const x=cak(s),ps=s==="*"?miL():x.ps;return [x.nm+" · "+xLab(),rinB(s,"mi")+miT(turun(ps.filter(p=>p.pri||p.prb),p=>p.pri))]}
 };
 const angka=s=>{const x=cak(s),S=x.S;return kv([["Aktual MTD",rp(S("a")),DET.a(s)],["Budget MTD",rp(S("b"))+" "+achB(S("b")?S("a")/S("b"):null),DET.b(s)],["Growth vs LY ("+gLab()+")",grH(gr(S("aL"),S("ly"))),DET.g(s)],["Private Brand",rp(S("pa"))+" "+achB(S("pb")?S("pa")/S("pb"):null),DET.pb(s)],["Invoice",nf(S("inv"),0)+" (LY "+nf(S("invly"),0)+")",DET.inv(s)],["Protection",nf(S("pinv"),0)+" inv · "+rp(S("pval")),x.t==="k"?"mk:"+x.id:DET.mi(s)]])};
 /* satu tanggal: d:<urutan>:<cakupan> atau d:<urutan>:p:<id>[:<bulan>] */
 function hariS(a){const [n,t,...r]=a.split(":"),i=+n;
   if(t==="p"){const id=r[0],M=(r[1]&&H.find(m=>m.key===r[1]))||H[H.length-1],q=M&&M.p.find(p=>p.id===id),p=L.sp.find(p=>p.id===id);if(!q||q.d[i]==null)return null;
     const lm=M===H[H.length-1],v=q.d[i]*1000,w=(M.meta||{}).w,b=q.g*1000*(w?w[i]:1/(M.meta.days||30)),rk=turun(M.p.filter(y=>y.z===q.z),y=>y.d[i]);
-    return [(i+1)+" "+esc(M.meta.lab||""),esc(q.n),cal([["Sales hari itu",rp(v)],["Target hari itu",rp(b)],["Achievement",achB(b?v/b:null)||"–"],["Total sampai hari itu",rp(jml(q.d,i+1)*1000)],["Peringkat hari itu di "+zn(q.z),rk.indexOf(q)+1+" dari "+rk.length]])+
-      (lm&&p?H3("Hari yang sama di "+zn(q.z))+pT(rk.map(y=>L.sp.find(p=>p.id===y.id)).filter(Boolean),[["Sales",y=>rp((M.p.find(z=>z.id===y.id).d[i]||0)*1000)]]):"")+nt("Nomor struk dan item per salesperson belum disimpan, jadi rinciannya berhenti di sini.")]}
+    return [(i+1)+" "+esc(M.meta.lab||""),esc(q.n),cal([["Sales hari itu",rp(v)],["Target hari itu",rp(b)],["Achievement",achB(b?v/b:null)||"–"],["Total sampai hari itu",rp(jml(q.d,i+1)*1000)],["Peringkat hari itu di "+zn(q.z),rk.indexOf(q)+1+" dari "+rk.length]])+(lm?rinB("p:"+id,"",i):"")+
+      (lm&&p?H3("Hari yang sama di "+zn(q.z))+pT(rk.map(y=>L.sp.find(p=>p.id===y.id)).filter(Boolean),[["Sales",y=>rp((M.p.find(z=>z.id===y.id).d[i]||0)*1000)]]):"")]}
   const x=cak([t,...r].join(":"));if(!(i>=0&&i<x.u))return null;const v=x.day[i],b=x.tg(i),y=x.ly&&x.ly(i),dv=c=>x.full?(+c.d2[i]||0)*1000:null;
-  return [tgl(i),esc(x.nm),cal([["Sales",rp(v)],["Target",rp(b)],["Achievement",achB(b?v/b:null)||"–"],y!=null&&["Tahun lalu, tanggal sama",rp(y)],y!=null&&["Growth",grH(gr(v,y))]])+
+  return [tgl(i),esc(x.nm),cal([["Sales",rp(v)],["Target",rp(b)],["Achievement",achB(b?v/b:null)||"–"],y!=null&&["Tahun lalu, tanggal sama",rp(y)],y!=null&&["Growth",grH(gr(v,y))]])+rinB(x.s,"",i)+
     (x.cs.length>1&&x.full?H3("Per kategori")+kT(turun(x.cs,dv),thn("Sales")+thn("Porsi"),c=>td(rp(dv(c)))+td(v?pc(dv(c)/v):"–")):"")+
     H3("Per salesperson")+opT("Salesperson",turun(x.hp.filter(p=>p.d[i]),p=>p.d[i]),p=>"d:"+i+":p:"+p.id,p=>`<b>${esc(p.n)}</b><span class="m">${esc(tc(p.k||""))}</span>`,[["Sales",p=>rp(p.d[i]*1000)]])+perkira(x)+(x.one?nt("Salesperson kategori ini juga bisa menjual kategori lain."):"")]}
 /* item yang terjual, dari penjualan item 3 bulan (pareto_get): it:<kelompok>|<nama>, satu item: i:<kelompok>|<nama>|<kode> */
@@ -508,18 +508,77 @@ function orang(p,M,hp){const u=META().upto||1,W=jml(bobot(),u)||1,id=p.id,sw=L.s
   const hr=cols=>d.length?H3("Per hari")+opT("Tanggal",d.map((_,i)=>i).reverse(),i=>"d:"+i+":p:"+id,i=>`<b>${tgl(i)}</b>`,cols):"";
   const tgt=()=>[esc(p.n),cal([["Target bulan",rp(p.bm)],["Bobot sampai "+tgl(u-1),pc(p.bm?p.bmtd/p.bm:null)],["Budget MTD",rp(p.bmtd)],["Aktual MTD",rp(p.a)],["Selisih",sgn(p.a-p.bmtd)]])+hr([["Target",i=>rp(tg(i))],["Sales",i=>rp(d[i]*1000)],["Selisih",i=>sgn(d[i]*1000-tg(i))]])];
   const sis=()=>[esc(p.n),cal([["Target bulan",rp(p.bm)],["Aktual MTD",rp(p.a)],["Sisa target",rp(sisa)],["Sisa hari",daysLeft()+" hari"],["Target per hari sisa",rp(sisa/daysLeft())],["Rata-rata jual per hari selama ini",rp(p.a/u)]])];
-  const urut=(k,f,l)=>()=>[esc(p.n),cal([[l,f(p)],["Rata-rata"+dz,f({[k]:rata(k)})],["Peringkat"+dz,turun(sw,x=>x[k]).indexOf(p)+1+" dari "+sw.length]])+H3("Urut dari tertinggi"+dz)+pT(turun(sw.filter(x=>x[k]),x=>x[k]),[[l,f]])];
-  const pbs=()=>[esc(p.n),cal([["Target PB bulan",rp(p.pbm)],["Budget PB MTD",rp(p.pbmtd)],["Aktual PB",rp(p.pba)],["Selisih",sgn(p.pba-p.pbmtd)],["Achievement",achB(p.pbmtd?p.pba/p.pbmtd:null)||"–"],["Porsi dari penjualannya",p.a?pc(p.pba/p.a):"–"]])+H3("Salesperson Private Brand lain")+pT(turun(L.sp.filter(x=>x.pbm!=null),x=>x.pbmtd?x.pba/x.pbmtd:0),[["Aktual PB",x=>rp(x.pba)],["Ach",x=>achB(x.pbmtd?x.pba/x.pbmtd:null)||"–"]])+nt("Aktual PB per hari dan per item belum disimpan.")];
-  const c=[["Target bulan",rp(p.bm),tgt],["Budget MTD",rp(p.bmtd),tgt],["Aktual MTD",rp(p.a),()=>[esc(p.n)+" · "+mtdLab(),cal([["Aktual MTD",rp(p.a)],["Rata-rata per hari",rp(p.a/u)],["Hari tanpa penjualan",nf(d.filter(v=>!v).length)]])+hr([["Sales",i=>rp(d[i]*1000)],["Target",i=>rp(tg(i))]])]],
+  const urut=(k,f,l)=>()=>[esc(p.n),cal([[l,f(p)],["Rata-rata"+dz,f({[k]:rata(k)})],["Peringkat"+dz,turun(sw,x=>x[k]).indexOf(p)+1+" dari "+sw.length]])+(k==="ipd"?rinB("p:"+p.id):"")+H3("Urut dari tertinggi"+dz)+pT(turun(sw.filter(x=>x[k]),x=>x[k]),[[l,f]])];
+  const pbs=()=>[esc(p.n),cal([["Target PB bulan",rp(p.pbm)],["Budget PB MTD",rp(p.pbmtd)],["Aktual PB",rp(p.pba)],["Selisih",sgn(p.pba-p.pbmtd)],["Achievement",achB(p.pbmtd?p.pba/p.pbmtd:null)||"–"],["Porsi dari penjualannya",p.a?pc(p.pba/p.a):"–"]])+rinB("p:"+p.id,"pb")+H3("Salesperson Private Brand lain")+pT(turun(L.sp.filter(x=>x.pbm!=null),x=>x.pbmtd?x.pba/x.pbmtd:0),[["Aktual PB",x=>rp(x.pba)],["Ach",x=>achB(x.pbmtd?x.pba/x.pbmtd:null)||"–"]])];
+  const c=[["Target bulan",rp(p.bm),tgt],["Budget MTD",rp(p.bmtd),tgt],["Aktual MTD",rp(p.a),()=>[esc(p.n)+" · "+mtdLab(),cal([["Aktual MTD",rp(p.a)],["Rata-rata per hari",rp(p.a/u)],["Hari tanpa penjualan",nf(d.filter(v=>!v).length)]])+rinB("p:"+p.id)+hr([["Sales",i=>rp(d[i]*1000)],["Target",i=>rp(tg(i))]])]],
     ["Achievement",achB(ach(p))||"–",()=>[esc(p.n),cal([["Aktual MTD",rp(p.a)],["Budget MTD",rp(p.bmtd)],["Achievement",achB(ach(p))||"–"],["Peringkat"+dz,turun(sw,ach).indexOf(p)+1+" dari "+sw.length]])+H3("Peringkat"+dz)+spT(turun(sw,ach))]],["Sisa target",rp(sisa),sis],["Target/hari sisa",rp(sisa/daysLeft()),sis],
     ["Invoice per hari (IPD)",nf(p.ipd),urut("ipd",x=>nf(x.ipd),"IPD")],["UPT",rp(p.upt),urut("upt",x=>rp(x.upt),"UPT")],["Basket size",rp(p.bs),urut("bs",x=>rp(x.bs),"Basket size")]];
   if(p.pbm!=null)c.push(["Target PB",rp(p.pbm),pbs],["Aktual PB",rp(p.pba)+" "+achB(p.pbmtd?p.pba/p.pbmtd:null),pbs]);
   if(p.t==="SPP"&&(p.bty||p.bly))c.push(["Brand "+esc(tc(p.br))+" MTD",rp(p.bty)+" "+grH(gr(p.bty,p.bly)),"b:"+p.br],["Dijual sendiri",rp(p.bsal),spp(p.br)]);
   c.push(["MIPRO (Protection)",(p.pri||0)+"/"+(p.prb||"–")+" inv · "+rp(p.prv)+" · insentif "+rp(p.pins),mip(p)]);return kv(c)}
 const spp=br=>()=>{const ps=L.sp.filter(p=>p.br===br&&p.t==="SPP"),ty=ps.length?ps[0].bty||0:0,s=ps.reduce((n,p)=>n+(p.bsal||0),0);return [esc(tc(br)),cal([["Penjualan brand MTD",rp(ty)],["Dijual SPP-nya",rp(s)],["Porsi SPP",ty?pc(s/ty):"–"],["Dijual orang lain",rp(ty-s)]])+pT(turun(ps,p=>p.bsal),[["Dijual sendiri",p=>rp(p.bsal)]])]};
-const mip=p=>()=>{const t=MIPRO_INS.find(x=>(p.pri||0)>=x[0]);return [esc(p.n)+" · "+xLab(),cal([["Invoice MIPRO",nf(p.pri,0)],["Target invoice",p.prb||"–"],["Nilai MIPRO",rp(p.prv)],["Rata-rata per invoice",p.pri?rp(p.prv/p.pri):"–"],["Tarif insentif",t?pc(t[1],0):"belum capai 10 premi"],["Insentif",rp(p.pins)]])+nt(insNote)]};
+const mip=p=>()=>{const t=MIPRO_INS.find(x=>(p.pri||0)>=x[0]);return [esc(p.n)+" · "+xLab(),cal([["Invoice MIPRO",nf(p.pri,0)],["Target invoice",p.prb||"–"],["Nilai MIPRO",rp(p.prv)],["Rata-rata per invoice",p.pri?rp(p.prv/p.pri):"–"],["Tarif insentif",t?pc(t[1],0):"belum capai 10 premi"],["Insentif",rp(p.pins)]])+rinB("p:"+p.id,"mi")+nt(insNote)]};
 function bulanS(a){const [mk,id]=a.split(":"),M=H.find(m=>m.key===mk),q=M&&M.p.find(p=>p.id===id);if(!q)return null;const n=q.d.length,T_=jml(q.d,n)*1000,w=M.meta.w,tg=i=>q.g*1000*(w?w[i]:1/(M.meta.days||30));
   return [esc(monLab(M)),esc(q.n),cal([["Penjualan",rp(T_)],["Target bulan",rp(q.g*1000)],["Achievement sebulan",achB(q.g?T_/q.g/1000:null)||"–"],["Rata-rata per hari",rp(T_/(n||1))]])+H3("Per hari")+opT("Tanggal",q.d.map((_,i)=>i).reverse(),i=>"d:"+i+":p:"+id+":"+mk,i=>`<b>${i+1} ${esc(M.meta.lab||"")}</b>`,[["Sales",i=>rp(q.d[i]*1000)],["Target",i=>rp(tg(i))]])]}
+/* ---------- rincian invoice (dari Salper MTD, struk_get) ----------
+   Semua baris struk bulan berjalan yang boleh dilihat akun ini diambil sekali saat panel pertama yang memerlukannya dibuka, lalu disimpan di HP.
+   Kunci panel: x:<tampilan>;<cakupan>;<saring>;<hari>;<item>. Tampilan: ring, hari, inv, nota, item, satu, sp, brand.
+   Cakupan bisa digabung dengan "~": "*", z:<zona>, k:<kategori>, b:<brand>, p:<id>. Saring: pb, mi atau kosong. Hari = urutan mulai 0, kosong = semua. */
+let BR={};
+function strG(){const o=BR;if(o.p||o.b||o.e||o.nol)return o;const a={p_ym:L.key};
+  o.p=(async()=>{const c=await SALES.cached("struk_get",a);let v;
+    try{v=await SALES.rpc("struk_get",c&&c.v?{...a,p_at:c.v.at}:a);if(v&&v.sama)v=c.v;else SALES.simpan("struk_get",a,v)}catch(e){if(!e.net||!c||!c.v)throw e;v=c.v}
+    if(!v||!v.r){o.nol=1;return}
+    o.i=v.i;o.s=new Map(v.s);o.u=v.upto;o.penuh=v.penuh;o.nota=new Map();o.b=v.r.map(x=>{const y=x.slice();y[0]--;y[5]=v.s[x[5]][0];return y});
+    o.b.forEach(x=>{if(!o.nota.has(x[1]))o.nota.set(x[1],[]);o.nota.get(x[1]).push(x)})})()
+    .catch(e=>{o.e=e.net?"Tidak ada koneksi internet.":e.message;setTimeout(()=>{if(BR===o)BR={}},3e3)}).then(()=>{o.p=null;if(BR===o&&SH&&$("ov"))segar()});return o}
+const IS=x=>BR.i[x[2]],nmS=id=>BR.s.get(id)||id,tgB=i=>(+i+1)+" "+esc(META().lab||""),labB=()=>"1–"+BR.u+" "+esc(META().lab||"");
+function pilihB(sc,fl,hr){const ZK={},PZ={};L.cat.forEach(c=>ZK[c.k]=c.z);miL().forEach(p=>PZ[p.id]=p);
+  // MIPRO dihitung menurut zona/kategori salesperson, sama dengan Rekap MIPRO
+  const F=sc.split("~").map(t=>{const j=t[0],v=t.slice(2);
+    if(j==="z")return fl==="mi"?x=>(PZ[x[5]]||{}).z===v:x=>ZK[IS(x)[2]]===v;
+    if(j==="k")return fl==="mi"?x=>(PZ[x[5]]||{}).k===v:x=>IS(x)[2]===v;
+    if(j==="b")return x=>IS(x)[3]===v.toUpperCase().trim();
+    if(j==="p")return x=>x[5]===v;return ()=>true});
+  const h=hr===""?-1:+hr;return BR.b.filter(x=>(h<0||x[0]===h)&&(fl!=="pb"||x[6]&1)&&(fl!=="mi"||x[6]&2)&&F.every(f=>f(x)))}
+const jmB=R=>R.reduce((s,x)=>s+x[4],0),qtB=R=>R.reduce((s,x)=>s+x[3],0),invB=R=>new Set(R.filter(x=>/^M/.test(x[1])).map(x=>x[1]));
+const grupB=(R,f)=>{const m=new Map();R.forEach(x=>{const k=f(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return [...m]};
+const nmSc=sc=>sc.split("~").map(t=>t==="*"?SCO():t[0]==="z"?zn(t.slice(2)):t[0]==="p"?nmS(t.slice(2)):tc(t.slice(2))||"Tanpa brand").join(" · ");
+const ketB=(sc,fl,hr)=>esc(nmSc(sc))+(fl==="pb"?" · Private Brand":fl==="mi"?" · MIPRO":"")+" · "+(hr===""?labB():tgB(hr));
+const kx=(v,sc,fl,hr,it)=>["x:"+v,sc,fl,hr,it==null?"":it].join(";");
+const jdB=fl=>fl==="pb"?"Private Brand":fl==="mi"?"MIPRO":"Sales";
+const stB=()=>`<p class="nodata">${BR.e?"Rincian invoice belum bisa dimuat: "+esc(BR.e):BR.nol?"Rincian invoice muncul setelah Salper MTD diunggah lagi.":"Memuat rincian invoice…"}</p>`;
+/* kartu rincian invoice di panel lain */
+function rinB(sc,fl="",hr=""){if(isPJ())return "";const o=strG(),J=H3("Rincian invoice");if(!o.b)return J+stB();
+  if(hr!==""&&+hr>=o.u)return J+nt("Rincian invoice baru sampai "+tgB(o.u-1)+".");
+  const R=pilihB(sc,fl,hr);return R.length?J+kartuB(R,sc,fl,hr)+(hr===""&&o.u!==META().upto?nt("Rincian invoice memakai data "+labB()+", angka lain di panel ini sampai "+tgB(META().upto-1)+"."):""):""}
+function kartuB(R,sc,fl,hr){const satu=/(^|~)p:/.test(sc);return kv([[jdB(fl)+(hr===""?" per hari":" hari itu"),rp(jmB(R)),kx(hr===""?"hari":"item",sc,fl,hr)],["Nomor invoice",nf(invB(R).size,0),kx("inv",sc,fl,hr)],
+  ["Item terjual",nf(new Set(R.map(x=>x[2])).size,0)+" item",kx("item",sc,fl,hr)],satu?["Brand terjual",nf(new Set(R.map(x=>IS(x)[3])).size,0),kx("brand",sc,fl,hr)]:["Salesperson",nf(new Set(R.map(x=>x[5]).filter(v=>v!=="-")).size,0),kx("sp",sc,fl,hr)]])}
+function invT(R){const G=grupB(R,x=>x[1]).map(([no,r])=>({no,r,v:jmB(r)})).sort((a,b)=>b.v-a.v);
+  return opT("Nomor invoice",G,g=>"x:nota;"+g.no,g=>`<b>${esc(g.no)}</b><span class="m">${tgB(g.r[0][0])} ${esc(g.r[0][7])} · ${esc([...new Set(g.r.map(x=>nmS(x[5])))].join(", "))}</span>`,[["Item",g=>nf(g.r.length)],["Nilai",g=>rp(g.v)]],200)}
+const hariB=(R,sc,fl)=>{const D=new Map(grupB(R,x=>x[0]));return opT("Tanggal",Array.from({length:BR.u},(_,i)=>BR.u-1-i),i=>kx("ring",sc,fl,i),i=>`<b>${tgB(i)}</b>`,[["Invoice",i=>nf(invB(D.get(i)||[]).size,0)],["Nilai",i=>rp(jmB(D.get(i)||[]))]])};
+function xSheet(a){const [v,sc,fl="",hr="",it=""]=a.split(";");strG();
+  if(!BR.b)return ["Rincian invoice","",stB()];
+  const bag=BR.penuh?"":nt("Hanya barang di zona Anda dan yang dijual tim Anda. Invoice bisa berisi barang lain.");
+  if(v==="nota"){const R=BR.nota.get(sc);if(!R)return null;const np=[...new Set(R.map(x=>x[8]).filter(Boolean))];
+    return ["Invoice "+sc,tgB(R[0][0])+" "+esc(String(META().y||""))+(R[0][7]?" pukul "+esc(R[0][7]):""),cal([["Total tanpa PPN",rp(jmB(R))],["Jumlah baris item",nf(R.length)],np.length&&["Nota penjualan",np.length>1?nf(np.length)+" nota":esc(np[0])]])+(np.length>1?nt("Nota: "+esc(np.join(", "))):"")+bag+
+      H3("Isi invoice")+opT("Item",turun(R,x=>x[4]),x=>kx("satu","*","","",IS(x)[0]),x=>`<b>${esc(IS(x)[1])}</b><span class="m">${esc(IS(x)[0])} · ${esc(nmS(x[5]))}${x[6]&1?" · Private Brand":""}</span>`,[["Qty",x=>nf(x[3])],["Nilai",x=>rp(x[4])]])+
+      H3("Salesperson di invoice ini")+opT("Salesperson",grupB(R,x=>x[5]),g=>kx("ring","p:"+g[0],"",""),g=>`<b>${esc(nmS(g[0]))}</b>`,[["Nilai",g=>rp(jmB(g[1]))]])]}
+  let R=pilihB(sc,fl,hr);const ket=ketB(sc,fl,hr);
+  if(v==="satu"){R=R.filter(x=>IS(x)[0]===it);if(!R.length)return null;const i=IS(R[0]);
+    return [i[1],esc(it)+" · "+ket,cal([["Nilai penjualan",rp(jmB(R))],["Jumlah terjual",nf(qtB(R))],["Invoice",nf(invB(R).size,0)],["Kategori",esc(tc(i[2]))],["Brand",esc(tc(i[3])||"–")]])+
+      H3("Per salesperson")+opT("Salesperson",turun(grupB(R,x=>x[5]),g=>jmB(g[1])),g=>kx("ring","p:"+g[0],fl,hr),g=>`<b>${esc(nmS(g[0]))}</b>`,[["Qty",g=>nf(qtB(g[1]))],["Nilai",g=>rp(jmB(g[1]))]])+H3("Invoice yang berisi item ini")+invT(R)]}
+  if(!R.length)return ["Rincian invoice",ket,'<p class="nodata">Tidak ada penjualan.</p>'];
+  if(v==="ring")return [nmSc(sc),ket,kartuB(R,sc,fl,hr)+(hr===""?H3("Per hari")+hariB(R,sc,fl):H3("Invoice")+invT(R))];
+  if(v==="hari")return [jdB(fl)+" per hari",ket,cal([["Total "+labB(),rp(jmB(R))],["Rata-rata per hari",rp(jmB(R)/BR.u)]])+H3("Per hari")+hariB(R,sc,fl)];
+  if(v==="inv"){const I=invB(R),M=R.filter(x=>I.has(x[1])),Q=R.filter(x=>!I.has(x[1]));
+    return ["Nomor invoice",ket,cal([["Jumlah invoice",nf(I.size,0)],["Nilai invoice",rp(jmB(M))],["Rata-rata per invoice",I.size?rp(jmB(M)/I.size):"–"],Q.length&&["Retur, tidak dihitung invoice",rp(jmB(Q))]])+(sc==="*"&&!fl?bag:nt("Nilai hanya dari barang yang masuk pilihan ini, bukan seluruh isi invoice."))+
+      (hr===""?H3("Per hari")+hariB(R,sc,fl):"")+H3("Urut dari nilai terbesar")+invT(M)+(Q.length?H3("Retur")+invT(Q):"")]}
+  if(v==="item"){const G=turun(grupB(R,x=>IS(x)[0]),g=>jmB(g[1]));
+    return ["Item terjual",ket,cal([["Nilai penjualan",rp(jmB(R))],["Jumlah item",nf(G.length,0)]])+H3("Urut dari penjualan terbesar")+opT("Item",G,g=>kx("satu",sc,fl,hr,g[0]),g=>`<b>${esc(IS(g[1][0])[1])}</b><span class="m">${esc(g[0])} · ${esc(tc(IS(g[1][0])[3]))}</span>`,[["Qty",g=>nf(qtB(g[1]))],["Nilai",g=>rp(jmB(g[1]))]],200)]}
+  if(v==="sp"||v==="brand"){const S=v==="sp",dasar=sc==="*"?"":sc+"~";
+    return [S?"Per salesperson":"Per brand",ket,opT(S?"Salesperson":"Brand",turun(grupB(R,S?x=>x[5]:x=>IS(x)[3]),g=>jmB(g[1])),g=>kx("ring",dasar+(S?"p:":"b:")+g[0],fl,hr),g=>`<b>${esc(S?nmS(g[0]):tc(g[0])||"Tanpa brand")}</b>`,[["Invoice",g=>nf(invB(g[1]).size,0)],["Nilai",g=>rp(jmB(g[1]))]])]}
+  return null}
 /* ---------- beranda Manager ---------- */
 const isMgr=()=>!!A&&["manager","store_manager"].includes(A.role);
 const isTL=()=>!!A&&A.role==="team_leader"&&A.scope==="zone";
@@ -678,7 +737,7 @@ function hSheet(a){const h=hm(),lab=mtdLab();const zE=z=>z.b?z.a/h.W:0;
     return ["Salesperson",h.sp.length+" orang · "+lab,H3("Sebaran achievement")+tbl("<th>Achievement</th>"+thn("Orang")+thn("Porsi"),BK.map((b,i)=>{const n=h.sp.filter(p=>inB(p,b)).length;return `<tr data-open="bk:${i}:" tabindex="0"><td><b>${b[0]}</b></td>${td(n)}${td(pc(n/h.sp.length,0))}</tr>`}).reverse().join(""))+
       (isTL()?"":H3("Per zona"))+(isTL()?"":tbl("<th>Zona</th>"+thn("Orang")+thn("Capai 100%")+thn("Di bawah 75%"),Object.keys(z).sort().map(k=>`<tr data-open="z:${k}" tabindex="0"><td><b>${zn(k)}</b></td>${td(z[k].n)}${td(z[k].ok)}${td(z[k].lo?`<span class="dn">${z[k].lo}</span>`:0)}</tr>`).join("")))+
       H3("Di bawah 75% ("+h.low.length+" orang)")+(h.low.length?spT(h.low):'<p class="m">Tidak ada.</p>')+H3("10 tertinggi")+spT(top)+goA("achievement","Buka halaman Achievement")]}
-  if(a==="mipro"){const zr={};miL().forEach(p=>{const z=zr[p.z]=zr[p.z]||{z:p.z,n:0,q:0,t:0,v:0};z.n++;z.q+=p.pri||0;z.t+=p.prb||0;z.v+=p.prv||0});const ps=miL().filter(p=>p.pri).sort((x,y)=>y.pri-x.pri),laju=()=>[xLab(),cal([["Premi",nf(h.mq,0)],["Hari berjalan",h.u],["Rata-rata per hari",nf(h.mq/h.u,1)],["Jumlah hari sebulan",h.D],["Perkiraan akhir bulan",nf(h.mq/h.u*h.D,0)]])+nt("Tanggal tiap premi belum disimpan, jadi rincian per hari belum ada.")];
+  if(a==="mipro"){const zr={};miL().forEach(p=>{const z=zr[p.z]=zr[p.z]||{z:p.z,n:0,q:0,t:0,v:0};z.n++;z.q+=p.pri||0;z.t+=p.prb||0;z.v+=p.prv||0});const ps=miL().filter(p=>p.pri).sort((x,y)=>y.pri-x.pri),laju=()=>[xLab(),cal([["Premi",nf(h.mq,0)],["Hari berjalan",h.u],["Rata-rata per hari",nf(h.mq/h.u,1)],["Jumlah hari sebulan",h.D],["Perkiraan akhir bulan",nf(h.mq/h.u*h.D,0)]])+rinB("*","mi")];
     return ["MIPRO",xLab(),kv([[isTL()?"Premi zona":"Premi toko",nf(h.mq,0),DET.mi("*")],[isTL()&&h.mt?"Target premi":"Nilai",isTL()&&h.mt?nf(h.mt,0)+" · "+pc(h.mq/h.mt):rp(h.mv),DET.mi("*")],["Rata-rata per hari",nf(h.mq/h.u,1)+" premi",laju],["Perkiraan akhir bulan",nf(h.mq/h.u*h.D,0)+" premi",laju]])+
       (isTL()?"":H3("Per zona"))+(isTL()?"":tbl("<th>Zona</th>"+thn("Premi")+thn("Target")+thn("Ach"),Object.values(zr).filter(z=>z.t||z.q).sort((x,y)=>y.q-x.q).map(z=>`<tr data-open="mz:${z.z}" tabindex="0"><td><b>${z.z==="KASIR"?"Kasir":zn(z.z)}</b><span class="m">${z.n} orang</span></td>${td(nf(z.q,0))}${td(nf(z.t,0))}${td(achB(z.t?z.q/z.t:null))}</tr>`).join("")))+
       H3("Per orang")+tbl("<th>Nama</th>"+thn("Premi")+thn("Nilai")+thn("Insentif"),ps.map(p=>`<tr data-open="p:${esc(p.id)}" tabindex="0"><td><b>${esc(p.n)}</b><span class="m">${who(p)}</span></td>${td(nf(p.pri,0)+" / "+(p.prb||"–"))}${td(rp(p.prv))}${td(rp(p.pins))}</tr>`).join(""))+
@@ -705,8 +764,9 @@ function panel(key){
   const [ty,...rest]=key.split(":");const a=rest.join(":");
   if(ty==="pj")return isPJ()||isMgr()?pjSheet(a):null;
   if(isPJ()&&!/^[osn]$/.test(ty))return null;
-  if(!L&&/^(d|it?|p|z|k|b|m[zk]|bk)$/.test(ty))return null;
+  if(!L&&/^(d|x|it?|p|z|k|b|m[zk]|bk)$/.test(ty))return null;
   if(ty==="s"){const x=STF[+a];if(!x||!x[1])return null;const [s,h]=x[1]();return [polos(x[0]),s,h]}
+  if(ty==="x")return xSheet(a);
   if(ty==="d")return hariS(a);
   if(ty==="bl")return bulanS(a);
   if(ty==="it")return itemS(a);
@@ -729,7 +789,7 @@ function panel(key){
       `<h3 style="font-size:14px;margin:6px 0">${ps.length} salesperson</h3>`+tbl(spHead,ps.map(spRow).join(""))+
       (bs.length?`<h3 style="font-size:14px;margin:14px 0 6px">15 brand terbesar</h3>`+tbl("<th>Brand</th><th class=\"n\">TY</th><th class=\"n\">LY</th><th class=\"n\">Growth</th>",bs.map(b=>`<tr data-open="b:${esc(b.b)}"><td><b>${esc(tc(b.b))}</b></td><td class="n">${rp(b.ty)}</td><td class="n">${rp(b.ly)}</td><td class="n">${grH(gr(b.ty,b.ly))}</td></tr>`).join("")):"")]}
   if(ty==="b"){const b=L.brand.find(x=>x.b===a);const g=brandGroups().find(x=>x.br===a);const ps=L.sp.filter(p=>p.br===a);
-    const k=(b&&b.k)||(g&&g.k),ty=b?b.ty:g&&g.ty,ly=b?b.ly:g&&g.ly,lyS=()=>[esc(tc(a))+" · "+gLab(),cal([["Tahun ini",rp(ty)],["Tahun lalu",rp(ly)],["Selisih",sgn((ty||0)-(ly||0))],["Growth",grH(gr(ty,ly))]])+(b&&b.lyd?H3("Tahun lalu per hari")+cal(b.lyd.slice(0,META().upto).map((v,i)=>[tgl(i),rp(v)]),"Tanggal"):"")+nt("Penjualan brand tahun ini per hari belum disimpan. Rincian per item ada di angka TY MTD.")];const sib=L.brand.filter(x=>x.k===k&&x.b!==a).sort((x,y)=>y.ty-x.ty).slice(0,10);
+    const k=(b&&b.k)||(g&&g.k),ty=b?b.ty:g&&g.ty,ly=b?b.ly:g&&g.ly,lyS=()=>[esc(tc(a))+" · "+gLab(),cal([["Tahun ini",rp(ty)],["Tahun lalu",rp(ly)],["Selisih",sgn((ty||0)-(ly||0))],["Growth",grH(gr(ty,ly))]])+(b&&b.lyd?H3("Tahun lalu per hari")+cal(b.lyd.slice(0,META().upto).map((v,i)=>[tgl(i),rp(v)]),"Tanggal"):"")+rinB("b:"+a+(k?"~k:"+k:""))];const sib=L.brand.filter(x=>x.k===k&&x.b!==a).sort((x,y)=>y.ty-x.ty).slice(0,10);
     return [tc(a),esc(tc(k||"")),kv([["TY MTD",rp(ty),"it:brand|"+a.toUpperCase().trim()],["LY MTD",rp(ly),lyS],["Growth",grH(gr(ty,ly)),lyS],["Dijual SPP-nya",g?rp(g.sal):"–",g&&spp(a)]])+
       (ps.length?`<h3 style="font-size:14px;margin:6px 0">Salesperson brand ini</h3>`+tbl(spHead,ps.map(spRow).join("")):'<p class="m">Tidak ada SPP khusus brand ini.</p>')+
       (sib.length?`<h3 style="font-size:14px;margin:14px 0 6px">Brand lain di ${esc(tc(k))}</h3>`+tbl("<th>Brand</th><th class=\"n\">TY</th><th class=\"n\">Growth</th>",sib.map(x=>`<tr data-open="b:${esc(x.b)}"><td><b>${esc(tc(x.b))}</b></td><td class="n">${rp(x.ty)}</td><td class="n">${grH(gr(x.ty,x.ly))}</td></tr>`).join("")):"")]}
@@ -824,7 +884,9 @@ async function proc(k){
           ` Target bulan tetap dari KPI; aktual, budget MTD, achievement, growth, brand, IPD/UPT dan MIPRO diperbarui.`};
       // penjualan per item bulan ini untuk menu Stok & Analisa Pareto (server menyimpan 3 bulan terakhir)
       const it=OLAH.itemJual([R],new Date());p.post.push(["item_jual_simpan",{p_bulan:it.bulan,p_sc:it.sc,p_files:[f.name]}]);
-      p.txt+=` Penjualan ${nf(it.n,0)} item untuk menu Stok dan Analisa Pareto ikut diperbarui.`}
+      p.txt+=` Penjualan ${nf(it.n,0)} item untuk menu Stok dan Analisa Pareto ikut diperbarui.`;
+      // baris struk untuk rincian invoice (server menyimpan 3 bulan terakhir)
+      const sk=OLAH.struk(R,r.upto);if(sk){p.post.push(["struk_simpan",{p_ym:r.key,p_upto:r.upto,p_item:sk.item,p_sales:sk.sales,p_baris:sk.r,p_files:[f.name]}]);p.txt+=` Rincian ${nf(new Set(sk.r.filter(x=>/^M/.test(x[1])).map(x=>x[1])).size,0)} invoice ikut disimpan.`}}
     else if(k==="stok"){const R=[];for(const f of f1)R.push(/\.csv$/i.test(f.name)||/^text\//.test(f.type)?OLAH.csvRows(new TextDecoder("windows-1252").decode(await f.arrayBuffer())):await readWb(f));
       const r=OLAH.itemJual(R,new Date()),nm=f1.map(f=>f.name);
       p={files:nm,rpc:["item_jual_simpan",{p_bulan:r.bulan,p_sc:r.sc,p_files:nm}],txt:`<b>${esc(r.sd)}</b>: ${nf(r.n,0)} item, ${rp(r.tot)} tanpa PPN (di luar Miscellaneous). Per bulan: ${r.bulan.map(b=>`${esc(b.ym)} ${rp(b.r.reduce((s,x)=>s+x[6],0))}`).join(", ")}. Data bulan-bulan itu akan diganti; server hanya menyimpan 3 bulan terakhir.`}}
@@ -882,7 +944,7 @@ const homeOf=a=>a&&(["manager","store_manager"].includes(a.role)||(a.role==="tea
 const pjOf=a=>a&&(a.scope==="project"||["manager","store_manager"].includes(a.role));
 const sigOf=(a,l,h,o,p)=>JSON.stringify([a,l,h,o||null,p||null]);
 function apply(a,l,h,o,p){A=a;L=l?JSON.parse(JSON.stringify(l)):l;H=h||[];applyS2();buildMT();
-  for(const k in lazy)delete lazy[k];OS=null;T={};IT={};if(o){OS=o;lazy.os=Promise.resolve(o)}PJ=p||null}
+  for(const k in lazy)delete lazy[k];OS=null;T={};IT={};BR={};if(o){OS=o;lazy.os=Promise.resolve(o)}PJ=p||null}
 async function boot(){
   const g=k=>SALES.cached("sales_get",{p_kind:k});
   const [a,l,h,o,p]=await Promise.all([SALES.cached("sales_access"),g("laporan"),g("harian"),g("os"),g("proyek")]).catch(()=>[]);

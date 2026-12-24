@@ -84,6 +84,8 @@
   const access = () => accP || (accP = rpcC('sales_access').then(accChk).catch(e => { accP = null; throw e; }));
   const get = kind => rpcC('sales_get', { p_kind: kind });
   const watch = (kind, cb) => swr('sales_get', { p_kind: kind }, cb);
+  // simpan hasil rpc lain di HP dengan nama & argumen pilihan sendiri
+  const simpan = (name, args, v) => cput(name, args, v);
   // simpan ulang data di HP setelah diubah di layar (mis. tanda follow up)
   const keep = (kind, v) => cput('sales_get', { p_kind: kind }, v);
   // tandai nota sudah di-follow up (undo=true membatalkan tanda hari ini milik sendiri)
@@ -124,5 +126,5 @@
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p></div>';
   }
-  root.SALES = { rpc, rpcC, cached, fresh, access, get, watch, keep, fuMark, TRF, upload, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
+  root.SALES = { rpc, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);

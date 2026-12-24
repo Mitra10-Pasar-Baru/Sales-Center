@@ -289,6 +289,27 @@
     return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) },
       proyek: iSrc < 0 ? null : { upto, upd: upto + ' ' + BLN[m] + ' ' + y, all: Object.fromEntries(Object.entries(cat).map(([k, c]) => [k, c.a])), cat: rnd(pj.cat), sp: Object.values(rnd(pj.sp)), tx: Object.values(rnd(pj.tx)), brand: Object.values(rnd(pj.brand)) }, n, tot: Math.round(tot), nul: Math.round(nul) };
   }
-  root.OLAH = { kpi, itemJual, os, tabel, salper, csvRows, ZM, nn };
+  /* rincian invoice (baris struk) dari file yang sama, untuk panel rincian di laporan.html. Nomor member tidak ikut disimpan.
+     item = [[kode, nama, kategori, brand]], sales = [[id, nama]], r = [[tanggal, struk, urutan item, qty, nilai, urutan sales, fl, jam, nota]]; fl: 1 = Private Brand, 2 = MIPRO */
+  function struk(R, upto) {
+    R = R.map(r => r || []); const h = R.findIndex(r => r.some(c => /^receipt date$/i.test(String(c || '').trim())));
+    if (h < 0) throw new Error('Kolom "Receipt Date" tidak ditemukan.');
+    const H = R[h].map(c => String(c || '').trim().toLowerCase()), col = re => H.findIndex(x => re.test(x));
+    const ic = { d: col(/^receipt date$/), no: col(/^receipt no$/), it: col(/^item no/), nm: col(/^item name$/), q: col(/^(quantity|qty)$/), v: col(/amount exclude/), cat: col(/^category$/), mb: col(/^master brand$/), br: col(/^brand$/), tb: col(/master type brand/), id: col(/sales\s*(person|code) id/), sn: col(/sales\s*(person|code) name/), jam: col(/^time$/), np: col(/^nota penjualan/) };
+    for (const k of ['no', 'it', 'nm', 'q', 'v', 'cat', 'mb', 'id']) if (ic[k] < 0) return null;   // format lain: rincian invoice dilewati
+    const tx = (r, k) => ic[k] < 0 ? '' : String(r[ic[k]] == null ? '' : r[ic[k]]).replace(/\s+/g, ' ').trim(), num = v => typeof v === 'number' ? v : parseFloat(String(v || '').replace(/,/g, '')) || 0, ks = v => !v || /^null$/i.test(v);
+    const I = new Map(), S = new Map(), out = [];
+    for (const r of R.slice(h + 1)) { const v0 = r[ic.d]; let d = 0;
+      if (v0 instanceof Date) d = toDate(v0).getDate(); else { const m = String(v0 || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) d = +m[1]; }
+      const no = tx(r, 'no'); if (!d || d > upto || !no) continue;
+      const it = tx(r, 'it') || '-', id = ks(tx(r, 'id')) ? '-' : tx(r, 'id');
+      if (!I.has(it)) I.set(it, [I.size, tx(r, 'nm'), tx(r, 'cat').toUpperCase(), tx(r, 'mb').toUpperCase()]);
+      if (!S.has(id)) S.set(id, [S.size, id === '-' ? 'Tanpa nama sales' : tc(tx(r, 'sn'))]);
+      const jv = ic.jam < 0 ? '' : r[ic.jam], jam = jv instanceof Date ? String(jv.getHours()).padStart(2, '0') + ':' + String(jv.getMinutes()).padStart(2, '0') : /^\d{1,2}:\d\d/.test(tx(r, 'jam')) ? tx(r, 'jam').slice(0, 5) : '';
+      const x = [d, no, I.get(it)[0], num(r[ic.q]), Math.round(num(r[ic.v]) * 100) / 100, S.get(id)[0], (/^private brand$/i.test(tx(r, 'tb')) ? 1 : 0) + (/^mitra10 protection$/i.test(tx(r, 'br')) ? 2 : 0), jam];
+      const np = tx(r, 'np'); if (!ks(np)) x.push(np); out.push(x); }
+    return out.length ? { item: [...I].map(([k, v]) => [k, ...v.slice(1)]), sales: [...S].map(([k, v]) => [k, v[1]]), r: out } : null;
+  }
+  root.OLAH = { kpi, itemJual, os, tabel, salper, struk, csvRows, ZM, nn };
   if (typeof module === 'object' && module.exports) module.exports = root.OLAH;
 })(typeof window !== 'undefined' ? window : globalThis);
