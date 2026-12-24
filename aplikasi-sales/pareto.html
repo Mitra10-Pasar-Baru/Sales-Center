@@ -36,7 +36,8 @@ input[type=search]{font:16px var(--f);height:42px;padding:0 11px;border:1px soli
 .list{list-style:none;margin:0;padding:0;border:1px solid var(--b3);border-radius:var(--r);overflow:hidden}
 .list li{border-bottom:1px solid var(--b3)}.list li:last-child{border-bottom:0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;font-size:14px;color:inherit;background:#fff;border:0;padding:10px 12px}
-button.row{cursor:pointer}button.row:hover{background:var(--cs)}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px 12px 12px;background:var(--cs)}.det div{background:#fff;border:1px solid var(--b3);border-radius:.6rem;padding:7px 10px}.det span{display:block;font-size:12px;color:var(--mute)}.det .btn{grid-column:1/-1;justify-self:start;text-decoration:none}
+button.row{cursor:pointer;font-family:inherit}button.row:hover{background:var(--cs)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
 .row b{font-weight:600;overflow-wrap:anywhere}.q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.q b{font-size:15px;font-weight:700}
 .m{display:block;font-size:12px;color:var(--mute)}
@@ -115,6 +116,12 @@ SALES.access().then(a=>{if(a.role!=="staff"&&/^(all|zone)$/.test(a.scope)){AK={z
 
 const isi=()=>st.g?D.r.filter(x=>tc(x[2]).toLowerCase().includes(st.g)):D.r;
 const saring=()=>{const q=st.q.toLowerCase().split(/\s+/).filter(Boolean);return isi().map((x,i)=>[x,i]).filter(([x])=>(!st.f||(st.f==="r"?risk(x):x[5]===st.f))&&q.every(w=>(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(w)))};
+/* rincian satu item, terbuka di bawah barisnya */
+function rin(x,i){const kc=semua(D.key)?{brand:2,kategori:3,zona:0}[D.dim]:null,S=D.src==="sales",u=" "+esc(x[4]||""),r=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`,TT=D.nilai&&D.r.filter(y=>!kc||y[kc]===x[kc]).reduce((s,y)=>s+Math.max(0,+y[6]||0),0);
+  return `<div class="det">${r("Peringkat","#"+(i+1))}${r("Kelas",x[5]==="-"?"–":x[5])}${D.nilai?r(S?"Penjualan 3 bulan":"Nilai stok",rp(x[6]))+(kc===0?"":r("Porsi dari "+esc(tc(kc?x[kc]:D.key)),TT>0?pc(Math.max(0,x[6])/TT,2):"–"))+r("Kumulatif",x[5]==="-"?"–":pc(x[7])):""}
+  ${S?D.bulan.map((b,j)=>r("Penjualan "+bl(b),x[12][j]==null?"–":rp(x[12][j]))).join(""):TG().map(t=>r("Stok "+fp(t),x[12][t]==null?"–":nf(x[12][t],2)+u)).join("")}
+  ${x[9]!=null&&D.jual?r("Terjual 3 bulan",nf(x[9],2)+u):""}${S&&x[9]>0?r("Harga jual rata-rata tanpa PPN",rp(x[6]/x[9])):""}${r("Stok terkini",x[8]==null?"–":nf(x[8],2)+u)}${!S&&D.nilai&&x[8]>0?r("Modal per unit",rp(x[6]/x[8])):""}
+  <a class="btn" href="../inventory/#stok/${encodeURIComponent(x[0])}">Lihat lokasi dan transfer DC</a></div>`}
 function rinci(){
   const B=isi(),al=semua(D.key),on=f=>`data-f="${f}" aria-pressed="${st.f===f}"`,n=f=>B.filter(f).length,T=B.reduce((s,x)=>s+(+x[6]||0),0),F=saring(),k=perlu(),S=D.src==="sales";
   const bulan=x=>S?D.bulan.map((b,i)=>`${bl(b)} ${x[12][i]==null?"–":rp(x[12][i])}`).join(" · "):TG().map(t=>`${fp(t)} ${x[12][t]==null?"–":nf(x[12][t],2)}`).join(" · ");
@@ -122,7 +129,7 @@ function rinci(){
   `<div class="chips">${[["","Semua",B.length],["A","Pareto A",n(x=>x[5]==="A")],["B","B",n(x=>x[5]==="B")],["C","C",n(x=>x[5]==="C")],...(k?[["r",RK()[0],n(risk)]]:[])].map(([v,l,c])=>`<button data-f="${v}" aria-pressed="${st.f===v}">${l} ${nf(c)}</button>`).join("")}</div>
   ${st.g?`<div class="chips"><button data-g>Brand: ${esc(st.g)} ✕</button></div>`:""}${al?`<p class="m" style="margin:0 2px 8px">Kelas dan kumulatif dihitung di dalam ${DIM[D.dim].toLowerCase()} masing-masing.</p>`:""}
   <p class="count"><span>${nf(F.length)} item${D.nilai&&al?", urut nilai terbesar":""}</span>${F.length?`<button class="btn" data-csv>Unduh CSV</button>`:""}</p>`+
-  (F.length?`<ul class="list">${F.slice(0,st.lim).map(([x,i])=>`<li><div class="row"><span><b><span class="k k${x[5]==="-"?"C":x[5]}">${x[5]==="-"?"–":x[5]}</span>${i+1}. ${esc(x[1])}</b><span class="m">${esc(x[0])} · ${esc(tc(x[2]))}${D.dim==="zona"||al?" · "+esc(tc(x[3])):""}</span><span class="m">${S?"":"Stok: "}${bulan(x)}</span>${k&&risk(x)?`<span class="badge ${S?"b-bad":"b-warn"}">${S?"Stok habis":"Tidak laku"}</span> `:""}${x[11]?'<span class="badge b-bad">Blocked</span>':""}</span><span class="q">${D.nilai?`<b>${rp(x[6])}</b><span class="m">kumulatif ${x[5]==="-"?"–":pc(x[7])}</span>`:""}${S?`<span class="m">laku ${nf(x[9],2)} · stok ${x[8]==null?"–":nf(x[8],2)} ${esc(x[4]||"")}</span>`:`${D.nilai?"":`<b>${nf(x[8],2)}</b> `}<span class="m">${D.nilai?"stok "+nf(x[8],2)+" ":""}${esc(x[4]||"")}${x[9]!=null&&D.jual&&k?" · laku "+nf(x[9],2):""}</span>`}</span></div></li>`).join("")}</ul>${F.length>st.lim?`<button class="btn more" data-more>Tampilkan ${nf(Math.min(100,F.length-st.lim))} lagi</button>`:""}`:`<p class="nodata">Tidak ada item yang cocok.</p>`)}
+  (F.length?`<ul class="list">${F.slice(0,st.lim).map(([x,i])=>`<li><button type="button" class="row" data-i="${esc(x[0])}" aria-expanded="${st.op===x[0]}"><span><b><span class="k k${x[5]==="-"?"C":x[5]}">${x[5]==="-"?"–":x[5]}</span>${i+1}. ${esc(x[1])}</b><span class="m">${esc(x[0])} · ${esc(tc(x[2]))}${D.dim==="zona"||al?" · "+esc(tc(x[3])):""}</span><span class="m">${S?"":"Stok: "}${bulan(x)}</span>${k&&risk(x)?`<span class="badge ${S?"b-bad":"b-warn"}">${S?"Stok habis":"Tidak laku"}</span> `:""}${x[11]?'<span class="badge b-bad">Blocked</span>':""}</span><span class="q">${D.nilai?`<b>${rp(x[6])}</b><span class="m">kumulatif ${x[5]==="-"?"–":pc(x[7])}</span>`:""}${S?`<span class="m">laku ${nf(x[9],2)} · stok ${x[8]==null?"–":nf(x[8],2)} ${esc(x[4]||"")}</span>`:`${D.nilai?"":`<b>${nf(x[8],2)}</b> `}<span class="m">${D.nilai?"stok "+nf(x[8],2)+" ":""}${esc(x[4]||"")}${x[9]!=null&&D.jual&&k?" · laku "+nf(x[9],2):""}</span>`}</span></button>${st.op===x[0]?rin(x,i):""}</li>`).join("")}</ul>${F.length>st.lim?`<button class="btn more" data-more>Tampilkan ${nf(Math.min(100,F.length-st.lim))} lagi</button>`:""}`:`<p class="nodata">Tidak ada item yang cocok.</p>`)}
 
 function csv(){
   const S=D.src==="sales",c=v=>v==null?"":v.t?`="${v.t.replace(/[^\w.-]/g,"")}"`:typeof v==="number"?String(v).replace(".",","):'"'+(/^[=+\-@]/.test(v)?"'":"")+String(v).replace(/"/g,'""')+'"';
@@ -157,10 +164,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(d.f!==undefined){st.f=d.f;st.lim=60;draw();if(b.closest(".stats"))$("main").querySelector(".count").scrollIntoView()}
   else if(d.g!==undefined){st.g="";st.lim=60;draw()}
   else if(d.more!==undefined){st.lim+=100;draw()}
+  else if(d.i!==undefined){st.op=st.op===d.i?"":d.i;draw();const e=document.querySelector(`[data-i="${CSS.escape(d.i)}"]`);if(e)e.focus({preventScroll:true})}
   else if(d.csv!==undefined)csv();
   else if(d.aksi!==undefined)unduhAksi()});
 document.addEventListener("input",e=>{if(e.target.id!=="q")return;clearTimeout(tm);st.q=e.target.value;tm=setTimeout(()=>{if(D){st.lim=60;draw()}},150)});
-addEventListener("hashchange",async()=>{if(!UN.sibuk)UN={};const r=rute(),balik=last&&!r.key&&last===r.src+r.dim;clearTimeout(tm);Object.assign(st,{q:"",f:semua(r.key)?r.key.slice(1):"",g:bawa,lim:60});bawa="";last=r.key?r.src+r.dim:"";if(!balik)scrollTo(0,0);await muat();if(balik)scrollTo(0,dari)});
+addEventListener("hashchange",async()=>{if(!UN.sibuk)UN={};const r=rute(),balik=last&&!r.key&&last===r.src+r.dim;clearTimeout(tm);Object.assign(st,{q:"",f:semua(r.key)?r.key.slice(1):"",g:bawa,op:"",lim:60});bawa="";last=r.key?r.src+r.dim:"";if(!balik)scrollTo(0,0);await muat();if(balik)scrollTo(0,dari)});
 last=rute().key?rute().src+rute().dim:"";muat();
 }
 </script>
