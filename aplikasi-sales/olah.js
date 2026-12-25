@@ -138,7 +138,7 @@
   }
 
   /* ---------- Sales Detail Report / Salper MTD -> penjualan per item per bulan (menu Stok & Analisa Pareto) ----------
-     files: daftar workbook atau baris CSV. Penjualan hari ini tidak dihitung. Satu bulan hanya boleh ada di satu file, supaya tidak terhitung dua kali.
+     files: daftar workbook atau baris CSV. Penjualan hari ini ikut dihitung, tanggal setelah hari ini tidak. Satu bulan hanya boleh ada di satu file, supaya tidak terhitung dua kali.
      Baris hasil: [no, nama, kategori, sub kategori, master brand, tipe(-1 tidak diketahui, 0, 1 Private, 2 Exclusive), nilai tanpa PPN, qty, qty jual, nilai termasuk PPN] */
   function itemJual(files, today) {
     const t = today || new Date(), td = new Date(t.getFullYear(), t.getMonth(), t.getDate());
@@ -154,7 +154,7 @@
         exc: cs('Amount Exclude Sales', 'Total Sales Excl.PPN'), cat: cs('Category'), sub: cs('Sub Category'), mb: cs('Master Brand'), tb: cs('Master Type Brand'), sid: cs('Salescode ID', 'Salesperson ID'), sn: cs('Salescode Name', 'Salesperson Name') };
       for (const [k, n] of [['q', 'Qty / Quantity'], ['exc', 'Amount Exclude Sales'], ['inc', 'Amount Include Sales'], ['cat', 'Category'], ['mb', 'Master Brand']]) if (K[k] < 0) throw new Error('Kolom "' + n + '" tidak ada di file penjualan.');
       for (const r of S.slice(h + 1)) {
-        const no = String(r[K.no] == null ? '' : r[K.no]).trim(), d = toDate(r[K.d]); if (!no || !d || d >= td) continue;
+        const no = String(r[K.no] == null ? '' : r[K.no]).trim(), d = toDate(r[K.d]); if (!no || !d || d > td) continue;
         const nm = String(r[K.sn] || '').trim(); if (isId(r[K.sid]) && nm && !/^null$/i.test(nm)) sc[nn(nm)] = r[K.sid].trim();
         const ym = d.getFullYear() + '-' + pad(d.getMonth() + 1), M = mo[ym] = mo[ym] || { fi, f: d, l: d, it: new Map() };
         if (M.fi !== fi) throw new Error('Penjualan ' + BLN[d.getMonth()] + ' ' + d.getFullYear() + ' ada di lebih dari satu file. Pilih satu file saja per bulan.');
@@ -167,7 +167,7 @@
       }
     });
     const bulan = Object.keys(mo).sort().filter(ym => mo[ym].it.size).map(ym => ({ ym, f: iso(mo[ym].f), l: iso(mo[ym].l), r: [...mo[ym].it.values()].map(a => [...a.slice(0, 6), Math.round(a[6]), r2(a[7]), r2(a[8]), Math.round(a[9])]) }));
-    if (!bulan.length) throw new Error('Tidak ada penjualan sebelum hari ini yang terbaca di file.');
+    if (!bulan.length) throw new Error('Tidak ada penjualan sampai hari ini yang terbaca di file.');
     const [x, y] = [mo[bulan[0].ym].f, mo[bulan[bulan.length - 1].ym].l];
     return { bulan, sc, tot: Math.round(tot), lain: Math.round(lain), sd: tgl(x) + ' s.d. ' + tgl(y), n: new Set(bulan.flatMap(b => b.r.map(z => z[0]))).size };
   }
@@ -263,9 +263,11 @@
         String(r[ic.no] || '').trim(), num(r[ic.q]), String(r[ic.mb] || '').trim(), /^mitra10 protection$/i.test(String(r[ic.br] || '').trim()), iName < 0 ? '' : String(r[iName] || '').replace(/\s+/g, ' ').trim(), iSrc >= 0 && isPj(r[iSrc])]); }
     if (!lines.length) throw new Error('Tidak ada baris penjualan di file.');
     let upto = Math.max(...lines.map(l => l[0])), cut = 0;
-    const t = today || new Date();
-    if (y === t.getFullYear() && m === t.getMonth() && upto >= t.getDate()) { cut = upto; upto = t.getDate() - 1; }
-    if (upto < 1) throw new Error('Data hanya berisi penjualan hari ini (belum lengkap). Unggah lagi besok.');
+    const t = today || new Date(), kini = y === t.getFullYear() && m === t.getMonth();
+    // dihitung sampai dengan hari ini; tanggal setelah hari ini (salah tanggal) dibuang
+    if (new Date(y, m, 1) > t) throw new Error('Tanggal di file melewati hari ini. Periksa tanggal di HP atau komputer ini dan isi file.');
+    if (kini && upto > t.getDate()) { cut = upto; upto = Math.max(0, ...lines.map(l => l[0]).filter(d => d <= t.getDate())); }
+    if (upto < 1) throw new Error('Tidak ada penjualan sampai hari ini di file.');
     const sp = {}, cat = {}, br = {}, sc = new Set(), ss = new Set(), mt = { q: 0, v: 0 }, pj = { cat: {}, sp: {}, tx: {}, brand: {} }; let tot = 0, nul = 0, n = 0;
     // Rumus sama dengan KPI New Concept: invoice = struk berawalan M (retur R tidak dihitung) per tanggal; penjualan zona = kategori di zona salesperson
     for (const [d, a, k, pb, id, no, q, mb, mp, nm, pr] of lines) { if (d > upto) continue; n++; tot += a;
@@ -286,7 +288,7 @@
     for (const id in sp) { const p = sp[id]; p.d = p.d.map(r2); p.a = Math.round(p.a); p.pb = Math.round(p.pb); p.mv = Math.round(p.mv); p.q = r2(p.q);
       for (const f of ['z', 'pz', 'b']) for (const k in p[f]) p[f][k] = Math.round(p[f][k]); }
     for (const k in cat) { cat[k].a = Math.round(cat[k].a); cat[k].pa = Math.round(cat[k].pa); cat[k].d = cat[k].d.map(Math.round); }
-    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) },
+    return { key: y + '-' + String(m + 1).padStart(2, '0'), y, m: m + 1, lab: BLN[m], upto, cut, kini: kini && upto === t.getDate(), upd: upto + ' ' + BLN[m] + ' ' + y, sp, cat, brand: Object.values(br).map(b => Object.assign(b, { a: Math.round(b.a) })), mipro: { q: Math.round(mt.q), v: Math.round(mt.v) },
       proyek: iSrc < 0 ? null : { upto, upd: upto + ' ' + BLN[m] + ' ' + y, all: Object.fromEntries(Object.entries(cat).map(([k, c]) => [k, c.a])), cat: rnd(pj.cat), sp: Object.values(rnd(pj.sp)), tx: Object.values(rnd(pj.tx)), brand: Object.values(rnd(pj.brand)) }, n, tot: Math.round(tot), nul: Math.round(nul) };
   }
   /* rincian invoice (baris struk) dari file yang sama, untuk panel rincian di laporan.html. Nomor member tidak ikut disimpan.
