@@ -842,7 +842,7 @@ let INVA=null,invP=null;
 function upList(){
   const last=k=>{const a=setInfo(k)[0];return a?esc(fdt(a.at)):"Belum ada"},il=k=>{if(!INVA)return invP?"Memuat…":"–";const s=INVA.sets[k];return s?esc(fdt(s.meta.t.replace(" ","T")+":00+07:00")):"Belum ada"};
   const row=(h,t,j,w)=>`<a href="${h}"><span><b>${t}</b><small>${j}</small></span><span class="w">${w}</span></a>`;
-  return `<h2>Daftar data yang harus diunggah</h2><p class="sub">Tekan nama file untuk mengunggah.</p>
+  return `<h2>Daftar data yang harus diunggah</h2><p class="sub">Tekan nama file untuk mengunggah. <a href="status.html">Lihat Status data</a></p>
     <h3>Sales Center <small>terakhir diunggah</small></h3>${["salper","os","kpi","skema","stok"].map(k=>row("#update/"+k,SETS[k].t,SETS[k].j||"Saat ada laporan baru.",last(k))).join("")}
     <h3>Inventory <small>laporan terakhir</small></h3>${INVF.map(([k,t])=>row("../inventory/#update/sales",t,k==="replen"?"Rutin. Cetak dengan Category (ALL), satu tanggal.":"Rutin.",il(k))).join("")}`;
 }
@@ -900,7 +900,8 @@ async function proc(k){
   }catch(e){msg(k,esc(e.message||e),"err")}
 }
 async function save(k){const p=PEND[k];if(!p)return;const sv=document.querySelector(`[data-save="${k}"]`);if(sv)sv.disabled=true;msg(k,"Menyimpan…");
-  try{if(p.rpc)await SALES.rpc(p.rpc[0],p.rpc[1]);else for(const [key,kind,meta,data] of p.jobs)await SALES.upload(key,kind,meta,data,p.files);for(const [n,a] of p.post||[])await SALES.rpc(n,a);PEND[k]=null;
+  const kirim=(n,a)=>SALES.simpanUp(n,a,SETS[k].t,p.files,i=>msg(k,`Server sedang sibuk. Mencoba lagi (${i} dari 3)…`)).then(v=>{msg(k,"Menyimpan…");return v});
+  try{if(p.rpc)await kirim(p.rpc[0],p.rpc[1]);else for(const [key,kind,meta,data] of p.jobs)await kirim("sales_upload",{p_key:key,p_kind:kind,p_meta:meta,p_data:data,p_files:p.files});for(const [n,a] of p.post||[])await kirim(n,a);PEND[k]=null;
     PEND_SAVED=1;try{await reload()}catch(e){if(!e.net)throw e}finally{PEND_SAVED=0}msg(k,"Tersimpan. File: "+p.files.map(f=>"<code>"+esc(f)+"</code>").join(" ")+". Semua halaman Sales Center sekarang memakai data ini.","ok")}
   catch(e){msg(k,"Gagal menyimpan: "+esc(e.message||e),"err");if(sv)sv.disabled=false}}
 

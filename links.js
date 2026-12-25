@@ -42,7 +42,9 @@ window.SITE = {
         { title: "Achievement", subtitle: "Pencapaian vs target", url: "aplikasi-sales/laporan.html#achievement", embed: true, color: "#ea580c" },
         { title: "Outstanding Sales by Sales Person", subtitle: "Order outstanding per sales person", url: "aplikasi-sales/laporan.html#outstanding-sales-by-sales-person", embed: true, color: "#c62828" },
         { title: "Rekap MIPRO", subtitle: "Rekap penjualan MIPRO", url: "aplikasi-sales/laporan.html#rekap-mipro", embed: true, color: "#4338ca" },
-        { title: "Skema Incentive Sales", subtitle: "Skema & ketentuan insentif", url: "aplikasi-sales/laporan.html#skema-incentive-sales", embed: true, color: "#854d0e" }
+        { title: "Skema Incentive Sales", subtitle: "Skema & ketentuan insentif", url: "aplikasi-sales/laporan.html#skema-incentive-sales", embed: true, color: "#854d0e" },
+        /* atas: true = hanya tampil untuk Team Leader ke atas dan HR */
+        { title: "Status Data", subtitle: "Pembaruan data, backup, upload gagal & ruang", url: "aplikasi-sales/status.html", embed: true, atas: true, color: "#475569" }
       ]
     },
     {

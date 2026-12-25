@@ -1,12 +1,18 @@
 /* Service worker — Digital Sales Center Mitra10 Pasar Baru
-   - Halaman & links.js: ambil dari internet dulu (selalu terbaru), cadangan offline dari cache.
+   - Halaman, links.js, dan folder aplikasi-sales/, inventory/, odol/: ambil dari internet dulu (selalu terbaru).
+     Bila lebih dari 1,5 detik (berkas pendukung: 3 detik) atau offline, pakai salinan terakhir di HP dan perbarui di belakang layar.
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
-   - Folder aplikasi-sales/, inventory/ dan odol/: ambil dari internet dulu; bila lebih dari 3 detik (sinyal lemah) atau offline pakai salinan terakhir.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v44';
+const VERSION = 'sc-v45';
+const TUNGGU_HALAMAN = 1500, TUNGGU_BERKAS = 3000;   // batas menunggu internet (milidetik) sebelum memakai salinan di HP
+let lemah = 0;                    // sampai kapan sinyal dianggap lemah: salinan langsung dipakai tanpa menunggu
+const dariSalinan = new Set();    // halaman (client id) yang dibuka dari salinan
 const CORE = ['./', 'index.html', 'links.js', 'jembatan.js', 'jembatan.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
+
+const scopePath = new URL(self.registration.scope).pathname;
+const DATA = /^(aplikasi-sales|inventory|odol)\//;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -14,12 +20,18 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('sc-') && k !== VERSION).map(k => caches.delete(k))))
+    caches.open(VERSION).then(async baru => {
+      const lama = (await caches.keys()).filter(k => k.startsWith('sc-') && k !== VERSION);
+      // salinan halaman data dibawa ke versi baru, supaya tetap terbuka cepat saat sinyal lemah setelah pembaruan
+      for (const k of lama) {
+        const c = await caches.open(k);
+        for (const q of await c.keys()) if (DATA.test(new URL(q.url).pathname.slice(scopePath.length)) && !(await baru.match(q))) await baru.put(q, await c.match(q));
+        await caches.delete(k);
+      }
+    })
       .then(() => self.clients.claim())
   );
 });
-
-const scopePath = new URL(self.registration.scope).pathname;
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -28,26 +40,36 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;                 // Google Sheet/Form/Drive dll: langsung ke internet
   if (url.pathname.startsWith(scopePath + 'absensi/')) return; // diurus service worker absensi
 
-  const isData = /^(aplikasi-sales|inventory|odol)\//.test(url.pathname.slice(scopePath.length));
+  const isData = DATA.test(url.pathname.slice(scopePath.length));
   const isPage = req.mode === 'navigate';
   const isFresh = isPage || /\/(index\.html|links\.js|jembatan\.js(?:on)?|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
     || isData; // halaman data selalu terbaru
 
   if (isFresh) {
-    // network-first; simpan tanpa ?v= supaya cadangan offline selalu ketemu.
+    // Internet dulu, simpan tanpa ?v= supaya salinannya selalu ketemu. Bila sinyal lemah, salinan di HP ditampilkan
+    // dan versi terbarunya tetap diunduh di belakang layar untuk dibuka berikutnya.
     // Halaman portal disimpan di kunci scope; halaman lain (mis. aplikasi-sales/) di alamatnya sendiri.
     const isRoot = url.pathname === scopePath || url.pathname === scopePath + 'index.html';
     const key = isPage && isRoot ? scopePath : url.origin + url.pathname;
-    const fromCache = () => caches.match(key, { ignoreSearch: true }).then(r => r || caches.match(scopePath) || caches.match('index.html'));
+    const salinan = () => caches.match(key, { ignoreSearch: true }).then(r => r || (isRoot ? caches.match('index.html') : undefined));
+    const mulai = Date.now();
     const net = fetch(req, { cache: 'no-store' }).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); }
+      if (Date.now() - mulai < TUNGGU_HALAMAN) lemah = 0;     // sinyal sudah baik lagi
+      if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put(key, copy))); }
       return res;
     });
-    // Aplikasi Sales & Inventory: bila sinyal lemah (> 3 detik) pakai salinan terakhir; data sales tetap dicek dari database oleh halaman.
-    const slow = isData ? new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match(key, { ignoreSearch: true })).then(r => r || net) : null;
-    e.respondWith(
-      (slow ? Promise.race([net, slow]) : net).catch(() => fromCache().then(r => r || net))
-    );
+    e.waitUntil(net.catch(() => {}));
+    // halaman yang dibuka dari salinan juga memakai berkas pendukung dari salinan, supaya versinya cocok
+    const langsung = Date.now() < lemah || (!isPage && dariSalinan.has(e.clientId));
+    const tunda = new Promise(ok => setTimeout(ok, langsung ? 0 : isPage ? TUNGGU_HALAMAN : TUNGGU_BERKAS)).then(salinan).then(r => {
+      if (!r) return net;                                     // belum pernah dibuka di HP ini: tunggu internet
+      if (selesai) return r;
+      if (!langsung) lemah = Date.now() + 60000;
+      if (isPage && e.resultingClientId) { dariSalinan.add(e.resultingClientId); if (dariSalinan.size > 50) dariSalinan.delete(dariSalinan.values().next().value); }
+      return r;
+    });
+    let selesai = false; net.then(() => { selesai = true; }, () => {});
+    e.respondWith(Promise.race([net, tunda]).catch(() => salinan().then(r => r || (isPage && caches.match(scopePath)) || net)));
     return;
   }
 

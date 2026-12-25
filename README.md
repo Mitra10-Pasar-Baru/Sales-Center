@@ -40,6 +40,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
   KPI New Concept (target, harian, laporan), Sales Detail Report (riwayat penjualan item 3 bulan), Report Outstanding Nota Penjualan (nota),
   serta tabel bebas untuk Skema Incentive.
 - **Item Fokus** dibuat otomatis oleh `fokus_get()` (migrasi `0076_item_fokus`), tanpa file: item bermargin 25% teratas di kategorinya, lalu 10 stok terbanyak per kategori, brand, atau zona.
+  Hasilnya dihitung saat upload stok atau penjualan item dan disimpan di `fokus_simpan` (`fokus_hitung_()`, migrasi `0086_stabil_status`); bila simpanan tidak cocok dengan data terbaru, `fokus_get()` menghitung sendiri.
   Margin dan nilai stok hanya dikirim ke HR, Manager dan Store Manager. Item yang tidak terjual 3 bulan tidak ikut karena harga jualnya tidak diketahui.
 - **Salper MTD** (`Sales Detail Report By Salesperson`, .csv/.xlsx, tanggal 1 s.d. hari ini): memperbarui penjualan harian dan MTD
   per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini ikut dihitung sebanyak yang ada di file. Konsepnya: file KPI
@@ -127,6 +128,12 @@ keterangan jamnya (`barH()`). Data yang tertinggal (Salper, nota outstanding, KP
 LY harian per brand tidak dikirim, diganti jumlah `ly2`. Migrasi: `0066_sales_brand_ringkas`.
 Pembacaan `sales_get`, `sales_access`, `inv_get` dan `inv_access` lewat `muat()` di `sb.js`: permintaan yang datang bersamaan digabung ke RPC `data_muat`, dan data yang belum berubah tidak dikirim ulang
 (sidik `h` di HP dicocokkan server). Data besar (stok, lokasi, replen) dikirim sendiri. Bila `data_muat` tidak ada di database, halaman memakai cara lama. Inventory juga tampil dulu dari data di HP. Migrasi: `0085_data_muat`.
+Service worker (`sw.js`): halaman diambil dari internet dulu; bila lebih dari 1,5 detik (berkas pendukung 3 detik) atau offline, salinan terakhir di HP ditampilkan dan versi baru diunduh di belakang layar.
+Upload lewat `SALES.simpanUp()`: bila server sibuk atau koneksi putus dicoba ulang sendiri sampai 3 kali; batas waktu fungsi upload di database 50 detik (batas umum 8 detik). Migrasi: `0086_stabil_status`.
+
+### Status Data
+`aplikasi-sales/status.html` (RPC `status_get`, Team Leader ke atas dan HR): tanggal isi tiap data dan pengunggahnya, backup terakhir, upload yang gagal 30 hari terakhir (`upload_catat`, tabel `upload_log`), dan ruang database serta file.
+Sub menu dengan `atas: true` di `links.js` hanya ditampilkan untuk Team Leader ke atas dan HR. Migrasi: `0086_stabil_status`.
 
 ### Urutkan tabel lewat judul kolom
 `aplikasi-sales/urut.js` (dimuat di aplikasi-sales, inventory dan odol) membuat semua `<table>` yang punya `<thead>` bisa diurutkan dengan mengetuk judul kolomnya; tabel baru tidak perlu kode tambahan.
