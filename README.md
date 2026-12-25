@@ -125,6 +125,8 @@ Salesperson yang resign dicatat di tabel `sales_resign` (kode salesperson); `sal
 `laporan.html` menampilkan data terakhir yang tersimpan di HP (IndexedDB per akun, dihapus saat keluar akun), lalu mengambil semua data sekaligus (`boot()`, `pull()`). Bila gagal, data lama tetap tampil dengan
 keterangan jamnya (`barH()`). Data yang tertinggal (Salper, nota outstanding, KPI bulan baru) diberi tanda oleh `basi()`. Portal mengingat hasil cek akses terakhir (`sc-akses`), isi data tetap dibatasi database.
 LY harian per brand tidak dikirim, diganti jumlah `ly2`. Migrasi: `0066_sales_brand_ringkas`.
+Pembacaan `sales_get`, `sales_access`, `inv_get` dan `inv_access` lewat `muat()` di `sb.js`: permintaan yang datang bersamaan digabung ke RPC `data_muat`, dan data yang belum berubah tidak dikirim ulang
+(sidik `h` di HP dicocokkan server). Data besar (stok, lokasi, replen) dikirim sendiri. Bila `data_muat` tidak ada di database, halaman memakai cara lama. Inventory juga tampil dulu dari data di HP. Migrasi: `0085_data_muat`.
 
 ### Urutkan tabel lewat judul kolom
 `aplikasi-sales/urut.js` (dimuat di aplikasi-sales, inventory dan odol) membuat semua `<table>` yang punya `<thead>` bisa diurutkan dengan mengetuk judul kolomnya; tabel baru tidak perlu kode tambahan.

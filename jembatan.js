@@ -27,13 +27,13 @@
     const j = await r.json(), st = j.status >= 200 && j.status <= 599 ? j.status : 502;
     return new Response([204, 205, 304].includes(st) ? null : j.body == null ? '' : j.body, { status: st, headers: j.headers || {} });
   }
-  const baca = (url, o) => !o.method || o.method === 'GET' || /\/rpc\/(sales_get|sales_access|inv_get|inv_access)$|\/auth\/v1\/token\?/.test(url);
+  const baca = (url, o) => !o.method || o.method === 'GET' || /\/rpc\/(sales_get|sales_access|inv_get|inv_access|data_muat)$|\/auth\/v1\/token\?/.test(url);
   w.fetch = async function (input, init) {
     const url = typeof input === 'string' ? input : '';
     if (!(url.startsWith(SB + '/rest/') || url.startsWith(SB + '/auth/'))) return asli(input, init);
     const o = init || {};
     if (pakai && await alamat()) return lewat(url, o);
-    const putus = () => cek(4000).then(async ok => !ok && !!(await alamat()));   // true = pindah ke jembatan
+    const putus = () => cek(3000).then(async ok => !ok && !!(await alamat()));   // true = pindah ke jembatan
     let t;
     const lsg = asli(url, o).then(r => { clearTimeout(t); return r; }, async e => {
       clearTimeout(t);
@@ -42,8 +42,8 @@
       throw e;
     });
     if (!baca(url, o)) return lsg;
-    // jaringan yang diam saja (tidak menolak): setelah 5 detik diperiksa, permintaan baca dipindah ke jembatan
-    const diam = new Promise((ok, no) => { t = setTimeout(() => { putus().then(p => { if (p) { set(true); lewat(url, o).then(ok, no); } }); }, 5000); });
+    // jaringan yang diam saja (tidak menolak): setelah 2,5 detik diperiksa, permintaan baca dipindah ke jembatan
+    const diam = new Promise((ok, no) => { t = setTimeout(() => { putus().then(p => { if (p) { set(true); lewat(url, o).then(ok, no); } }); }, 2500); });
     return Promise.race([lsg, diam]);
   };
   // sebelumnya lewat jembatan: periksa di belakang layar, kembali ke jalur langsung bila sudah bisa
