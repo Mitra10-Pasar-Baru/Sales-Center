@@ -42,7 +42,7 @@ Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Su
 - **Item Fokus** dibuat otomatis oleh `fokus_get()` (migrasi `0076_item_fokus`), tanpa file: item bermargin 25% teratas di kategorinya, lalu 10 stok terbanyak per kategori, brand, atau zona.
   Margin dan nilai stok hanya dikirim ke HR, Manager dan Store Manager. Item yang tidak terjual 3 bulan tidak ikut karena harga jualnya tidak diketahui.
 - **Salper MTD** (`Sales Detail Report By Salesperson`, .csv/.xlsx, tanggal 1 s.d. hari ini): memperbarui penjualan harian dan MTD
-  per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini tidak dihitung. Konsepnya: file KPI
+  per salesperson dan kategori di atas KPI bulan yang sama (RPC `sales_salper`). Penjualan hari ini ikut dihitung sebanyak yang ada di file. Konsepnya: file KPI
   adalah data dasar (target bulan, bobot budget harian di sheet INPUT DATA SDS, LY per tanggal di sheet LY BI), Salper MTD memperbarui aktual.
   Budget MTD dan LY dihitung di browser (`applyS2`) sampai tanggal aktual terakhir. LY tidak memakai kolom LY sheet SALES karena tanggalnya
   bisa bergeser (pivot TY dan LY di sheet Refresh Invoice tidak sebaris). Brand, IPD/UPT, basket size,

@@ -429,15 +429,17 @@ function frame(){
   app=document.getElementById("app");draw(true);
 }
 
+/* data sudah berisi penjualan hari ini: target yang ditampilkan untuk besok */
+const BSK=()=>new Date(MO.y,MO.m,S.D)>new Date(),hIni=()=>BSK()?"besok":"hari ini",hLalu=()=>BSK()?"hari ini":"kemarin",kap=s=>s[0].toUpperCase()+s.slice(1);
 /* ---------- views ---------- */
 function viewHome(p,P,T,st){
   const fu=T.filter(t=>t.need&&!fuT(t.id)).length,low=st.filter(x=>x.cls==="A"&&isLow(x)).length;
-  const last=P.done?`Kemarin terjual <b>${rpS(P.yAch)}</b> dari target harian ${rpS(P.yT)}`:"Hari pertama bulan ini";
+  const last=P.done?`${kap(hLalu())} terjual <b>${rpS(P.yAch)}</b> dari target harian ${rpS(P.yT)}`:"Hari pertama bulan ini";
   const D=S.D;
   return `<div class="g2"><div>
-  <div class="card hero" data-msg="kpi:2" role="button" tabindex="0" aria-haspopup="dialog"><div class="lab">Target jual hari ini, ${esc(dlab(D))}</div>
+  <div class="card hero" data-msg="kpi:2" role="button" tabindex="0" aria-haspopup="dialog"><div class="lab">Target jual ${hIni()}, ${esc(dlab(D))}</div>
    <div class="big">${rp(P.perDay)}</div>
-   <div class="row"><span>Sisa <b>${P.left} hari</b> sampai ${MO.days} ${MO.lab} (termasuk hari ini)</span><span>${last}</span></div></div>
+   <div class="row"><span>Sisa <b>${P.left} hari</b> sampai ${MO.days} ${MO.lab} (termasuk ${hIni()})</span><span>${last}</span></div></div>
   <div class="kpis">
    <button type="button" class="kpi" data-msg="kpi:0" aria-haspopup="dialog"><span>Target bulan</span><b class="num">${rpS(P.g)}</b><small>${esc(ZN[p.z])} · ${esc(tc(p.k))}</small></button>
    <button type="button" class="kpi" data-msg="kpi:1" aria-haspopup="dialog"><span>Tercapai s.d. ${D>1?dlab(D-1,{day:"numeric",month:"short"}):"-"}</span><b class="num">${rpS(P.ach)}</b><small>${pc(P.pct)} dari target</small></button>
@@ -474,12 +476,12 @@ function viewTgt(p,P){
     return gap+`<tr class="${o.x===p?"me":""}" data-msg="rk:${i}" tabindex="0"><td>${i+1}. ${esc(o.x.n)}<br><span style="color:var(--mute);font-weight:400;font-size:12px">${esc(brandName(o.x))}</span></td><td class="n">${rpS(perf(o.x,D).ach)}</td><td class="n">${pc(o.pct)}</td></tr>`}).join("");
   return `<div class="g2"><div>
   <div class="card"><h3>Penjualan kumulatif vs target<small>Data asli penjualan harian, s.d. ${D>1?dlab(D-1,{day:"numeric",month:"long"}):"awal bulan"}</small></h3><div class="fig" id="cum"></div></div>
-  <div class="card"><h3>Kalkulator hari ini<small>Kalau hari ini saya jual sebesar ini, target besok jadi berapa?</small></h3>
-   <div class="calc"><label for="plan" style="font-size:13px;color:var(--mute)">Rencana jual hari ini (Rp)</label><input id="plan" inputmode="numeric" value="${(Math.round(P.perDay)*1000).toLocaleString("id-ID")}"><div class="out" id="planOut"></div></div></div>
+  <div class="card"><h3>Kalkulator ${hIni()}<small>Kalau ${hIni()} saya jual sebesar ini, target hari berikutnya jadi berapa?</small></h3>
+   <div class="calc"><label for="plan" style="font-size:13px;color:var(--mute)">Rencana jual ${hIni()} (Rp)</label><input id="plan" inputmode="numeric" value="${(Math.round(P.perDay)*1000).toLocaleString("id-ID")}"><div class="out" id="planOut"></div></div></div>
   </div><div>
   <div class="card"><h3>Target per minggu</h3><div class="scroll"><table><thead><tr><th>Minggu</th><th class="n">Target</th><th class="n">Aktual</th><th class="n">Capai</th></tr></thead><tbody>${wrows}</tbody></table></div></div>
   <div class="card"><h3>7 hari terakhir<small>Garis = target harian awal bulan ${rpS(P.base)}</small></h3><div class="rows">${days.length?days.map(d=>{const v=A[d-1];return `<div class="r" data-msg="hr:${d}" role="button" tabindex="0"><span>${dlab(d,{weekday:"short",day:"numeric"})}</span><div class="bar"><i style="width:${v/mx*100}%;background:${v>=P.base?"var(--good)":"var(--acc)"}"></i><u style="left:${P.base/mx*100}%"></u></div><b class="num">${rpS(v)}</b></div>`}).join(""):'<span class="meta">Belum ada penjualan.</span>'}</div></div>
-  <div class="card"><h3>Peringkat ${esc(ZN[p.z])}<small>Pencapaian s.d. kemarin, ${R.n} salesperson</small></h3><div class="scroll"><table><tbody>${rk}</tbody></table></div></div>
+  <div class="card"><h3>Peringkat ${esc(ZN[p.z])}<small>Pencapaian s.d. ${hLalu()}, ${R.n} salesperson</small></h3><div class="scroll"><table><tbody>${rk}</tbody></table></div></div>
   </div></div>`;
 }
 function viewStok(p,RS){
@@ -539,7 +541,7 @@ function draw(reset){
   const first=p.n.split(" ")[0];
   app.innerHTML=`<div class="shell">
    <nav class="side"><div class="brand">Sales Pasar Baru<small>Aplikasi tim sales</small></div>${nav}<div class="me"><span class="ava">${esc(ini)}</span><div>${esc(p.n)}<br><span style="color:var(--mute)">${esc(brandName(p))}</span></div></div></nav>
-   <header class="top"><div class="who"><h2>${S.tab==="home"?`<span class="hide-w">Pagi, ${esc(first)}</span><span class="hide-n">${TITLE.home}</span>`:TITLE[S.tab]}</h2><small>${esc(dlab(S.D))} · data penjualan s.d. kemarin${HAT?" · diupdate "+esc(fdt(HAT)):""}</small></div><button type="button" class="pill ${P.status[1]}" data-msg="kpi:1" aria-label="Pencapaian ${pc(P.pct)}, lihat rincian">${pc(P.pct)}</button><span class="ava hide-w">${esc(ini)}</span></header>
+   <header class="top"><div class="who"><h2>${S.tab==="home"?`<span class="hide-w">Pagi, ${esc(first)}</span><span class="hide-n">${TITLE.home}</span>`:TITLE[S.tab]}</h2><small>${esc(dlab(S.D))} · data penjualan s.d. ${hLalu()}${HAT?" · diupdate "+esc(fdt(HAT)):""}</small></div><button type="button" class="pill ${P.status[1]}" data-msg="kpi:1" aria-label="Pencapaian ${pc(P.pct)}, lihat rincian">${pc(P.pct)}</button><span class="ava hide-w">${esc(ini)}</span></header>
    <main class="main">${netBar()}${body}</main>
    <nav class="tabs">${nav}</nav>
    ${S.sheet?sheet(p,T):""}${S.toast?`<div class="toast">${esc(S.toast)}</div>`:""}</div>`;
@@ -554,7 +556,7 @@ function kpiSheet(i,p,P){
   const X=[
     ["Target bulan",rpS(P.g),row("Target per hari, awal bulan",rpS(P.base))+wk.map(([a,b])=>row(`Tanggal ${a}–${b}`,rpS(P.g*(b-a+1)/MO.days))).join("")],
     ["Tercapai",rpS(P.ach)+" · "+pc(P.pct)+" dari target",wk.filter(([a])=>a<=P.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,P.done)}`,rpS(sum(a,b)))).join("")+`<h3 style="margin:14px 0 6px">Per hari</h3>`+(P.done?Array.from({length:P.done},(_,k)=>P.done-k).map(d=>rowH(d,`<span style="color:${(A[d-1]||0)>=P.base?"var(--good)":"inherit"}">${rpS(A[d-1]||0)}</span>`)).join("")+`<p style="font-size:12.5px;color:var(--mute)">Hijau = mencapai target harian awal bulan ${rpS(P.base)}.</p>`:"Belum ada penjualan.")],
-    ["Sisa target",rpS(P.rem),row("Target bulan",rpS(P.g))+row("Tercapai",rpS(P.ach))+row("Sisa target",rpS(P.rem))+row("Sisa hari, termasuk hari ini",P.left+" hari")+row("Harus terjual per hari",rpS(P.perDay))+row("Target per hari, awal bulan",rpS(P.base))],
+    ["Sisa target",rpS(P.rem),row("Target bulan",rpS(P.g))+row("Tercapai",rpS(P.ach))+row("Sisa target",rpS(P.rem))+row("Sisa hari, termasuk "+hIni(),P.left+" hari")+row("Harus terjual per hari",rpS(P.perDay))+row("Target per hari, awal bulan",rpS(P.base))],
     ["Proyeksi akhir bulan",pc(P.proj/P.g)+" dari target",row("Tercapai",rpS(P.ach))+row("Rata-rata per hari",rpS(P.done?P.ach/P.done:0))+row("Proyeksi akhir bulan",rpS(P.proj))+row("Target bulan",rpS(P.g))+row(P.proj>=P.g?"Lebih dari target":"Kurang dari target",rpS(Math.abs(P.proj-P.g)))]
   ][i];if(!X)return "";
   return `<div class="sheet" data-close="1"><div role="dialog" aria-label="${X[0]}"><h3 style="margin:0">${X[0]}</h3><small style="color:var(--mute);display:block;margin-bottom:10px">${X[1]}</small>${X[2]}<div class="acts" style="margin-top:12px"><button class="btn pri" data-go="tgt">Buka halaman Target</button><button class="btn" data-close="1">Tutup</button></div></div></div>`;
@@ -605,7 +607,7 @@ function calc(P){
   const upd=()=>{const v=(+inp.value.replace(/\D/g,"")||0)/1000;const rem=Math.max(0,P.rem-v),left=P.left-1;
     out.innerHTML=left<=0?(rem<=0?`Target bulan <b>tercapai</b>.`:`Hari terakhir. Masih kurang <b>${rp(rem)}</b> dari target bulan.`):
     rem<=0?`Dengan itu target bulan <b>sudah tercapai</b>. Sisa ${left} hari jadi bonus.`:
-    `Sisa target jadi <b>${rpS(rem)}</b>. Target harian besok: <b>${rp(rem/left)}</b> untuk ${left} hari tersisa${rem/left>P.perDay+1?' <span class="pill p-bad">naik</span>':rem/left<P.perDay-1?' <span class="pill p-good">turun</span>':' <span class="pill p-mute">tetap</span>'}.`};
+    `Sisa target jadi <b>${rpS(rem)}</b>. Target harian ${BSK()?"hari berikutnya":"besok"}: <b>${rp(rem/left)}</b> untuk ${left} hari tersisa${rem/left>P.perDay+1?' <span class="pill p-bad">naik</span>':rem/left<P.perDay-1?' <span class="pill p-good">turun</span>':' <span class="pill p-mute">tetap</span>'}.`};
   inp.oninput=upd;upd();
 }
 let tt;
