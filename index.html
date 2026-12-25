@@ -123,6 +123,7 @@
   .viewer-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
   .viewer-bar h2{margin:0;font-size:17px;flex:1}
   .btn{display:inline-flex;align-items:center;gap:6px;background:var(--blue);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer}
+  .btn[hidden]{display:none}
   .btn.ghost{background:#eef3fb;color:var(--blue)}
   iframe{display:block;width:100%;height:calc(100vh - 230px);min-height:480px;border:0;background:#fafbfd}
   .empty{padding:50px 20px;text-align:center;color:var(--muted)}
@@ -212,6 +213,23 @@
   .um-row .st{font-size:11px;color:#5d6b7c;white-space:nowrap}
   .um-act{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
   .um-err{color:var(--red);font-size:13px;margin:6px 0 0}
+  /* Materi Upgrade Skill (upload Team Leader ke atas) */
+  .mt-list{display:flex;flex-direction:column;gap:10px;padding:14px}
+  .mt{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  .mt-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;text-decoration:none;cursor:pointer}
+  .mt-ic{width:60px;height:60px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;background:#e6eefa;color:var(--blue);object-fit:cover}
+  .mt-ic.video{background:#fff4cc;color:#8a6a00}.mt-ic.dokumen{background:#fde8e7;color:#c81d15}
+  .mt-ic svg{width:28px;height:28px}
+  .mt-tx{min-width:0}.mt-tx b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+  .mt-tx small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px}
+  .mt .up-del{position:static;width:44px;height:44px;flex:none}
+  .mt-warn{margin:14px 14px 0;padding:10px 12px;border-radius:10px;background:#fff4cc;color:#6b5200;font-size:13px}
+  .mt-or{margin:14px 0 6px;font-size:13px;color:var(--muted)}
+  .mt-vid{position:fixed;inset:0;background:#0a1220;z-index:50;display:none;flex-direction:column}
+  .mt-vid.open{display:flex}
+  .mt-vid video{flex:1;min-height:0;width:100%}
+  .mt-vid p{color:#cfd8e6;font-size:13px;text-align:center;margin:0;padding:10px 14px}
+  .mt-vid p a{color:#fff}
   /* Menu satu layar (14 Des 2026): Beranda & sub menu muat satu layar HP tanpa gulir */
   .card .ic svg,.ii svg{stroke-linecap:round;stroke-linejoin:round}
   .card.big .ic{width:64px;height:64px;border-radius:18px;box-shadow:0 6px 14px -6px rgba(11,78,162,.45)}
@@ -456,10 +474,11 @@ window.startApp = (function(){
   const itemIcon = it => { const d = IP[slug(it.title)]; return d ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+d+'"/></svg>' : ICONS.doc; };
 
   function itemCard(m, it, i){
-    const ready = !!(it.url || it.gallery);
+    const ready = !!(it.url || it.gallery), mb = it.materi ? materiBadge(it.materi) : null;
     return '<a class="card it t'+((i||0)%3)+'"'+(it.color?' style="--ic:'+esc(it.color)+'"':'')+' href="#/'+m.id+'/'+slug(it.title)+'" data-q="'+esc((it.title+' '+it.subtitle+' '+m.title).toLowerCase())+'">'+
       '<div class="top"><span class="ii">'+itemIcon(it)+'</span>'+
-      '<span class="badge '+(ready?'ok':'soon')+'">'+(ready?'Tersedia':'Segera hadir')+'</span></div>'+
+      (mb ? '<span class="badge '+mb[0]+'" data-mb="'+esc(it.materi)+'">'+mb[1]+'</span></div>' :
+      '<span class="badge '+(ready?'ok':'soon')+'">'+(ready?'Tersedia':'Segera hadir')+'</span></div>')+
       '<h3>'+esc(it.title)+'</h3><p>'+esc(it.subtitle||'')+'</p></a>';
   }
 
@@ -471,7 +490,7 @@ window.startApp = (function(){
       '<div class="search"><input id="q" type="search" placeholder="Cari menu… (mis. target, stok, jadwal)"></div></section>'+
       '<div class="grid" id="menus">'+
       S.menus.map(m => {
-        const n = m.items.length, r = m.items.filter(i=>i.url||i.gallery).length;
+        const n = m.items.length, r = m.items.filter(i=>i.url||i.gallery||i.materi).length;
         return '<a class="card big c-'+m.color+'" href="#/'+m.id+'"><span class="count'+(r?' on':'')+'">'+r+'/'+n+' aktif</span>'+
           '<div class="ic">'+(ICONS[m.icon]||ICONS.doc)+'</div><h3>'+esc(m.title)+'</h3><p>'+esc(m.subtitle)+'</p></a>';
       }).join('')+
@@ -505,6 +524,8 @@ window.startApp = (function(){
       '<div class="sec-head c-'+m.color+'"><div class="ic" style="background:var(--c);'+(m.color==='yellow'?'color:var(--ink)':'')+'">'+(ICONS[m.icon]||ICONS.doc)+'</div>'+
       '<div><h2>'+esc(m.title)+'</h2><p>'+esc(m.subtitle)+'</p></div></div>'+
       '<div class="grid sub c'+(n <= 4 ? 1 : cols)+(n > 8 ? ' dense' : n <= 4 ? ' list' : ' fixed')+'" style="--cols:'+cols+';--rows:'+rows+'">'+m.items.map((it,i) => itemCard(m,it,i)).join('')+'</div>';
+    if (m.items.some(i => i.materi)) materiMuat().catch(() => {}).then(() => app.querySelectorAll('[data-mb]').forEach(el => {
+      const b = materiBadge(el.dataset.mb); el.className = 'badge ' + b[0]; el.textContent = b[1]; }));
   }
 
   function item(m, it, sub){
@@ -520,6 +541,8 @@ window.startApp = (function(){
         '<div class="gallery">'+g.docs.map((dc,i)=>
           '<div class="g-item" data-d="'+i+'"><span class="g-pg">PDF · '+dc.pages.length+' hal</span><img src="'+esc(dc.pages[0])+'" alt="'+esc(dc.title)+'" loading="lazy">'+
           '<div class="g-cap"><b>'+esc(dc.title)+'</b>'+(dc.period?'<span>'+esc(dc.period)+'</span>':'')+'</div></div>').join('')+'</div>' : '');
+    }else if(it.materi){
+      body = '<div id="mtArea"><div class="empty">Memuat materi…</div></div>';
     }else if(!it.url){
       body = '<div class="empty"><div class="big">🚧</div><strong>Konten belum tersedia</strong><br>Link untuk menu ini belum diisi.<br><br>'+
              '<small>Admin: isi <code>url</code> untuk "'+esc(it.title)+'" di file <code>links.js</code>.</small></div>';
@@ -533,8 +556,10 @@ window.startApp = (function(){
       '<div class="crumb"><a href="#/">Home</a> › '+(m.direct ? esc(m.title) : '<a href="#/'+m.id+'">'+esc(m.title)+'</a> › '+esc(it.title))+'</div>'+
       '<div class="viewer'+(body.startsWith('<iframe') ? ' emb' : '')+'"><div class="viewer-bar"><h2>'+esc(it.title)+'</h2>'+
       (it.gallery ? '<button class="btn" id="upBtn" type="button" hidden>⬆ Unggah file</button>' : '')+
+      (it.materi ? '<button class="btn" id="mtBtn" type="button" hidden>⬆ Upload materi</button>' : '')+
       '<a class="btn ghost" href="#/'+(m.direct ? '' : m.id)+'">← Kembali</a>'+
       '</div>'+body+'</div>';
+    if(it.materi) materiBuka(it);
     if(it.gallery){
       promoUploads();
       app.querySelectorAll('.g-item[data-i]').forEach(el => el.addEventListener('click', () => openLB(it.gallery.images, +el.dataset.i)));
@@ -720,7 +745,7 @@ window.startApp = (function(){
     stage.classList.remove('zoom'); stage.scrollTo(0,0);
     lbImg.src = im.src; lbImg.alt = im.title;
     lb.querySelector('.t').textContent = im.title + (im.period ? ' · ' + im.period : '');
-    const dl = lb.querySelector('[data-a=dl]'); const f = im.dl || im.src; dl.href = f; dl.setAttribute('download', f.split('/').pop()); dl.textContent = im.dl ? '⬇ PDF' : '⬇ Unduh';
+    const dl = lb.querySelector('[data-a=dl]'); const f = im.dl || im.unduh || im.src; dl.href = f; dl.setAttribute('download', f.split('/').pop()); dl.textContent = im.dl ? '⬇ PDF' : '⬇ Unduh';
     lb.querySelector('.lb-count').textContent = (li+1) + ' / ' + L.length + '  ·  ketuk gambar untuk zoom, geser untuk pindah';
     const many = L.length > 1;
     lb.querySelector('.lb-prev').style.display = many ? '' : 'none';
@@ -749,6 +774,182 @@ window.startApp = (function(){
     sx = null;
   });
   window.addEventListener('hashchange', closeLB);
+
+  // ===== Materi UPGRADE SKILL (upload: Team Leader, Manager, Store Manager; melihat: semua karyawan) =====
+  // File di bucket tertutup "skill", daftar lewat skill_list. Hak upload/hapus dan batas ruang dijaga di database.
+  const MT_MB = 25, MT_TTL = 7*86400, MT_LS = 'skill-tanda';
+  const MT_MIME = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', mp4:'video/mp4', m4v:'video/mp4', mov:'video/quicktime', webm:'video/webm', pdf:'application/pdf',
+    ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+  const extOf = n => (/\.([a-z0-9]+)$/i.exec(n) || ['', ''])[1].toLowerCase();
+  const ukuran = kb => kb >= 1024 ? (kb/1024).toFixed(1).replace('.', ',') + ' MB' : kb + ' KB';
+  let mt = null, mtUid = '', mtIt = null;
+  // penampung `mt` hanya berlaku untuk akun yang memuatnya
+  const mtKini = () => mt && mtUid === uidNow() ? mt : null;
+  function materiBadge(k){
+    const d = mtKini(); if (!d || !d.ok) return ['ok', 'Buka'];
+    const n = d.files.filter(f => f.menu === k).length;
+    return n ? ['ok', n + ' materi'] : ['soon', 'Segera hadir'];
+  }
+  async function materiMuat(){
+    const u = uidNow();
+    const d = u ? await sbRpc('skill_list', {}, true) : { ok:false, msg:'Masuk dulu di Aplikasi Absensi dengan NIK dan kata sandi untuk melihat materi.' };
+    mt = d; mtUid = u; return d;
+  }
+  // Alamat bertanda tangan 7 hari, disimpan di HP: alamat yang sama dipakai lagi supaya file tidak diunduh ulang.
+  async function materiTanda(files){
+    let c = {}; try { c = JSON.parse(localStorage.getItem(MT_LS) || '{}'); } catch(e){}
+    if (c.u !== uidNow()) c = { u: uidNow(), p: {} };
+    const now = Date.now(), ada = p => c.p[p] && c.p[p].x > now + 3600e3;
+    const kurang = files.filter(f => f.path && !ada(f.path)).map(f => f.path);
+    if (kurang.length) {
+      const t = await token(); if (!t) throw new Error('Sesi login habis. Masuk lagi di Aplikasi Absensi.');
+      const r = await fetch(SB_URL + '/storage/v1/object/sign/skill', { method:'POST', headers:{ apikey: SB_KEY, Authorization:'Bearer ' + t, 'content-type':'application/json' }, body: JSON.stringify({ expiresIn: MT_TTL, paths: kurang }) });
+      if (!r.ok) throw new Error('Gagal membuka file (' + r.status + ')');
+      (await r.json()).forEach(o => { if (o.signedURL) c.p[o.path] = { s: o.signedURL, x: now + MT_TTL*1000 }; });
+      Object.keys(c.p).forEach(p => { if (c.p[p].x < now) delete c.p[p]; });
+      try { localStorage.setItem(MT_LS, JSON.stringify(c)); } catch(e){}
+    }
+    files.forEach(f => { f.src = f.path && ada(f.path) ? SB_URL + '/storage/v1' + c.p[f.path].s : ''; });
+  }
+  async function materiBuka(it){
+    mtIt = it;
+    const area = () => mtIt === it && document.getElementById('mtArea');
+    const kosong = (ikon, judul, isi, tombol) => { const a = area(); if (a) a.innerHTML = '<div class="empty"><div class="big">' + ikon + '</div><strong>' + judul + '</strong><br>' + esc(isi) + (tombol ? '<br><br>' + tombol : '') + '</div>'; };
+    let d;
+    try { d = await materiMuat(); }
+    catch(e){
+      kosong('📶', 'Materi belum bisa dimuat', e.net ? 'Periksa internet, lalu coba lagi.' : e.message, '<button type="button" class="btn" id="mtUlang">Coba lagi</button>');
+      const b = area() && document.getElementById('mtUlang'); if (b) b.onclick = () => materiBuka(it); return;
+    }
+    if (!d.ok) { kosong('🔒', 'Masuk dulu', d.msg, '<a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>'); return; }
+    const files = d.files.filter(f => f.menu === it.materi);
+    let warn = '';
+    try { await materiTanda(files); } catch(e){ warn = e instanceof TypeError ? 'File belum bisa dibuka dari jaringan ini. Bila memakai WiFi kantor, coba data seluler.' : e.message; }
+    const a = area(); if (!a) return;
+    const btn = document.getElementById('mtBtn');
+    if (btn && d.upload) { btn.hidden = false; btn.onclick = mtOpen; }
+    if (!files.length) { kosong('📚', 'Belum ada materi', d.upload ? 'Ketuk "Upload materi" untuk menambahkan foto, video, dokumen, atau link.' : 'Materi akan tampil di sini setelah diunggah Team Leader atau Manager.'); return; }
+    const jenis = f => f.kind === 'gambar' ? 'Foto' : f.kind === 'video' ? 'Video' : f.kind === 'tautan' ? 'Link' : (extOf(f.path) || 'file').toUpperCase();
+    const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    a.innerHTML = (warn ? '<p class="mt-warn">' + esc(warn) + '</p>' : '') + '<div class="mt-list">' + files.map(f => {
+      const isi = (f.kind === 'gambar' && f.src ? '<img class="mt-ic" src="' + esc(f.src) + '" alt="" loading="lazy">' : '<span class="mt-ic ' + f.kind + '">' + (f.kind === 'video' ? PLAY : jenis(f)) + '</span>') +
+        '<span class="mt-tx"><b>' + esc(f.title) + '</b><small>' + [jenis(f), f.size_kb ? ukuran(f.size_kb) : '', new Date(f.at).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Jakarta' }), f.by ? 'oleh ' + esc(f.by) : ''].filter(Boolean).join(' · ') + '</small></span>';
+      const href = f.kind === 'tautan' ? f.url : f.kind === 'dokumen' ? (f.src && f.mime !== 'application/pdf' ? mtUnduh(f) : f.src) : '';
+      return '<div class="mt">' + (href ? '<a class="mt-open" target="_blank" rel="noopener" href="' + esc(href) + '">' + isi + '</a>' : '<button type="button" class="mt-open" data-mt="' + f.id + '">' + isi + '</button>') +
+        (d.upload ? '<button class="up-del" type="button" data-mdel="' + f.id + '" aria-label="Hapus ' + esc(f.title) + '" title="Hapus">🗑</button>' : '') + '</div>'; }).join('') + '</div>';
+    a.querySelectorAll('[data-mt]').forEach(b => b.addEventListener('click', () => {
+      const f = files.find(x => x.id == b.dataset.mt);
+      if (!f.src) { note('File belum bisa dibuka. Periksa jaringan, lalu muat ulang.'); return; }
+      if (f.kind === 'video') { mtPutar(f); return; }
+      const g = files.filter(x => x.kind === 'gambar' && x.src);
+      openLB(g.map(x => ({ src: x.src, title: x.title, unduh: mtUnduh(x) })), g.indexOf(f));
+    }));
+    a.querySelectorAll('[data-mdel]').forEach(b => b.addEventListener('click', async () => {
+      const f = files.find(x => x.id == b.dataset.mdel);
+      if (!confirm('Hapus "' + f.title + '" dari ' + it.title + '?')) return;
+      b.disabled = true;
+      try {
+        const path = await sbRpc('skill_delete', { p_id: f.id }, true);
+        if (path) await mtBuang(path);
+        note('Materi dihapus.'); materiBuka(it);
+      } catch(e){ b.disabled = false; alert(e.net ? 'Tidak ada koneksi. Coba lagi.' : e.message); }
+    }));
+  }
+  const mtUnduh = f => f.src + '&download=' + encodeURIComponent(f.title + '.' + extOf(f.path));
+  const mtBuang = async path => { const t = await token(); return fetch(SB_URL + '/storage/v1/object/skill/' + path, { method:'DELETE', headers:{ apikey: SB_KEY, Authorization:'Bearer ' + t } }).catch(() => {}); };
+
+  // Pemutar video layar penuh
+  const vd = document.createElement('div'); vd.className = 'mt-vid';
+  vd.innerHTML = '<div class="lb-top"><span class="t"></span><button class="lb-btn" type="button" aria-label="Tutup">✕</button></div><video controls playsinline preload="metadata"></video>' +
+    '<p>Video tidak tampil? <a target="_blank" rel="noopener">Unduh</a> lalu buka dari HP.</p>';
+  document.body.appendChild(vd);
+  const vdV = vd.querySelector('video');
+  function mtPutar(f){ vd.querySelector('.t').textContent = f.title; vd.querySelector('p a').href = mtUnduh(f); vdV.src = f.src; vd.classList.add('open'); document.body.style.overflow = 'hidden'; vdV.play().catch(() => {}); }
+  function mtStop(){ if (!vd.classList.contains('open')) return; vdV.pause(); vdV.removeAttribute('src'); vdV.load(); vd.classList.remove('open'); document.body.style.overflow = ''; }
+  vd.querySelector('button').addEventListener('click', mtStop);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') mtStop(); });
+  window.addEventListener('hashchange', mtStop);
+
+  // Lembar upload materi
+  const mu = document.createElement('div'); mu.className = 'um';
+  mu.innerHTML = '<div class="um-box" role="dialog" aria-label="Upload materi"><h3>Upload materi</h3><p class="sub" id="muSub"></p>' +
+    '<label class="um-drop" for="muFile">⬆ Pilih foto, video, atau dokumen<small>JPG, PNG, MP4, MOV, PDF, PowerPoint, Word, Excel · maks. ' + MT_MB + ' MB per file</small></label>' +
+    '<input id="muFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx" multiple hidden>' +
+    '<div class="um-list" id="muList"></div>' +
+    '<p class="mt-or">Video panjang atau kuis: tempel link YouTube, Google Drive, atau Google Form.</p>' +
+    '<label class="um-f">Link<input id="muUrl" type="text" inputmode="url" autocomplete="off" maxlength="1000" placeholder="https://…"></label>' +
+    '<label class="um-f">Judul link<input id="muJudul" type="text" maxlength="120" placeholder="mis. Video cara demo produk"></label>' +
+    '<p class="um-err" id="muErr" role="alert"></p>' +
+    '<div class="um-act"><button class="btn ghost" type="button" id="muBatal">Batal</button><button class="btn" type="button" id="muGo">Upload</button></div></div>';
+  document.body.appendChild(mu);
+  const mq = s => mu.querySelector(s), muErr = mq('#muErr'), muGo = mq('#muGo');
+  let mPick = [], mBusy = false, mTuju = null;   // mTuju = menu tujuan, tetap walau halaman berpindah
+  function mtOpen(){
+    if (!mBusy) { mTuju = mtIt; mPick = []; muGo.textContent = 'Upload'; mq('#muUrl').value = mq('#muJudul').value = muErr.textContent = ''; mtDraw(); mq('#muSub').textContent = 'Tampil di ' + mTuju.title + ' untuk semua karyawan yang sudah login.'; }
+    mu.classList.add('open');
+  }
+  const mtTutup = () => { if (!mBusy) mu.classList.remove('open'); };
+  mu.addEventListener('click', e => { if (e.target === mu) mtTutup(); });
+  mq('#muBatal').addEventListener('click', mtTutup);
+  mq('#muFile').addEventListener('change', e => {
+    const lewat = [];
+    [...e.target.files].forEach(f => {
+      const mime = MT_MIME[extOf(f.name)] || (Object.values(MT_MIME).includes(f.type) ? f.type : '');
+      if (!mime) { lewat.push(f.name + ' (jenis tidak didukung)'); return; }
+      // foto diperkecil dulu sebelum dikirim, jadi ukurannya baru diperiksa saat upload
+      if (!mime.startsWith('image/') && f.size > MT_MB*1048576) { lewat.push(f.name + ' (lebih dari ' + MT_MB + ' MB' + (mime.startsWith('video/') ? ', pakai link YouTube' : '') + ')'); return; }
+      mPick.push({ f, mime, title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) });
+    });
+    e.target.value = ''; muErr.textContent = lewat.length ? 'Dilewati: ' + lewat.join(', ') : ''; mtDraw();
+  });
+  function mtDraw(){
+    mq('#muList').innerHTML = mPick.map((p, i) => '<div class="um-row">' + (p.mime.startsWith('image/') ? '<img alt="" src="' + (p.url = p.url || URL.createObjectURL(p.f)) + '">' : '<span class="pf">' + esc((extOf(p.f.name) || 'file').toUpperCase()) + '</span>') +
+      '<input type="text" data-t="' + i + '" value="' + esc(p.title) + '" maxlength="120" aria-label="Judul file ' + (i+1) + '"' + (p.done ? ' disabled' : '') + '><span class="st" data-s="' + i + '">' + (p.st || ukuran(Math.ceil(p.f.size/1024))) + '</span></div>').join('');
+    mq('#muList').querySelectorAll('[data-t]').forEach(x => x.addEventListener('input', () => { mPick[+x.dataset.t].title = x.value; }));
+  }
+  const mtKirim = (path, f, mime, t, maju) => new Promise((ok, no) => {   // XHR: fetch tidak memberi kemajuan upload
+    const x = new XMLHttpRequest(); x.open('POST', SB_URL + '/storage/v1/object/skill/' + path);
+    Object.entries({ apikey: SB_KEY, Authorization:'Bearer ' + t, 'content-type': mime, 'x-upsert':'false', 'cache-control':'max-age=31536000' }).forEach(([k, v]) => x.setRequestHeader(k, v));
+    x.upload.onprogress = e => { if (e.lengthComputable) maju(Math.round(e.loaded/e.total*100)); };
+    x.onload = () => { if (x.status < 300) return ok(); let j = {}; try { j = JSON.parse(x.responseText); } catch(e){} no(new Error(/row-level security/i.test(j.message || '') ? 'Upload ditolak: khusus Team Leader ke atas, atau ruang penyimpanan penuh.' : j.message || 'Gagal upload (' + x.status + ')')); };
+    x.onerror = () => no(new Error('Jaringan putus. Bila memakai WiFi kantor, coba data seluler.'));
+    x.send(f);
+  });
+  muGo.addEventListener('click', async () => {
+    if (mBusy) return;
+    let url = mq('#muUrl').value.trim(); const judul = mq('#muJudul').value.trim(), sisa = mPick.filter(p => !p.done);
+    if (url && !/^[a-z]+:\/\//i.test(url)) url = 'https://' + url;
+    muErr.textContent = '';
+    if (!sisa.length && !url) { muErr.textContent = 'Pilih file atau isi link dulu.'; return; }
+    if (sisa.some(p => !p.title.trim())) { muErr.textContent = 'Isi judul untuk setiap file.'; return; }
+    if (url && !/^https:\/\/[^\s.]+\.[^\s]+$/i.test(url)) { muErr.textContent = 'Link harus lengkap dan diawali https://'; return; }
+    if (url && !judul) { muErr.textContent = 'Isi judul link.'; return; }
+    mBusy = true; muGo.disabled = mq('#muBatal').disabled = mq('#muFile').disabled = true; muGo.textContent = 'Mengupload…';
+    const menu = mTuju.materi, salah = []; let ok = 0;
+    for (const p of sisa) {
+      const st = v => { p.st = v; const el = mq('[data-s="' + mPick.indexOf(p) + '"]'); if (el) el.textContent = v; };
+      try {
+        st('Menyiapkan…');
+        const f = p.mime.startsWith('image/') ? await shrink(p.f) : p.f, mime = f === p.f ? p.mime : f.type;
+        if (f.size > MT_MB*1048576) throw new Error('lebih dari ' + MT_MB + ' MB');
+        const ext = Object.keys(MT_MIME).find(k => MT_MIME[k] === mime), path = menu + '/' + Date.now() + '-' + (slug(p.title).slice(0, 50) || 'materi') + '.' + ext;
+        const t = await token(); if (!t) throw new Error('Sesi login habis. Masuk lagi di Aplikasi Absensi.');
+        st('0%'); await mtKirim(path, f, mime, t, n => st(n + '%'));
+        try { await sbRpc('skill_add', { p_menu: menu, p_title: p.title.trim(), p_path: path }, true); }
+        catch(e){ if (!e.net) await mtBuang(path); throw e; }
+        p.done = true; ok++; st('✓ Selesai');
+      } catch(e){ st('Gagal'); salah.push(p.title + ': ' + (e.net ? 'jaringan putus' : e.message)); }
+    }
+    if (url) try { await sbRpc('skill_add', { p_menu: menu, p_title: judul, p_url: url }, true); ok++; mq('#muUrl').value = mq('#muJudul').value = ''; }
+      catch(e){ salah.push('Link: ' + (e.net ? 'jaringan putus' : e.message)); }
+    mBusy = false; muGo.disabled = mq('#muBatal').disabled = mq('#muFile').disabled = false; muGo.textContent = salah.length ? 'Coba lagi yang gagal' : 'Upload';
+    muErr.textContent = salah.join(' · '); mtDraw();
+    if (!salah.length) { mu.classList.remove('open'); note(ok + ' materi ditambahkan ke ' + mTuju.title + '.'); }
+    if (ok && mtIt === mTuju && document.getElementById('mtArea')) materiBuka(mTuju);
+  });
+
 
 
   // Menu khusus (access: "sales"): dicek ke database (fungsi sales_access) memakai login Aplikasi Absensi.
