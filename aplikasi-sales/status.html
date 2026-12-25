@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Status Data · Mitra10 Pasar Baru</title>
+<style>
+/* Tema mengikuti laporan Sales Center dan Inventory */
+:root{color-scheme:light;--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+--b2:#f4f5f7;--b3:#e3e6ec;--ink:#1c2230;--mute:#5f6675;--ok:#1a7f37;--okSoft:#e5f3e9;--warn:#8a5200;--warnSoft:#fdf2df;--bad:#c62828;--badSoft:#fbeaea;--r:.75rem;--c:#475569;--cs:#eef1f5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 var(--f);overflow-x:clip}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-bottom:3px solid var(--c);background:#fff}
+.nav .ic{width:40px;height:40px;border-radius:10px;background:var(--cs);color:var(--c);display:grid;place-items:center;flex:none}
+.nav h1{font-size:16px;margin:0;line-height:1.25}.nav small{display:block;font-size:12px;color:var(--mute)}.nav div{flex:1}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:980px;margin:0 auto;padding:14px 14px 40px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--b3);border-top:3px solid var(--c);border-radius:var(--r);overflow:hidden}
+.stats a{color:inherit;text-decoration:none;padding:10px 12px;box-shadow:-1px -1px 0 var(--b3)}.stats a:hover{background:var(--cs)}
+.stats span,.stats small{display:block;font-size:12px;color:var(--mute)}.stats b{display:block;font-size:20px;line-height:1.3}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+h2{font-size:16px;margin:24px 0 2px;scroll-margin-top:70px}h2+p{margin:0 0 8px;font-size:12.5px;color:var(--mute)}
+h3{font-size:13px;margin:14px 0 6px;color:var(--mute)}
+.list{border:1px solid var(--b3);border-radius:var(--r);overflow:hidden}
+details{border-bottom:1px solid var(--b3)}details:last-child{border-bottom:0}
+summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;cursor:pointer;list-style:none;min-height:48px}
+summary::-webkit-details-marker{display:none}summary:hover{background:var(--cs)}
+summary b{font-weight:600;overflow-wrap:anywhere}.m{display:block;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.badge{font:600 11.5px var(--f);padding:3px 9px;border-radius:999px;background:var(--b2);color:var(--mute);white-space:nowrap}
+.b-ok{background:var(--okSoft);color:var(--ok)}.b-warn{background:var(--warnSoft);color:var(--warn)}.b-bad{background:var(--badSoft);color:var(--bad)}
+.det{padding:10px 12px 12px;background:var(--cs);font-size:13px}.det p{margin:0 0 6px;overflow-wrap:anywhere}.det p:last-child{margin:0}
+.btn{display:inline-flex;align-items:center;font:600 13px var(--f);padding:8px 12px;border-radius:.6rem;border:1px solid var(--c);background:#fff;color:var(--c);cursor:pointer;min-height:40px;text-decoration:none}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--b2);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ok)}.bar i.w{background:#d97706}.bar i.x{background:var(--bad)}
+.note{font-size:13px;padding:9px 11px;border-radius:.6rem;background:var(--warnSoft);color:var(--warn);margin:0 0 12px}
+.nodata{padding:22px 16px;text-align:center;color:var(--mute);border:1px solid var(--b3);border-radius:var(--r);margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font-size:12px;color:var(--mute);padding:6px;border-bottom:1px solid var(--b3)}td{padding:7px 6px;border-bottom:1px solid var(--b3);vertical-align:top}.n{text-align:right;font-variant-numeric:tabular-nums}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+</style>
+</head>
+<body>
+<div class="nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><div><h1>Status Data</h1><small id="navS">Memuat…</small></div><button type="button" class="btn" id="ulang">Muat ulang</button></div>
+<main id="main"><p class="nodata">Memuat status…</p></main>
+<script src="../jembatan.js"></script>
+<script src="sb.js"></script>
+<script src="urut.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tc=s=>String(s||"").toLowerCase().replace(/(^|[\s(&/-])\w/g,c=>c.toUpperCase());
+const nf=(x,d=0)=>(+x||0).toLocaleString("id-ID",{maximumFractionDigits:d});
+const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const tg=s=>+s.slice(8,10)+" "+BLN[+s.slice(5,7)-1]+" "+s.slice(0,4),bl=s=>BLN[+s.slice(5,7)-1]+" "+s.slice(0,4);
+// jam selalu WIB, apa pun pengaturan HP
+const wib=t=>new Date(new Date(t).getTime()+7*36e5).toISOString(),fw=t=>{const s=wib(t);return tg(s)+", "+s.slice(11,16).replace(":",".")};
+const hari=(a,b)=>Math.round((Date.parse(b.slice(0,10))-Date.parse(a.slice(0,10)))/864e5);
+const mb=b=>b>=1024**3?nf(b/1024**3,2)+" GB":b>=1024**2?nf(b/1024**2,b<10*1024**2?1:0)+" MB":nf(b/1024)+" KB";
+const BK={skill:"Upgrade Skill","absensi-foto":"Foto scan absensi",odol:"Foto ODOL",promo:"Promo"};
+const UP=x=>x.g==="Inventory"?"../inventory/#update":"laporan.html#update/"+x.k;
+const bdg=([c,t])=>`<span class="badge b-${c}">${t}</span>`;
+
+/* keadaan tiap data: ok, warn (terlambat), bad (belum ada), "" (tidak punya jadwal) */
+function nilai(x,H){
+  if(x.k==="kpi")return x.telat?["bad","KPI "+bl(H)+" belum ada"]:["ok","Terbaru"];
+  if(!x.at)return x.maks==null?["","Belum ada"]:["bad","Belum ada"];
+  if(x.maks==null)return ["ok","Ada"];
+  const u=x.s?hari(x.s,H):99;return u>x.maks?["warn",u+" hari lalu"]:["ok",u<=0?"Hari ini":"Kemarin"]}
+function baris(x,H,up){const n=nilai(x,H),isi=x.k==="kpi"?(x.bulan?"Data bulan "+bl(x.bulan+"-01"):"Belum ada data"):x.s?"Isi data sampai "+tg(x.s):x.at?"Diunggah "+fw(x.at):"Belum pernah diunggah";
+  return `<details><summary><span><b>${esc(x.t)}</b><span class="m">${isi}</span></span>${bdg(n)}</summary><div class="det">
+    ${x.at?`<p>Diunggah ${fw(x.at)}${x.by?" oleh "+esc(tc(x.by)):""}</p>`:""}<p>File: ${(x.files||[]).length?x.files.map(esc).join(", "):"belum ada"}</p>
+    <p>${x.k==="kpi"?"Diunggah sekali sebulan, di awal bulan. Salper MTD baru bisa diunggah setelah KPI bulan itu ada.":x.maks==null?"Diunggah bila ada perubahan.":"Dianggap terlambat bila isinya lebih lama dari kemarin."}</p>${up?`<p><a class="btn" href="${UP(x)}">Unggah file</a></p>`:""}</div></details>`}
+function ruang(t,ket,pakai,maks,det){const p=pakai/maks,c=p>=.9?"x":p>=.7?"w":"";
+  return `<details><summary><span><b>${t}</b><span class="m">${mb(pakai)} terpakai dari ${mb(maks)}, sisa ${mb(Math.max(0,maks-pakai))}</span></span>${bdg([p>=.9?"bad":p>=.7?"warn":"ok",nf(p*100,p<.1?1:0)+"%"])}<span class="bar"><i class="${c}" style="width:${Math.min(100,Math.max(1,p*100))}%"></i></span></summary><div class="det"><p>${ket}</p>${det||""}</div></details>`}
+
+function draw(D,t){
+  const H=D.hari,N=D.data.map(x=>nilai(x,H)[0]),telat=N.filter(c=>c==="warn"||c==="bad").length,ok=N.filter(c=>c==="ok").length;
+  const B=(D.backup||[])[0],ub=B?hari(wib(B.at),H):null,bs=!B?["bad","Belum ada"]:ub>8?["bad",ub+" hari lalu"]:["ok",ub<=0?"Hari ini":ub+" hari lalu"];
+  const G=D.log.filter(x=>x.gagal),file=D.file.reduce((s,x)=>s+(+x.u||0),0),pr=Math.max(D.db/D.db_maks,file/D.file_maks);
+  $("navS").textContent="Diperiksa "+fw(t);
+  const buka=new Set([...document.querySelectorAll("details[open] summary b")].map(b=>b.textContent));
+  $("main").innerHTML=(SALES.offline?`<p class="note" role="status">Tidak ada koneksi. Ini status yang terakhir tersimpan di HP.</p>`:"")+
+  `<div class="stats"><a href="#data"><span>Data</span><b class="${telat?"warn":"ok"}">${telat?telat+" perlu diperbarui":"Terbaru"}</b><small>${ok} dari ${D.data.length} data sudah terbaru</small></a>
+    <a href="#backup"><span>Backup terakhir</span><b class="${bs[0]}">${bs[1]}</b><small>${B?fw(B.at):"jadwal tiap Senin"}</small></a>
+    <a href="#gagal"><span>Upload gagal</span><b class="${G.length?"warn":"ok"}">${G.length||"Tidak ada"}</b><small>30 hari terakhir</small></a>
+    <a href="#ruang"><span>Ruang terpakai</span><b class="${pr>=.9?"bad":pr>=.7?"warn":"ok"}">${nf(pr*100,pr<.1?1:0)}%</b><small>yang paling penuh</small></a></div>
+  <h2 id="data">Pembaruan data</h2><p>Ketuk nama data untuk melihat file dan pengunggahnya.</p>
+  ${["Sales Center","Inventory"].map(g=>`<h3>${g}</h3><div class="list">${D.data.filter(x=>x.g===g).map(x=>baris(x,H,D.upload)).join("")}</div>`).join("")}
+  <h2 id="backup">Backup database</h2><p>Berjalan otomatis setiap Senin dini hari ke Google Drive.</p>
+  ${B?`<div class="list"><details><summary><span><b>Backup terakhir ${fw(B.at)}</b><span class="m">${nf(B.baris)} baris dari ${nf(B.tabel)} tabel</span></span>${bdg(bs)}</summary><div class="det"><div class="scroll"><table><thead><tr><th>Waktu data diambil</th><th class="n">Tabel</th><th class="n">Baris</th></tr></thead><tbody>${D.backup.map(b=>`<tr><td data-v="${esc(b.at)}">${fw(b.at)}</td><td class="n">${nf(b.tabel)}</td><td class="n">${nf(b.baris)}</td></tr>`).join("")}</tbody></table></div></div></details></div>`:'<p class="nodata">Belum pernah ada backup.</p>'}
+  <h2 id="gagal">Upload gagal</h2><p>Dicatat sejak 25 Des 2026, disimpan 30 hari. Upload yang gagal karena server sibuk dicoba ulang sendiri sampai 3 kali.</p>
+  ${D.log.length?`<div class="list">${D.log.map(x=>`<details><summary><span><b>${esc(x.apa)}</b><span class="m">${fw(x.at)}${x.by?" · "+esc(tc(x.by)):""}</span></span>${bdg(x.gagal?["bad","Gagal"]:["ok","Berhasil diulang"])}</summary><div class="det"><p>${x.gagal?`Gagal setelah ${x.kali} kali dicoba.`:`Berhasil pada percobaan ke-${x.kali}.`}</p><p>Penyebab: ${esc(x.pesan||"tidak diketahui")}</p><p>File: ${(x.files||[]).map(esc).join(", ")||"–"}</p></div></details>`).join("")}</div>`:'<p class="nodata">Tidak ada upload yang gagal.</p>'}
+  <h2 id="ruang">Ruang penyimpanan</h2><p>Batas paket gratis. Ketuk untuk melihat rinciannya.</p>
+  <div class="list">${ruang("Database","Berisi data sales, inventory, absensi, dan jadwal.",D.db,D.db_maks)}${ruang("File dan foto","Bila hampir penuh, hapus materi atau video lama.",file,D.file_maks,`<div class="scroll"><table><thead><tr><th>Isi</th><th class="n">Jumlah</th><th class="n">Ukuran</th></tr></thead><tbody>${D.file.map(x=>`<tr><td>${esc(BK[x.b]||x.b)}</td><td class="n">${nf(x.n)}</td><td class="n" data-v="${+x.u}">${mb(+x.u)}</td></tr>`).join("")}</tbody></table></div>`)}</div>
+  <h3>Kuota unduhan bulanan</h3><p class="m">Batasnya 5 GB per bulan dan tidak bisa dibaca dari sini. Pemilik akun bisa melihatnya di <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">halaman pemakaian Supabase</a>.</p>`;
+  document.querySelectorAll("details").forEach(d=>{const b=d.querySelector("summary b");if(b&&buka.has(b.textContent))d.open=true})}
+
+let jln=0;
+async function muat(){
+  if(jln)return;jln=1;const u=$("ulang");u.disabled=true;let ada=0;
+  try{
+    const c=await SALES.cached("status_get",{});if(c&&c.v&&c.v.ok){ada=1;draw(c.v,c.t)}
+    const v=await SALES.rpcC("status_get",{});
+    if(!v||!v.ok){$("navS").textContent="";$("main").innerHTML=SALES.page(v&&v.login?"Masuk dulu":"Khusus Team Leader ke atas",esc(v&&v.msg));return}
+    const s=SALES.offline||Date.now();draw(v,s)}
+  catch(e){if(ada){$("navS").textContent="Belum bisa diperbarui. Coba lagi nanti."}else{$("navS").textContent="";$("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":"Status belum bisa dimuat",esc(e.message))}}
+  finally{jln=0;u.disabled=false}}
+$("ulang").addEventListener("click",muat);
+// kartu di atas: gulir ke bagiannya dan buka rincian pertamanya
+document.addEventListener("click",e=>{const a=e.target.closest(".stats a");if(!a)return;e.preventDefault();$(a.getAttribute("href").slice(1)).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
+muat();
+}
+</script>
+</body>
+</html>

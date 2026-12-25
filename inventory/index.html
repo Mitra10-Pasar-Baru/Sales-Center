@@ -174,7 +174,7 @@ const V={
   replenishment(){return RP.halaman(D.replen,bagian())+src("replen")},
   update(){
     if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
-    return `${rute()[1]==="sales"?`<p style="margin:0 0 10px"><a href="../aplikasi-sales/laporan.html#update">Kembali ke daftar data Sales Center</a></p>`:""}<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b>, <b>${NM.transfer}</b> dan <b>${NM.replen}</b>. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti.</p>
+    return `${rute()[1]==="sales"?`<p style="margin:0 0 10px"><a href="../aplikasi-sales/laporan.html#update">Kembali ke daftar data Sales Center</a></p>`:""}<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b>, <b>${NM.transfer}</b> dan <b>${NM.replen}</b>. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti. <a href="../aplikasi-sales/status.html">Lihat Status data</a></p>
     <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok awal dan stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date lebih lama hanya mengisi riwayat, stok terkini tidak berubah; beberapa file stok dengan tanggal berbeda boleh dipilih sekaligus. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan). File replenishment mengisi menu Replenishment; cetak dengan Category (ALL) dan satu tanggal.</p>
     <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
     <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
@@ -231,7 +231,7 @@ async function baca(files){
 async function simpan(){
   const b=$("save"),J=PEND;b.disabled=true;PEND=[];let h="";
   for(const p of J){msg(h+`<p class="note">Menyimpan ${NM[p.key]}…</p>`);
-    try{const o=await SALES.rpc("inv_upload",{p_key:p.key,p_meta:p.meta,p_data:p.data,p_files:p.files});delete D[p.key];h+=`<p class="note ok">${NM[p.key]} tersimpan${o&&o.riwayat?` sebagai riwayat stok ${fd(p.meta.d)}. Stok terkini tidak berubah`:""}.</p>`}
+    try{const o=await SALES.simpanUp("inv_upload",{p_key:p.key,p_meta:p.meta,p_data:p.data,p_files:p.files},NM[p.key],p.files,i=>msg(h+`<p class="note">${NM[p.key]}: server sedang sibuk. Mencoba lagi (${i} dari 3)…</p>`));delete D[p.key];h+=`<p class="note ok">${NM[p.key]} tersimpan${o&&o.riwayat?` sebagai riwayat stok ${fd(p.meta.d)}. Stok terkini tidak berubah`:""}.</p>`}
     catch(e){PEND.push(p);h+=`<p class="note err">${NM[p.key]} gagal disimpan: ${esc(e.message)}</p>`}}
   try{A=await SALES.rpcC("inv_access")}catch(e){/* daftar diperbarui saat halaman dibuka lagi */}
   draw();msg(h);if($("save"))$("save").disabled=!PEND.length}

@@ -33,7 +33,7 @@
     if (r.status >= 502 && r.status <= 504) { clearTimeout(tm); throw new NetErr(); }
     const j = await r.json().catch(() => null); clearTimeout(tm);
     if (r.ok && ac && ac.signal.aborted) throw new NetErr();
-    if (!r.ok) { const e = new Error((j && (j.message || j.error)) || ('Gagal memuat (' + r.status + ')')); e.code = j && j.code; throw e; }
+    if (!r.ok) { const e = new Error((j && (j.message || j.error)) || ('Gagal memuat (' + r.status + ')')); e.code = j && j.code; e.sibuk = r.status === 429 || (r.status >= 500 && !e.code); throw e; }
     return j;
   }
 
@@ -136,6 +136,28 @@
     const K = { tunggu: ['#8a5200', x => 'belum dikirim DC (' + e(x[6]) + '), order ' + f(x[5])], kirim: ['#1a7f37', x => 'sudah dikirim DC ' + f(x[5])], kurang: ['#c62828', x => 'DC hanya mengirim ' + n(x[2]) + ' dari ' + n(x[3]) + ', cek apakah perlu diminta ulang'] };
     return '<div style="font-size:12.5px;line-height:1.45;margin-top:8px"><b>Transfer DC</b> · data ' + f(TRF.t) + I.map(x => '<div>' + e(x[0]) + ' × ' + n(x[3]) + '<br><span style="color:' + K[x[1]][0] + ';font-weight:600">' + K[x[1]][1](x) + '</span> · ' + e(x[4]) + '</div>').join('') + '</div>'; } };
   const fuMark = (np, undo) => rpc('sales_fu_mark', { p_np: np, p_undo: !!undo });
+  /* Simpan hasil unggahan: bila server sibuk (melewati batas waktu) atau koneksi putus, dicoba ulang sendiri sampai 3 kali.
+     Aman diulang karena setiap unggahan mengganti data jenis yang sama. info(n) dipanggil sebelum percobaan ke-n.
+     Kegagalan, juga yang akhirnya berhasil, dicatat untuk halaman Status. */
+  const JEDA = [3000, 8000], SIBUK = e => !!e.net || e.code === '57014' || e.code === '40P01' || e.code === '55P03' || e.sibuk;
+  const catat = (apa, files, gagal, kali, pesan) => rpc('upload_catat', { p_apa: apa, p_files: files || [], p_gagal: gagal, p_kali: kali, p_pesan: pesan }).catch(() => { /* catatan saja */ });
+  async function simpanUp(name, args, apa, files, info) {
+    let pesan = '';
+    for (let n = 1; ; n++) {
+      try { const v = await rpc(name, args); if (n > 1) catat(apa, files, false, n, pesan); return v; }
+      catch (e) {
+        if (e instanceof NoLogin) throw e;
+        pesan = e.net ? 'Koneksi putus atau server tidak menjawab' : e.code === '57014' ? 'Server sibuk, melewati batas waktu' : e.message;
+        if (!SIBUK(e) || n > JEDA.length) {
+          catat(apa, files, true, n, pesan);
+          if (SIBUK(e)) { const g = new Error(pesan + '. Sudah dicoba ' + n + ' kali. Tunggu beberapa menit, lalu tekan Simpan lagi.'); g.net = e.net; throw g; }
+          throw e;
+        }
+        if (info) info(n + 1);
+        await new Promise(ok => setTimeout(ok, JEDA[n - 1]));
+      }
+    }
+  }
   const upload = (key, kind, meta, data, files) => rpc('sales_upload', { p_key: key, p_kind: kind, p_meta: meta, p_data: data, p_files: files });
   const nn = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
   // gabungkan data harian beberapa bulan menjadi daftar salesperson dengan isi per bulan (p.s[bulan] = {g, d})
@@ -149,5 +171,5 @@
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p></div>';
   }
-  root.SALES = { rpc, token, SB_KEY, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
+  root.SALES = { rpc, token, SB_KEY, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, simpanUp, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);

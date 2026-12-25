@@ -382,6 +382,9 @@ window.startApp = (function(){
     }catch(e){ return u; }
   }
 
+  // Sub menu bertanda atas:true (mis. Status Data) hanya ditampilkan untuk Team Leader ke atas; isinya tetap dijaga database.
+  const bolehAtas = () => { try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return !!(c && c.atas && s && s.user && c.u === s.user.id); } catch(e){ return false; } };
+  const tampil = m => m.items.some(i => i.atas) && !bolehAtas() ? m.items.filter(i => !i.atas) : m.items;
   const menuById = id => S.menus.find(m => m.id === id);
 
   // Akun Aplikasi Absensi (satu domain, sesi disimpan di localStorage 'absensi-auth').
@@ -453,6 +456,7 @@ window.startApp = (function(){
     'outstanding-sales-by-sales-person':'M9 3h6v4H9zM9 5H5v16h14V5h-4M12 11v4l3 2',
     'rekap-mipro':'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6',
     'skema-incentive-sales':'M3 7h15a3 3 0 013 3v8H3zM3 7l12-4 2 4M16 13h2',
+    'status-data':'M3 12h4l3-8 4 16 3-8h4',
     'stock-terupdate':'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
     'lokasi-wms':'M12 21s-7-6.3-7-12a7 7 0 0114 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
     'outstanding':'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
@@ -490,13 +494,13 @@ window.startApp = (function(){
       '<div class="search"><input id="q" type="search" placeholder="Cari menu… (mis. target, stok, jadwal)"></div></section>'+
       '<div class="grid" id="menus">'+
       S.menus.map(m => {
-        const n = m.items.length, r = m.items.filter(i=>i.url||i.gallery||i.materi).length;
+        const n = tampil(m).length, r = tampil(m).filter(i=>i.url||i.gallery||i.materi).length;
         return '<a class="card big c-'+m.color+'" href="#/'+m.id+'"><span class="count'+(r?' on':'')+'">'+r+'/'+n+' aktif</span>'+
           '<div class="ic">'+(ICONS[m.icon]||ICONS.doc)+'</div><h3>'+esc(m.title)+'</h3><p>'+esc(m.subtitle)+'</p></a>';
       }).join('')+
       '</div><div class="grid" id="results" style="display:none"></div><div class="noresult" id="nores" style="display:none">Menu tidak ditemukan.</div>';
 
-    const all = S.menus.flatMap(m => m.items.map((it,i) => itemCard(m,it,i))).join('');
+    const all = S.menus.flatMap(m => tampil(m).map((it,i) => itemCard(m,it,i))).join('');
     const res = document.getElementById('results');
     res.innerHTML = all;
     document.getElementById('q').addEventListener('input', e => {
@@ -518,12 +522,12 @@ window.startApp = (function(){
       return;
     }
     document.body.classList.add('fit');
-    const n = m.items.length, cols = n > 12 ? 3 : 2, rows = Math.ceil(n / cols);
+    const n = tampil(m).length, cols = n > 12 ? 3 : 2, rows = Math.ceil(n / cols);
     app.innerHTML =
       '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div>'+
       '<div class="sec-head c-'+m.color+'"><div class="ic" style="background:var(--c);'+(m.color==='yellow'?'color:var(--ink)':'')+'">'+(ICONS[m.icon]||ICONS.doc)+'</div>'+
       '<div><h2>'+esc(m.title)+'</h2><p>'+esc(m.subtitle)+'</p></div></div>'+
-      '<div class="grid sub c'+(n <= 4 ? 1 : cols)+(n > 8 ? ' dense' : n <= 4 ? ' list' : ' fixed')+'" style="--cols:'+cols+';--rows:'+rows+'">'+m.items.map((it,i) => itemCard(m,it,i)).join('')+'</div>';
+      '<div class="grid sub c'+(n <= 4 ? 1 : cols)+(n > 8 ? ' dense' : n <= 4 ? ' list' : ' fixed')+'" style="--cols:'+cols+';--rows:'+rows+'">'+tampil(m).map((it,i) => itemCard(m,it,i)).join('')+'</div>';
     if (m.items.some(i => i.materi)) materiMuat().catch(() => {}).then(() => app.querySelectorAll('[data-mb]').forEach(el => {
       const b = materiBadge(el.dataset.mb); el.className = 'badge ' + b[0]; el.textContent = b[1]; }));
   }
@@ -957,7 +961,7 @@ window.startApp = (function(){
   // Hasil cek terakhir akun ini diingat di HP supaya menu langsung terbuka (juga saat sinyal putus). Isi data tetap dijaga database.
   const AKSES = 'sc-akses', uidNow = () => { const s = session(); return s && s.user && s.user.id || ''; };
   const isMgrA = a => a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project'));
-  function ingat(a){ try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a) })); else localStorage.removeItem(AKSES); } catch(e){} }
+  function ingat(a){ try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a), atas: a.role !== 'staff' })); else localStorage.removeItem(AKSES); } catch(e){} }
   function gate(m){
     if (!m.access || salesOk) return false;
     try { const c = JSON.parse(localStorage.getItem(AKSES) || 'null');
