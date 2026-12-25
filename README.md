@@ -76,6 +76,14 @@ One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GP
 - Nama wilayah dan peta memakai OpenStreetMap (gratis, tanpa kunci); tombol "Buka Google Maps" memakai titik koordinat. Leaflet 1.9.4 ada di `odol/leaflet/`.
 - Rekap harian menghitung semua tim Sales aktif; yang jadwalnya libur hari itu tidak dihitung belum setor.
 
+## Menu UPGRADE SKILL
+Keempat sub menu (Basic Selling Step, Product Knowledge, Video Training, Quiz & Evaluasi) berisi materi yang diunggah langsung dari aplikasi.
+- **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat setelah login; upload dan hapus hanya Team Leader, Manager dan Store Manager (`can_upload_`).
+- **Jenis**: foto (diperkecil otomatis), video MP4/MOV/WebM, PDF, PowerPoint, Word, Excel, atau link https (YouTube, Google Drive, Google Form).
+- **Batas**: 25 MB per file dan total 500 MB, karena paket gratis Supabase (penyimpanan 1 GB, unduhan 5 GB per bulan) dipakai bersama absensi. Video panjang pakai link YouTube.
+- **Data**: tabel `skill_files`, bucket tertutup `skill`, fungsi `skill_list`, `skill_add`, `skill_delete`. Migrasi: `upgrade-skill/0081_skill_materi.sql`. File dibuka dengan alamat bertanda tangan 7 hari yang disimpan di HP supaya tidak diunduh ulang.
+- Isi file tidak lewat jembatan WiFi kantor; daftarnya tetap tampil.
+
 ## Jadwal update data
 Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.html#update` (`upList`); file Inventory diunggah di `inventory/#update`.
 

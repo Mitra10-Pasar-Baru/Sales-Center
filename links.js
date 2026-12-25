@@ -135,10 +135,12 @@ window.SITE = {
       color: "yellow",
       icon: "skill",
       items: [
-        { title: "Basic Selling Step", subtitle: "Materi langkah dasar menjual", url: "", embed: true },
-        { title: "Product Knowledge", subtitle: "Materi pengetahuan produk", url: "", embed: true },
-        { title: "Video Training", subtitle: "Kumpulan video pelatihan", url: "", embed: true },
-        { title: "Quiz & Evaluasi", subtitle: "Tes pemahaman materi", url: "", embed: true }
+        /* materi: isi dikelola dari aplikasi lewat tombol "Upload materi" (Team Leader, Manager, Store Manager), bukan dari file ini.
+           Nilainya kode menu di database (upgrade-skill/0081_skill_materi.sql), jangan diubah. */
+        { title: "Basic Selling Step", subtitle: "Materi langkah dasar menjual", materi: "basic-selling-step" },
+        { title: "Product Knowledge", subtitle: "Materi pengetahuan produk", materi: "product-knowledge" },
+        { title: "Video Training", subtitle: "Kumpulan video pelatihan", materi: "video-training" },
+        { title: "Quiz & Evaluasi", subtitle: "Tes pemahaman materi", materi: "quiz-evaluasi" }
       ]
     }
   ]
