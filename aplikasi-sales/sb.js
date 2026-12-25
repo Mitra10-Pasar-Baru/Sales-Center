@@ -27,13 +27,13 @@
     const t = await token(); if (!t) throw new NoLogin('Masuk dulu di Aplikasi Absensi (menu ABSENSI › Aplikasi Absensi) dengan NIK dan kata sandi.');
     let r;
     // baca data: menyerah setelah 20 detik supaya halaman tidak menunggu tanpa akhir saat sinyal lemah
-    const ac = /^sales_(get|access)$/.test(name) && typeof AbortController === 'function' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 20000);
+    const ac = (/^sales_(get|access)$/.test(name) || (name === 'data_muat' && !args.p.some(BESAR))) && typeof AbortController === 'function' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 20000);
     try { r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', signal: ac ? ac.signal : undefined, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(args || {}) }); }
     catch (e) { clearTimeout(tm); throw new NetErr(); }
     if (r.status >= 502 && r.status <= 504) { clearTimeout(tm); throw new NetErr(); }
     const j = await r.json().catch(() => null); clearTimeout(tm);
     if (r.ok && ac && ac.signal.aborted) throw new NetErr();
-    if (!r.ok) throw new Error((j && (j.message || j.error)) || ('Gagal memuat (' + r.status + ')'));
+    if (!r.ok) { const e = new Error((j && (j.message || j.error)) || ('Gagal memuat (' + r.status + ')')); e.code = j && j.code; throw e; }
     return j;
   }
 
@@ -57,13 +57,36 @@
     const k = ckey(name, args), db = k && await idb(); if (!db) return null;
     return new Promise(ok => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
   }
-  async function cput(name, args, v) {
+  async function cput(name, args, v, h) {
     const k = ckey(name, args), db = k && await idb(); if (!db) return;
-    try { db.transaction('kv', 'readwrite').objectStore('kv').put({ v, t: Date.now() }, k); } catch (e) { /* penyimpanan penuh: abaikan */ }
+    try { db.transaction('kv', 'readwrite').objectStore('kv').put({ v, t: Date.now(), h }, k); } catch (e) { /* penyimpanan penuh: abaikan */ }
+  }
+  /* Baca data hemat: permintaan yang datang bersamaan digabung menjadi satu, dan sidik (h) data di HP ikut dikirim.
+     Bila data di server masih sama, server hanya menjawab "sama" dan isi dari HP yang dipakai. Data besar dikirim sendiri supaya tidak menahan yang kecil. */
+  const BACA = /^(sales|inv)_(get|access)$/, BESAR = q => q.k === 'stok' || q.k === 'stokfull' || (q.n === 'inv_get' && q.k !== 'transfer');
+  let antre = null, tanpaMuat = false;
+  function kirim(Q) {
+    rpc('data_muat', { p: Q.map(x => x.q) }).then(o => Q.forEach((x, i) => {
+      const a = o && o[i]; if (!a) x.no(new Error('Gagal memuat data')); else if (a.e) x.no(new Error(a.e)); else x.ok(a);
+    }), e => {
+      if (e.code === 'PGRST202') { tanpaMuat = true; Q.forEach(x => x.ok(null)); } // fungsi belum ada di database: pakai cara lama
+      else Q.forEach(x => x.no(e));
+    });
+  }
+  async function muat(name, args) {
+    if (!BACA.test(name) || tanpaMuat) { const v = await rpc(name, args); await cput(name, args, v); return v; }
+    const c = await cget(name, args), q = { n: name, k: args && (args.p_kind || args.p_key) || null, h: c && c.h || null };
+    const a = await new Promise((ok, no) => {
+      if (!antre) { antre = []; setTimeout(() => { const Q = antre, kecil = Q.filter(x => !BESAR(x.q)); antre = null; if (kecil.length) kirim(kecil); Q.filter(x => BESAR(x.q)).forEach(x => kirim([x])); }, 10); }
+      antre.push({ q, ok, no });
+    });
+    const v = !a ? await rpc(name, args) : a.sama ? c.v : a.v === undefined ? null : a.v;
+    await cput(name, args, v, a ? a.h : undefined);   // disalin sebelum dipakai halaman, supaya isi dan sidiknya selalu cocok
+    return v;
   }
   // ambil dari internet dan simpan; bila tidak ada koneksi pakai data terakhir (hasil diberi tanda lewat SALES.offline)
   async function rpcC(name, args) {
-    try { const v = await rpc(name, args); cput(name, args, v); root.SALES.offline = 0; return v; }
+    try { const v = await muat(name, args); root.SALES.offline = 0; return v; }
     catch (e) { if (!e.net) throw e; const c = await cget(name, args); if (!c) throw e; root.SALES.offline = c.t; return c.v; }
   }
   // tampil cepat: cb(data, {cached:true, t}) dari HP dulu, lalu cb(data, {cached:false}) dari internet bila berbeda.
@@ -72,10 +95,10 @@
     const c = await cget(name, args); let sc = null;
     if (c) { sc = JSON.stringify(c.v); try { cb(c.v, { cached: true, t: c.t }); } catch (e) { console.error(e); } }
     let v;
-    try { v = await rpc(name, args); }
+    try { v = await muat(name, args); }
     catch (e) { if (e.net && c) { root.SALES.offline = c.t; cb(c.v, { cached: true, t: c.t, offline: true }); return c.v; } throw e; }
     root.SALES.offline = 0;
-    if (JSON.stringify(v) !== sc) { cput(name, args, v); cb(v, { cached: false, changed: !!c }); }
+    if (JSON.stringify(v) !== sc) { cb(v, { cached: false, changed: !!c }); }
     return v;
   }
 
@@ -91,7 +114,7 @@
   // tandai nota sudah di-follow up (undo=true membatalkan tanda hari ini milik sendiri)
   const cached = (name, args) => cget(name, args);
   // selalu dari internet (galat bila putus), hasilnya disimpan untuk dibuka cepat berikutnya
-  const fresh = async (name, args) => { const v = await rpc(name, args); cput(name, args, v); return v; };
+  const fresh = muat;
   /* transfer dari DC untuk nota pelanggan: nomor nota (MS...) dibaca dari kolom catatan Transfer Request di menu Inventory.
      TRF.html(nota) = status tiap barang indent; kosong bila nota tidak punya transfer. */
   const TRF = { m: null, t: null, async load() {

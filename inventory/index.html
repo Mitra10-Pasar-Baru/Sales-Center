@@ -104,11 +104,14 @@ const st={q:"",c:"",f:"",s:"",g:"",z:"",v:"",h:"",lim:50};
 
 /* ---------- muat data: dari HP bila belum berubah, selain itu dari database ---------- */
 const busy={};
+let cepat=0;   // 1 = baru dibuka: hanya data di HP, belum menunggu internet
+// data yang tampil sama dengan yang terbaru di database (dan nilai rupiah sesuai hak akses)
+const segar=(k,v=D[k])=>!!v&&!!A.sets[k]&&v.at===A.sets[k].at&&(k!=="stok"||!!v.v===!!A.nilai);
 function load(k){
-  if(D[k]||!A.sets[k])return Promise.resolve();
+  if(!A.sets[k]||(cepat?D[k]:segar(k)))return Promise.resolve();
   return busy[k]||(busy[k]=(async()=>{
     const c=await SALES.cached("inv_get",{p_key:k});
-    const v=c&&c.v&&c.v.at===A.sets[k].at&&(k!=="stok"||!!c.v.v===!!A.nilai)?c.v:await SALES.rpcC("inv_get",{p_key:k});
+    const v=c&&c.v&&(cepat||segar(k,c.v))?c.v:cepat?null:await SALES.rpcC("inv_get",{p_key:k});
     if(!v)return;D[k]=v;delete ER[k];const m=IX[k]=new Map();
     if(k==="replen")return;
     if(k==="transfer")v.r.forEach(x=>{const a=m.get(x[7]);a?a.push(x):m.set(x[7],[x])});
@@ -242,7 +245,7 @@ function draw(){
   if(rt!==last){Object.assign(st,last.split("/")[0]===k?{f:"",s:"",g:"",lim:50}:{q:"",c:"",f:"",s:"",g:"",z:"",v:"",h:"",lim:50});last=rt;scrollTo(0,0);tutup()}
   document.body.classList.toggle("rpl",k==="replenishment");
   const s=A.sets[dk];$("navT").textContent=P[k].t;document.title=P[k].t+" · Inventory";$("navIc").innerHTML=svg(P[k].i);
-  $("navS").textContent=k==="update"?"Team Leader sampai Manager":s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
+  $("navS").textContent=k==="update"?"Team Leader sampai Manager":D[dk]&&!segar(dk)?(ER[dk]?"Belum bisa diperbarui, menampilkan data tersimpan":"Memperbarui data…"):s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
   const e=document.activeElement,id=e&&/^(q|kat|z|v|h)$/.test(e.id)?e.id:"",pos=id==="q"?e.selectionStart:0;
   $("main").innerHTML=k==="update"||D[dk]?V[k]():ER[dk]?`<p class="nodata">Gagal memuat data: ${esc(ER[dk])}</p>`:s?`<p class="nodata">Memuat data…</p>`:`<p class="nodata">Data belum dimasukkan.</p>`+src(dk);
   const tb=$("main").querySelector(".tabs"),ta=tb&&tb.querySelector("[aria-current]");if(ta)tb.scrollLeft=ta.offsetLeft-tb.offsetLeft-60;
@@ -250,7 +253,7 @@ function draw(){
   if(open)sheet(open);
 }
 async function ambil(){const k=cur(),dk=P[k].k||k;if(k==="update")return draw();draw();await load(dk);draw();
-  await Promise.all(["stok","lokasi","transfer"].filter(x=>!D[x]).map(load));if(cur()!=="update")draw();buka1()}
+  await Promise.all(["stok","lokasi","transfer"].filter(x=>!segar(x)).map(load));if(cur()!=="update")draw();buka1()}
 /* alamat #stok/<kode item>: langsung membuka rincian item (dari Analisa Pareto dan laporan Sales Center) */
 const buka1=()=>{const no=cur()==="stok"&&rute()[1];if(no)sheet(decodeURIComponent(no))};
 const main=$("main");let tm;const keDaftar=()=>{const e=main.querySelector(".count");if(e)e.scrollIntoView()};
@@ -269,7 +272,11 @@ $("shX").addEventListener("click",tutup);$("shB").addEventListener("click",e=>{c
 addEventListener("keydown",e=>{if($("ov").hidden)return;if(e.key==="Escape")tutup();if(e.key==="Tab"){const f=[$("shX"),...$("shB").querySelectorAll("button")],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}});
 addEventListener("hashchange",()=>{if(A)ambil()});
 (async()=>{const k=cur();$("navT").textContent=P[k].t;$("navIc").innerHTML=svg(P[k].i);
-  try{A=await SALES.rpcC("inv_access");if(!A.ok)throw new SALES.NoLogin(A.msg);await ambil()}
+  try{
+    // buka cepat: data terakhir di HP tampil dulu, lalu dicocokkan dengan database
+    const c=await SALES.cached("inv_access").catch(()=>null);
+    if(c&&c.v&&c.v.ok&&k!=="update"){A=c.v;cepat=1;await load(P[k].k||k);cepat=0;if(D[P[k].k||k])draw()}
+    A=await SALES.rpcC("inv_access");if(!A.ok)throw new SALES.NoLogin(A.msg);await ambil()}
   catch(e){$("navS").textContent="";$("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":"Gagal memuat data",esc(e.message))}})();
 }
 </script>
