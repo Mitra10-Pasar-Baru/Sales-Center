@@ -126,5 +126,9 @@ Salesperson yang resign dicatat di tabel `sales_resign` (kode salesperson); `sal
 keterangan jamnya (`barH()`). Data yang tertinggal (Salper, nota outstanding, KPI bulan baru) diberi tanda oleh `basi()`. Portal mengingat hasil cek akses terakhir (`sc-akses`), isi data tetap dibatasi database.
 LY harian per brand tidak dikirim, diganti jumlah `ly2`. Migrasi: `0066_sales_brand_ringkas`.
 
+### Urutkan tabel lewat judul kolom
+`aplikasi-sales/urut.js` (dimuat di aplikasi-sales, inventory dan odol) membuat semua `<table>` yang punya `<thead>` bisa diurutkan dengan mengetuk judul kolomnya; tabel baru tidak perlu kode tambahan.
+Tabel yang dipotong ("Tampilkan semua") digambar lewat `URUT.baris(data, batas, fungsiBaris)` supaya seluruh data ikut diurutkan. `data-v` pada `<td>` = nilai untuk urutan, `data-tetap` pada `<th>` = tabel tidak bisa diurutkan (tabel hitungan).
+
 ### WiFi kantor
 `jembatan.js` (dimuat paling awal di portal, aplikasi-sales dan inventory) memindahkan permintaan /auth dan /rest ke jembatan Google Apps Script (`jembatan.json`, sama dengan Aplikasi Absensi) bila server data tidak terjangkau langsung. Unggah file promo (storage) tidak lewat jembatan.
