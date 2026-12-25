@@ -825,7 +825,7 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!
 
 SALES.TRF.load().catch(()=>{});
 /* ---------- update data (TL, Manager, Store Manager) ---------- */
-const XLSX_URL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+const XLSX_URL="../pustaka/xlsx-0.20.3.full.min.js";
 let xlsxP=null;const loadX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src=XLSX_URL;s.onload=ok;s.onerror=()=>{xlsxP=null;no(new Error("Pustaka Excel gagal dimuat. Periksa koneksi internet."))};document.head.appendChild(s)}));
 const readWb=async f=>{await loadX();return XLSX.read(await f.arrayBuffer(),{cellDates:true})};
 const UPS={
