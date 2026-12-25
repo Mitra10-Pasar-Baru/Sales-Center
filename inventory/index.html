@@ -215,7 +215,7 @@ let dari=null;
 const tutup=()=>{open=null;kvO="";$("ov").hidden=true;if(dari){const e=document.querySelector(`[data-no="${CSS.escape(dari)}"]`);if(e)e.focus();dari=null}};
 
 /* ---------- update data ---------- */
-const XLSX_URL="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";let xP=null,PEND=[];
+const XLSX_URL="../pustaka/xlsx-0.20.3.full.min.js";let xP=null,PEND=[];
 const loadX=()=>xP||(xP=new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src=XLSX_URL;s.onload=ok;s.onerror=()=>{xP=null;no(new Error("Pustaka Excel gagal dimuat. Periksa koneksi internet."))};document.head.appendChild(s)}));
 const msg=(h)=>{const m=$("msg");if(m)m.innerHTML=h};
 const nap=()=>new Promise(r=>setTimeout(r,30));

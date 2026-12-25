@@ -132,5 +132,9 @@ Pembacaan `sales_get`, `sales_access`, `inv_get` dan `inv_access` lewat `muat()`
 `aplikasi-sales/urut.js` (dimuat di aplikasi-sales, inventory dan odol) membuat semua `<table>` yang punya `<thead>` bisa diurutkan dengan mengetuk judul kolomnya; tabel baru tidak perlu kode tambahan.
 Tabel yang dipotong ("Tampilkan semua") digambar lewat `URUT.baris(data, batas, fungsiBaris)` supaya seluruh data ikut diurutkan. `data-v` pada `<td>` = nilai untuk urutan, `data-tetap` pada `<th>` = tabel tidak bisa diurutkan (tabel hitungan).
 
+### Pembaca Excel
+SheetJS 0.20.3 disimpan di `pustaka/` (diambil dari situs resmi cdn.sheetjs.com). Jangan memakai versi npm atau cdnjs: di sana berhenti di 0.18.5 yang punya celah keamanan CVE-2023-30533 dan CVE-2024-22363.
+Memperbarui: unduh `xlsx.full.min.js` versi baru ke `pustaka/` dengan nama berisi versinya, lalu ganti `XLSX_URL` di `aplikasi-sales/laporan.html` dan `inventory/index.html`.
+
 ### WiFi kantor
 `jembatan.js` (dimuat paling awal di portal, aplikasi-sales dan inventory) memindahkan permintaan /auth dan /rest ke jembatan Google Apps Script (`jembatan.json`, sama dengan Aplikasi Absensi) bila server data tidak terjangkau langsung. Unggah file promo (storage) tidak lewat jembatan.
