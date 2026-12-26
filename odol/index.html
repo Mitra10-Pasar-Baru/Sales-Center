@@ -355,8 +355,8 @@ function buka(t){
   if (aku.tamu) { if (t === 'foto') t = 'lokasi'; } else if (!aku.tl) t = 'foto';
   tab = t; kamStop(); gpsStop(); draf = null;
   $('tabs').hidden = !aku.tl && !aku.tamu;
-  $('tabs').innerHTML = [['foto','Foto lokasi'],['lokasi','Lokasi dan follow up'],['rekap','Rekap harian']].filter(x => !aku.tamu || x[0] !== 'foto').map(x => '<button type="button" data-t="'+x[0]+'"'+(x[0] === t ? ' aria-current="page"' : '')+'>'+x[1]+'</button>').join('')+(aku.tamu ? '<button type="button" id="keluar" style="margin-left:auto">Keluar</button>' : '');
-  if (aku.tamu) $('keluar').onclick = keluarTamu;
+  $('tabs').innerHTML = [['foto','Foto lokasi'],['lokasi','Lokasi dan follow up'],['rekap','Rekap harian']].filter(x => !aku.tamu || x[0] !== 'foto').map(x => '<button type="button" data-t="'+x[0]+'"'+(x[0] === t ? ' aria-current="page"' : '')+'>'+x[1]+'</button>').join('')+(aku.tamu && window.SB_AUTH_KEY === 'odol-tamu' ? '<button type="button" id="keluar" style="margin-left:auto">Keluar</button>' : '');
+  if ($('keluar')) $('keluar').onclick = keluarTamu;   // tamu Sales Center keluar lewat tombol akun di portal
   $('tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { history.replaceState(null, '', '#'+b.dataset.t); buka(b.dataset.t); });
   ({ foto:beranda, lokasi, rekap })[t]();
 }

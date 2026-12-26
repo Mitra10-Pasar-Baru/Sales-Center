@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Rekap Absensi Bulanan · Mitra10 Pasar Baru</title>
+<style>
+/* Tema mengikuti Status Data dan laporan Sales Center */
+:root{color-scheme:light;--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+--b2:#f4f5f7;--b3:#e3e6ec;--ink:#1c2230;--mute:#5f6675;--ok:#1a7f37;--okSoft:#e5f3e9;--warn:#8a5200;--warnSoft:#fdf2df;--bad:#c62828;--badSoft:#fbeaea;--r:.75rem;--c:#0b4ea2;--cs:#e6eefa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 var(--f);overflow-x:clip}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-bottom:3px solid var(--c);background:#fff}
+.nav .ic{width:40px;height:40px;border-radius:10px;background:var(--cs);color:var(--c);display:grid;place-items:center;flex:none}
+.nav h1{font-size:16px;margin:0;line-height:1.25}.nav small{display:block;font-size:12px;color:var(--mute)}.nav div{flex:1}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:980px;margin:0 auto;padding:14px 14px 40px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--b3);border-top:3px solid var(--c);border-radius:var(--r);overflow:hidden}
+.stats button{color:inherit;font:inherit;text-align:left;border:0;background:none;cursor:pointer;text-decoration:none;padding:10px 12px;box-shadow:-1px -1px 0 var(--b3)}.stats button:hover{background:var(--cs)}
+.stats span,.stats small{display:block;font-size:12px;color:var(--mute)}.stats b{display:block;font-size:20px;line-height:1.3}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+h2{font-size:16px;margin:24px 0 2px;scroll-margin-top:70px}h2+p{margin:0 0 8px;font-size:12.5px;color:var(--mute)}
+.list{border:1px solid var(--b3);border-radius:var(--r);overflow:hidden}
+.badge{font:600 11.5px var(--f);padding:3px 9px;border-radius:999px;background:var(--b2);color:var(--mute);white-space:nowrap}
+.b-ok{background:var(--okSoft);color:var(--ok)}.b-warn{background:var(--warnSoft);color:var(--warn)}.b-bad{background:var(--badSoft);color:var(--bad)}
+.btn{display:inline-flex;align-items:center;font:600 13px var(--f);padding:8px 12px;border-radius:.6rem;border:1px solid var(--c);background:#fff;color:var(--c);cursor:pointer;min-height:40px;text-decoration:none}
+.nodata{padding:22px 16px;text-align:center;color:var(--mute);border:1px solid var(--b3);border-radius:var(--r);margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font-size:12px;color:var(--mute);padding:6px;border-bottom:1px solid var(--b3)}td{padding:7px 6px;border-bottom:1px solid var(--b3);vertical-align:top}.n{text-align:right;font-variant-numeric:tabular-nums}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.stats button[aria-pressed=true]{background:var(--cs);box-shadow:inset 0 -3px 0 var(--c)}
+.alat{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.alat input,.alat select{font:16px var(--f);min-height:44px;padding:8px 10px;border:1px solid var(--b3);border-radius:.6rem;background:#fff;color:var(--ink)}.alat input{flex:1 1 180px}
+th.n{text-align:right}tbody th{font-weight:600;color:var(--ink);font-size:13px}
+</style>
+</head>
+<body>
+<div class="nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg></span><div><h1>Rekap Absensi Bulanan</h1><small id="navS">Memuat…</small></div></div>
+<main id="main"><p class="nodata">Memuat rekap…</p></main>
+<script src="../jembatan.js"></script>
+<script src="sb.js"></script>
+<script src="urut.js"></script>
+<script>
+{
+/* Halaman untuk akun tamu: satu baris per karyawan dari report_month (hanya baca, tanpa NIK). Rincian harian tidak dikirim ke tamu. */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tc=s=>String(s||"").toLowerCase().replace(/(^|[\s(&/-])\w/g,c=>c.toUpperCase());
+const nf=(x,d=0)=>(+x||0).toLocaleString("id-ID",{maximumFractionDigits:d});
+const BLN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const AWAL="2026-12",kini=new Date(Date.now()+7*36e5).toISOString().slice(0,7);   // absensi dipakai sejak Desember 2026
+const nb=s=>BLN[+s.slice(5,7)-1]+" "+s.slice(0,4);
+const bulan=[];for(let y=+kini.slice(0,4),m=+kini.slice(5,7);bulan.length<12;){const s=y+"-"+String(m).padStart(2,"0");if(s<AWAL)break;bulan.push(s);if(!--m){m=12;y--}}
+const S={ym:bulan[0],bag:"",q:"",f:""};let R=[],no=0;
+const KOL=[["hadir","Hadir"],["telat","Terlambat"],["telat_menit","Menit terlambat"],["pulang_cepat","Pulang cepat"],["tidak_absen_pulang","Tanpa scan pulang"],["cuti","Cuti"],["sakit","Sakit"],["izin","Izin"],["alpa","Tidak hadir"]];
+const jml=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
+function isi(){
+  const A=R.filter(x=>(!S.bag||x.department===S.bag)&&(!S.q||String(x.name).toLowerCase().includes(S.q))),V=S.f?A.filter(x=>x[S.f]>0):A;
+  const K=[["","Karyawan",A.length,"aktif"],["hadir","Hadir",jml(A,"hadir"),"hari kerja orang"],["telat","Terlambat",jml(A,"telat"),nf(A.filter(x=>x.telat>0).length)+" orang"],["cuti","Cuti",jml(A,"cuti"),"hari"],["sakit","Sakit",jml(A,"sakit"),"hari"],["izin","Izin",jml(A,"izin"),"hari"],["alpa","Tidak hadir",jml(A,"alpa"),"hari tanpa keterangan"],["tidak_absen_pulang","Tanpa scan pulang",jml(A,"tidak_absen_pulang"),"kali"]];
+  $("isi").innerHTML=`<div class="stats">${K.map(([k,t,v,s])=>`<button type="button" data-f="${k}" aria-pressed="${S.f===k}"><span>${t}</span><b>${nf(v)}</b><small>${s}</small></button>`).join("")}</div>
+  <h2>${S.f?K.find(x=>x[0]===S.f)[1]:"Semua karyawan"}</h2><p>${nf(V.length)} karyawan. Ketuk kartu di atas untuk menyaring, ketuk judul kolom untuk mengurutkan.</p>
+  ${V.length?`<div class="scroll"><table><thead><tr><th>Nama</th><th>Bagian</th><th class="n">Jadwal kerja</th>${KOL.map(k=>`<th class="n">${k[1]}</th>`).join("")}</tr></thead><tbody>${(S.f?V.slice().sort((a,b)=>b[S.f]-a[S.f]):V).map(x=>`<tr><td><b>${esc(tc(x.name))}</b><span class="m">${esc(x.role)}</span></td><td>${esc(x.department||"-")}</td><td class="n">${nf(x.hari_kerja)}</td>${KOL.map(k=>`<td class="n">${nf(x[k[0]])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<p class="nodata">Tidak ada karyawan yang cocok.</p>'}`}
+function draw(){
+  const B=[...new Set(R.map(x=>x.department).filter(Boolean))].sort();if(!B.includes(S.bag))S.bag="";
+  $("main").innerHTML=`<div class="alat"><select id="ym" aria-label="Bulan">${bulan.map(b=>`<option value="${b}"${b===S.ym?" selected":""}>${nb(b)}</option>`).join("")}</select>
+  <select id="bag" aria-label="Bagian"><option value="">Semua bagian</option>${B.map(b=>`<option${b===S.bag?" selected":""}>${esc(b)}</option>`).join("")}</select><input id="q" type="search" placeholder="Cari nama" aria-label="Cari nama" value="${esc(S.q)}"></div><div id="isi"></div>`;
+  $("ym").onchange=e=>{S.ym=e.target.value;muat()};$("bag").onchange=e=>{S.bag=e.target.value;isi()};$("q").oninput=e=>{S.q=e.target.value.trim().toLowerCase();isi()};isi()}
+async function muat(){
+  const n=++no;$("navS").textContent="Memuat…";
+  try{const v=await SALES.rpc("report_month",{p_month:S.ym+"-01"});if(n!==no)return;R=v||[];$("navS").textContent=nb(S.ym)+(S.ym===kini?" · sampai hari ini":"");draw()}
+  catch(e){if(n!==no)return;$("navS").textContent="";$("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":"Rekap belum bisa dimuat",esc(e.message))}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;S.f=S.f===b.dataset.f?"":b.dataset.f;isi()});
+muat();
+}
+</script>
+</body>
+</html>

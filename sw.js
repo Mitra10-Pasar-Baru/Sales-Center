@@ -4,7 +4,7 @@
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v45';
+const VERSION = 'sc-v46';
 const TUNGGU_HALAMAN = 1500, TUNGGU_BERKAS = 3000;   // batas menunggu internet (milidetik) sebelum memakai salinan di HP
 let lemah = 0;                    // sampai kapan sinyal dianggap lemah: salinan langsung dipakai tanpa menunggu
 const dariSalinan = new Set();    // halaman (client id) yang dibuka dari salinan

@@ -115,6 +115,8 @@ window.SITE = {
         { title: "Istirahat", subtitle: "Rekap istirahat & keluar hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=istirahat", embed: true },
         { title: "Dinas Luar", subtitle: "Form izin dinas luar", url: "absensi/#/pengajuan/baru?type=dinas_luar", embed: true },
         { title: "Form Pemakaian HP", subtitle: "Ajukan izin pakai HP", url: "absensi/#/pengajuan/baru?type=pakai_hp", embed: true },
+        /* tamu: true = hanya tampil untuk akun tamu, dan menjadi satu-satunya isi menu ABSENSI mereka */
+        { title: "Rekap Absensi Bulanan", subtitle: "Kehadiran, terlambat, cuti & sakit per karyawan", url: "aplikasi-sales/rekap-absensi.html", embed: true, tamu: true },
         { title: "Rekap Pemakaian HP", subtitle: "Rekap izin pakai HP hari ini (LP-PK, atasan)", url: "absensi/#/lp?tab=hp", embed: true }
       ]
     },
