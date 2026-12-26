@@ -203,7 +203,7 @@
   .um-box h3{margin:0 0 4px;font-size:18px}
   .um-box .sub{margin:0 0 14px;color:#5d6b7c;font-size:13px}
   .um-f{display:block;margin:0 0 12px;font-size:13px;font-weight:700;color:#1b2430}
-  .um-f select,.um-f input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;font-weight:400}
+  .um-f select,.um-f input[type=text],.um-f input[type=password]{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;font-weight:400}
   .um-drop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed #b9c6d8;border-radius:12px;padding:18px;text-align:center;cursor:pointer;color:var(--blue);font-weight:700;background:#f7f9fc}
   .um-drop small{color:#5d6b7c;font-weight:400}
   .um-list{display:flex;flex-direction:column;gap:8px;margin:12px 0}
@@ -307,8 +307,8 @@
     <div class="acct" id="acct">
       <button class="uchip" id="uchip" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Akun"><span class="uav" id="uIni"></span><span class="ut"><b id="uName"></b><small id="uSub"></small></span><span class="caret" aria-hidden="true">▾</span></button>
       <div class="udrop" id="udrop" role="menu">
-        <div class="row"><span class="uav" id="uIni2"></span><div><b id="uName2"></b><div style="font-size:12px;color:var(--muted)">Masuk di Aplikasi Absensi</div></div></div>
-        <dl><dt>NIK</dt><dd id="uNik"></dd><dt>Jabatan</dt><dd id="uRole"></dd><dt>Bagian</dt><dd id="uDept"></dd></dl>
+        <div class="row"><span class="uav" id="uIni2"></span><div><b id="uName2"></b><div id="uKet" style="font-size:12px;color:var(--muted)">Masuk di Aplikasi Absensi</div></div></div>
+        <dl><dt id="uNikL">NIK</dt><dd id="uNik"></dd><dt>Jabatan</dt><dd id="uRole"></dd><dt>Bagian</dt><dd id="uDept"></dd></dl>
         <button class="ubtn" id="uOut" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Keluar dari akun ini</button>
       </div>
     </div>
@@ -384,15 +384,21 @@ window.startApp = (function(){
 
   // Sub menu bertanda atas:true (mis. Status Data) hanya ditampilkan untuk Team Leader ke atas; isinya tetap dijaga database.
   const bolehAtas = () => { try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return !!(c && c.atas && s && s.user && c.u === s.user.id); } catch(e){ return false; } };
-  const tampil = m => m.items.some(i => i.atas) && !bolehAtas() ? m.items.filter(i => !i.atas) : m.items;
+  // Akun tamu: menu yang punya isi bertanda tamu:true (Absensi) hanya menampilkan isi itu; karyawan tidak melihatnya.
+  const tampil = m => tamu() && m.items.some(i => i.tamu) ? m.items.filter(i => i.tamu) : m.items.filter(i => !i.tamu && (!i.atas || bolehAtas()));
+  // Akun tamu (hanya melihat, bukan karyawan). Isi data tetap dijaga database.
+  const TAMU = '@tamu.mitra10pb.app';
+  const tamu = () => { const s = session(); return !!(s && s.user && String(s.user.email || '').endsWith(TAMU)); };
   const menuById = id => S.menus.find(m => m.id === id);
+  const LINK_TAMU = '<br><br><a href="#/tamu">Masuk sebagai tamu</a>';
 
   // Akun Aplikasi Absensi (satu domain, sesi disimpan di localStorage 'absensi-auth').
   const AUTH_KEY = 'absensi-auth', SB_URL = 'https://yxflpclvhoxjimeftmmr.supabase.co', SB_KEY = 'sb_publishable_ReuAu3bny6FMqfeG8ZcfxA_UE8_g7zD';
   function session(){ try { const v = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return v && v.access_token ? v : null; } catch(e){ return null; } }
   async function logout(){
     const ses = session(); if (!ses) return;
-    let msg = 'Keluar dari akun Absensi di perangkat ini?';
+    const t0 = tamu();
+    let msg = t0 ? 'Keluar dari akun tamu di perangkat ini?' : 'Keluar dari akun Absensi di perangkat ini?';
     try { if (localStorage.getItem('lp-snapshot')) msg += '\n\nTablet LP-PK: pastikan tidak ada tanda "scan menunggu dikirim" sebelum keluar.'; } catch(e){}
     if (!confirm(msg)) return;
     try {
@@ -402,6 +408,7 @@ window.startApp = (function(){
     } catch(e){}
     try { localStorage.removeItem(AUTH_KEY); localStorage.removeItem('absensi-profil'); } catch(e){}
     nav.classList.remove('open');
+    if (t0) { location.hash = '#/'; location.reload(); return; }
     if (location.hash.startsWith('#/absensi')) location.reload(); else route();
     note('Anda sudah keluar dari akun Absensi.');
   }
@@ -425,12 +432,13 @@ window.startApp = (function(){
     let pr = null; try { pr = JSON.parse(localStorage.getItem('absensi-profil') || 'null'); } catch(e){}
     if (pr && ses.user && pr.uid !== ses.user.id) pr = null;
     const nik = pr ? pr.nik : (ses.user && ses.user.email ? ses.user.email.split('@')[0].toUpperCase() : '');
-    const name = pr ? pr.name : 'NIK ' + nik, role = pr ? pr.role_label : '', dept = pr ? pr.department : '';
-    const ini = (pr ? pr.name : nik).split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?';
+    const tm = tamu(), name = tm ? 'Tamu' : pr ? pr.name : 'NIK ' + nik, role = tm ? 'Hanya melihat' : pr ? pr.role_label : '', dept = pr ? pr.department : '';
+    const ini = (tm ? 'Tamu' : pr ? pr.name : nik).split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?';
     const set = (id, v) => { document.getElementById(id).textContent = v; };
     set('uIni', ini); set('uIni2', ini); set('uName', name); set('uName2', name);
     set('uSub', [role, dept].filter(Boolean).join(' · ') || 'Aplikasi Absensi');
-    set('uNik', nik || '–'); set('uRole', role || '–'); set('uDept', dept || '–');
+    set('uKet', tm ? 'Masuk sebagai tamu' : 'Masuk di Aplikasi Absensi'); set('uNikL', tm ? 'Pengguna' : 'NIK');
+    set('uNik', (tm ? nik.toLowerCase() : nik) || '–'); set('uRole', role || '–'); set('uDept', dept || '–');
     acct.classList.add('show');
   }
   document.getElementById('uchip').addEventListener('click', e => {
@@ -469,6 +477,7 @@ window.startApp = (function(){
     'dinas-luar':'M3 8h18v12H3zM9 8V5h6v3M3 13h18M11 13v2h2v-2',
     'foto-lokasi':'M4 7h3l2-3h6l2 3h3v13H4zM12 9a4 4 0 100 8 4 4 0 000-8z',
     'form-pemakaian-hp':'M7 2h10v20H7zM11 18h2M12 7v6M9 10h6',
+    'rekap-absensi-bulanan':'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M9 15l2 2 4-4',
     'rekap-pemakaian-hp':'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
     'basic-selling-step':'M3 20h5v-5h5v-5h5V5h3',
     'product-knowledge':'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z',
@@ -827,7 +836,7 @@ window.startApp = (function(){
       kosong('📶', 'Materi belum bisa dimuat', e.net ? 'Periksa internet, lalu coba lagi.' : e.message, '<button type="button" class="btn" id="mtUlang">Coba lagi</button>');
       const b = area() && document.getElementById('mtUlang'); if (b) b.onclick = () => materiBuka(it); return;
     }
-    if (!d.ok) { kosong('🔒', 'Masuk dulu', d.msg, '<a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>'); return; }
+    if (!d.ok) { kosong('🔒', 'Masuk dulu', d.msg, '<a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' + LINK_TAMU); return; }
     const files = d.files.filter(f => f.menu === it.materi);
     let warn = '';
     try { await materiTanda(files); } catch(e){ warn = e instanceof TypeError ? 'File belum bisa dibuka dari jaringan ini. Bila memakai WiFi kantor, coba data seluler.' : e.message; }
@@ -960,7 +969,7 @@ window.startApp = (function(){
   let salesOk = false, salesMgr = false;
   // Hasil cek terakhir akun ini diingat di HP supaya menu langsung terbuka (juga saat sinyal putus). Isi data tetap dijaga database.
   const AKSES = 'sc-akses', uidNow = () => { const s = session(); return s && s.user && s.user.id || ''; };
-  const isMgrA = a => a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project'));
+  const isMgrA = a => !!a.tamu || a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project'));
   function ingat(a){ try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a), atas: a.role !== 'staff' })); else localStorage.removeItem(AKSES); } catch(e){} }
   function gate(m){
     if (!m.access || salesOk) return false;
@@ -983,11 +992,37 @@ window.startApp = (function(){
       const login = !session() || (a && a.login);
       app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div><strong>'+
         (login ? 'Masuk dulu' : 'Khusus tim sales')+'</strong><br>'+esc((a && a.msg) || 'Menu ini hanya untuk tim sales, Team Leader, Manager, Store Manager dan HR.')+
-        (login ? '<br><br><a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' : '')+'</div>';
+        (login ? '<br><br><a class="btn" href="#/absensi/aplikasi-absensi">Masuk di Aplikasi Absensi</a>' + LINK_TAMU : '')+'</div>';
     };
     if (!session()) done({ ok:false, login:true, msg:'Menu Sales Center khusus tim sales. Masuk dulu di Aplikasi Absensi dengan NIK dan kata sandi.' });
     else sbRpc('sales_access', {}, true).then(done, e => done({ ok:false, net: !!e.net, msg: e.message }));
     return true;
+  }
+  // Halaman masuk akun tamu (#/tamu). Sesinya memakai tempat yang sama dengan login karyawan, jadi semua laporan langsung terbuka.
+  function masukTamu(){
+    renderNav(null);
+    const s = session();
+    app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › Masuk sebagai tamu</div><div class="empty"><strong>'+(s ? (tamu() ? 'Anda sudah masuk sebagai tamu' : 'Perangkat ini sedang memakai akun karyawan') : 'Masuk sebagai tamu')+'</strong><br>'+
+      (s ? (tamu() ? '<br><a class="btn" href="#/">Buka menu</a>' : 'Keluar dulu dari akun itu lewat tombol akun di kanan atas.') : 'Akun tamu bisa membaca semua laporan, tanpa bisa mengubah data.'+
+      '<form id="fTamu" style="max-width:320px;margin:18px auto 0;text-align:left"><label class="um-f">Nama pengguna<input name="u" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>'+
+      '<label class="um-f">Kata sandi<input name="p" type="password" autocomplete="current-password" required></label><p class="um-err" id="ketTamu" role="alert"></p><button class="btn" style="width:100%;justify-content:center">Masuk</button></form>')+'</div>';
+    const f = document.getElementById('fTamu'); if (!f) return;
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const b = f.querySelector('button'), ket = t => { b.disabled = false; document.getElementById('ketTamu').textContent = t; };
+      b.disabled = true; document.getElementById('ketTamu').textContent = '';
+      const kirim = (path, body, t) => fetch(SB_URL + path, { method:'POST', headers: Object.assign({ apikey: SB_KEY, 'content-type':'application/json' }, t ? { Authorization:'Bearer ' + t } : {}), body: JSON.stringify(body) });
+      try {
+        const r = await kirim('/auth/v1/token?grant_type=password', { email: f.elements.u.value.trim().toLowerCase() + TAMU, password: f.elements.p.value }), j = await r.json().catch(() => ({}));
+        if (!r.ok) return ket(r.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.' : r.status >= 500 ? 'Server sedang bermasalah. Coba lagi sebentar.' : 'Nama pengguna atau kata sandi salah.');
+        const q = await kirim('/rest/v1/rpc/sales_access', {}, j.access_token), a = await q.json().catch(() => null);
+        if (!q.ok) return ket('Server sedang bermasalah. Coba lagi sebentar.');
+        if (!a || !a.ok) return ket('Akun tamu ini tidak aktif untuk Sales Center. Akun tamu ODOL dipakai di menu ODOL.');
+        localStorage.setItem(AUTH_KEY, JSON.stringify(Object.assign({}, j, { expires_at: j.expires_at || Math.floor(Date.now()/1000) + (j.expires_in || 3600) })));
+        localStorage.removeItem('absensi-profil'); ingat(a);
+      } catch(x){ return ket('Tidak ada koneksi. Periksa internet, lalu coba lagi.'); }
+      location.hash = '#/'; location.reload();
+    };
   }
   function route(){
     nav.classList.remove('open');
@@ -995,11 +1030,12 @@ window.startApp = (function(){
     const parts = location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
     // menu Pemakaian HP sudah pindah ke Absensi: alamat lama tetap berfungsi
     if (parts[0] === 'pemakaian-hp') { location.replace('#/absensi' + (parts[1] ? '/' + parts.slice(1).join('/') : '')); return; }
+    if (parts[0] === 'tamu') { masukTamu(); document.getElementById('hcrumb').innerHTML = '<b>Masuk sebagai tamu</b>'; const c = document.querySelector('main .crumb'); if (c) c.remove(); window.scrollTo(0,0); return; }
     const m = parts[0] && menuById(parts[0]);
     if(m && gate(m)) return;
     if(!m) home();
     else if(parts[1]){
-      const it = m.items.find(i => slug(i.title) === parts[1]);
+      const it = (tamu() ? tampil(m) : m.items).find(i => slug(i.title) === parts[1]);
       // Sisa alamat setelah menu (#/absensi/aplikasi-absensi/pengajuan/12) = halaman di dalam aplikasi tersemat.
       const sub = location.hash.replace(/^#\/?/,'').slice((parts[0]+'/'+parts[1]).length);
       it ? item(m,it,sub) : section(m);

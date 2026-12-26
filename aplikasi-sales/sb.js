@@ -169,7 +169,7 @@
   function page(msg, sub) {
     return '<div style="max-width:440px;margin:60px auto;padding:0 20px;text-align:center;font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#1c2230">' +
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
-      '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p></div>';
+      '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p>' + (msg === 'Masuk dulu' ? '<p style="margin:14px 0 0"><a target="_top" href="../#/tamu" style="color:#1f6feb">Masuk sebagai tamu</a></p>' : '') + '</div>';
   }
   root.SALES = { rpc, token, SB_KEY, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, simpanUp, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);

@@ -77,6 +77,14 @@ One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GP
 - Nama wilayah dan peta memakai OpenStreetMap (gratis, tanpa kunci); tombol "Buka Google Maps" memakai titik koordinat. Leaflet 1.9.4 ada di `odol/leaflet/`.
 - Rekap harian menghitung semua tim Sales aktif; yang jadwalnya libur hari itu tidak dihitung belum setor.
 
+## Akun tamu (guest)
+Tabel `tamu` (migrasi `aplikasi-sales/0087_tamu.sql`): akun yang membaca semua laporan Sales Center, Inventory, ODOL, Status Data, materi Upgrade Skill dan rekap absensi bulanan, tanpa bisa mengunggah, menandai follow up, mengajukan atau menyetujui.
+- Masuk lewat `#/tamu` atau link "Masuk sebagai tamu". Nama pengguna `<nama>` = email `<nama>@tamu.mitra10pb.app` di Supabase Auth. Sesinya memakai tempat yang sama dengan login karyawan.
+- **Dijaga di database**: fungsi baca memakai `pembaca_()`, yang menyamakan tamu dengan HR (termasuk nilai stok dan margin). Jangan memakai `pembaca_()` di fungsi yang mengubah data. Nomor telepon pelanggan di nota outstanding tidak dikirim ke tamu.
+- Tamu bukan karyawan (tidak ada di `employees`): semua fungsi pengajuan, persetujuan dan absensi menolaknya. Menu Absensi untuk tamu hanya berisi `aplikasi-sales/rekap-absensi.html`
+  (sub menu bertanda `tamu: true` di `links.js`), dari `report_month` tanpa NIK. Jam scan, foto dan jadwal harian tidak bisa dibaca tamu.
+- Kata sandi tidak boleh ditulis di repo ini. Menutup akses: `tamu.aktif = false`.
+
 ## Menu UPGRADE SKILL
 Keempat sub menu (Basic Selling Step, Product Knowledge, Video Training, Quiz & Evaluasi) berisi materi yang diunggah langsung dari aplikasi.
 - **Hak akses** (dijaga di database): semua karyawan aktif bisa melihat setelah login; upload dan hapus hanya Team Leader, Manager dan Store Manager (`can_upload_`).

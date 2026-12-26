@@ -581,7 +581,7 @@ function xSheet(a){const [v,sc,fl="",hr="",it=""]=a.split(";");strG();
     return [S?"Per salesperson":"Per brand",ket,opT(S?"Salesperson":"Brand",turun(grupB(R,S?x=>x[5]:x=>IS(x)[3]),g=>jmB(g[1])),g=>kx("ring",dasar+(S?"p:":"b:")+g[0],fl,hr),g=>`<b>${esc(S?nmS(g[0]):tc(g[0])||"Tanpa brand")}</b>`,[["Invoice",g=>nf(invB(g[1]).size,0)],["Nilai",g=>rp(jmB(g[1]))]])]}
   return null}
 /* ---------- beranda Manager ---------- */
-const isMgr=()=>!!A&&["manager","store_manager"].includes(A.role);
+const isMgr=()=>!!A&&(A.tamu||["manager","store_manager"].includes(A.role));   // akun tamu melihat beranda yang sama dengan Manager
 const isTL=()=>!!A&&A.role==="team_leader"&&A.scope==="zone";
 const kapan=()=>{const x=isPJ()?PJ&&{at:PJ.at}:L&&L.s2;return x&&x.at?` Data diunggah ${esc(fdt(x.at))}${x.by?" oleh "+esc(tc(x.by)):""}.`:""};
 const isPJ=()=>!!A&&A.scope==="project";
@@ -942,8 +942,8 @@ const getT=k=>lazy[k]||(lazy[k]=(k==="fk"?SALES.rpcC("fokus_get"):SALES.get(k)).
 /* Buka cepat: data terakhir di HP tampil dulu, lalu semua data diambil sekaligus dari internet.
    NET.t = waktu data tersimpan yang sedang tampil; NET.off/err = gagal memperbarui. */
 const NET={t:0,off:0,err:0,busy:0,dead:0,sig:""};
-const homeOf=a=>a&&(["manager","store_manager"].includes(a.role)||(a.role==="team_leader"&&(a.scope==="zone"||a.scope==="project")));
-const pjOf=a=>a&&(a.scope==="project"||["manager","store_manager"].includes(a.role));
+const homeOf=a=>a&&(a.tamu||["manager","store_manager"].includes(a.role)||(a.role==="team_leader"&&(a.scope==="zone"||a.scope==="project")));
+const pjOf=a=>a&&(a.tamu||a.scope==="project"||["manager","store_manager"].includes(a.role));
 const sigOf=(a,l,h,o,p)=>JSON.stringify([a,l,h,o||null,p||null]);
 function apply(a,l,h,o,p){A=a;L=l?JSON.parse(JSON.stringify(l)):l;H=h||[];applyS2();buildMT();
   for(const k in lazy)delete lazy[k];OS=null;T={};IT={};BR={};if(o){OS=o;lazy.os=Promise.resolve(o)}PJ=p||null}
