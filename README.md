@@ -23,6 +23,8 @@ Menambah menu/sub-menu: salin satu baris `{ title: ..., subtitle: ..., url: ...,
 Menu **ABSENSI › Aplikasi Absensi** membuka aplikasi absensi QR dari folder `absensi/`.
 Isi folder ini adalah hasil build dari repo `Absensi-Mitra10-Pasar-Baru-2027`
 (`npm run build` dengan `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`), jangan diedit manual.
+Repo itu privat, jadi workflow `Build aplikasi absensi` tidak bisa membacanya tanpa token. Tanpa token: jalankan build di komputer/sesi yang punya akses ke repo itu
+(tiga variabel di `.github/workflows/build-absensi.yml`), salin `dist/` ke `absensi/`, lalu buat PR. `absensi-build.json` tidak perlu diubah.
 
 Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Supabase dan hanya bisa dibaca setelah login
 (NIK + kata sandi). Situs ini publik, jadi **jangan pernah** menaruh data karyawan di repo ini.
