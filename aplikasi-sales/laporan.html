@@ -912,16 +912,17 @@ async function save(k){const p=PEND[k];if(!p)return;const sv=document.querySelec
 const MIPRO_INS=[[51,.20],[31,.15],[10,.10]];
 const insMipro=p=>{const t=MIPRO_INS.find(x=>(p.pri||0)>=x[0]);return t?Math.round((p.prv||0)*t[1]):0};
 const insNote="Insentif salesperson dan kasir per bulan: 10–30 premi 10%, 31–50 premi 15%, mulai 51 premi 20% dari nilai MIPRO; di bawah 10 premi belum dapat insentif.";
-/* SM & DSM: tarif x total MIPRO toko, dibagi rata semua SM dan DSM. Data (L.mt) hanya dikirim server ke akun SM/DSM. */
+/* SM & DSM: tarif x total MIPRO toko, dibagi rata hanya untuk penerima di MIPRO_SM_DAPAT (nama depan). Data (L.mt) hanya dikirim server ke akun SM/DSM. */
 const MIPRO_SM=[[601,.06],[200,.03]];
+const MIPRO_SM_DAPAT=["erik","danny","ismi"];
 const miL=()=>L.sp.concat(L.mk||[]);
 const isK=p=>p.z==="KASIR";
-function smCard(){const m=L.mt;if(!m||!L.s2)return "";const pp=m.ppl||[],n=pp.length||1,t=MIPRO_SM.find(x=>m.q>=x[0]),tot=t?Math.round(m.v*t[1]):0,
+function smCard(){const m=L.mt;if(!m||!L.s2)return "";const pp=(m.ppl||[]).filter(p=>MIPRO_SM_DAPAT.includes(String(p.n).trim().split(/\s+/)[0].toLowerCase())),n=pp.length||1,t=MIPRO_SM.find(x=>m.q>=x[0]),tot=t?Math.round(m.v*t[1]):0,
     nx=m.q>=601?null:m.q>=200?[601,6]:[200,3],u=META().upto||1,D=META().days||30,hit=()=>[mtdLab(),cal([["Premi toko",nf(m.q,0)],["Nilai MIPRO toko",rp(m.v)],["Tarif",t?pc(t[1]):"belum capai 200 premi"],["Total insentif = nilai × tarif",rp(tot)],["Dibagi",n+" orang"],["Per orang",rp(tot/n)]])+H3("Penerima")+cal(pp.map(p=>[esc(p.n)+(p.r==="store_manager"?" (SM)":" (DSM)"),rp(tot/n)]),"Nama")];
   return `<div class="card hl" id="smRek"><h2>Insentif SM / DSM</h2><p class="sub">Hanya terlihat oleh akun SM dan DSM · ${mtdLab()}</p>
   ${kv([["Premi toko",nf(m.q,0),DET.mi("*")],["Nilai MIPRO toko",rp(m.v),DET.mi("*")],["Tarif",t?pc(t[1]):"belum capai 200 premi",hit],["Total insentif",rp(tot),hit],["Dibagi",n+" orang",hit],["Per orang",rp(tot/n),hit]])}
   <div class="scroll"><table><thead><tr><th>Nama</th><th>Posisi</th><th class="n">Insentif</th></tr></thead><tbody>${pp.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td>${p.r==="store_manager"?"SM":"DSM"}</td><td class="n"><b>${rp(tot/n)}</b></td></tr>`).join("")}</tbody></table></div>
-  <p class="note">${nx?`Kurang <b>${nf(nx[0]-m.q,0)} premi</b> lagi untuk tarif ${nx[1]}%. Dengan laju sekarang (${nf(m.q/u)} premi/hari), perkiraan akhir bulan ${nf(m.q/u*D,0)} premi. `:""}Skema: 200–600 premi 3%, mulai 601 premi 6% dari total nilai MIPRO toko (salesperson dan kasir), dibagi rata.</p></div>`}
+  <p class="note">${nx?`Kurang <b>${nf(nx[0]-m.q,0)} premi</b> lagi untuk tarif ${nx[1]}%. Dengan laju sekarang (${nf(m.q/u)} premi/hari), perkiraan akhir bulan ${nf(m.q/u*D,0)} premi. `:""}Skema: 200–600 premi 3%, mulai 601 premi 6% dari total nilai MIPRO toko (salesperson dan kasir), dibagi rata ke ${n} penerima di atas.</p></div>`}
 function applyS2(){if(!L||!L.cat)return;const s2=L.s2,m=L.meta=Object.assign({},L.meta),u=s2?s2.upto:m.upto;
   const sum=a=>a.slice(0,u).reduce((x,v)=>x+(v||0),0),W=m.w?sum(m.w):null;
   L.lyOk=L.cat.some(c=>c.lyd);L.bOk=!!(s2&&W!=null);
