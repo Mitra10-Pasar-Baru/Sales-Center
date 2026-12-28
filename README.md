@@ -77,6 +77,10 @@ One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GP
 - **Data**: tabel `odol_lokasi`, foto di bucket tertutup `odol` (folder per orang, ± 100 KB per foto, plus gambar kecil `_k.jpg`). Migrasi: `0079_odol` (`odol/0079_odol.sql`).
 - Foto disimpan dulu di HP (IndexedDB `odol-antre`) dan dikirim ulang otomatis bila sinyal putus; `client_id` mencegah data ganda. Unggah foto tidak lewat jembatan WiFi kantor.
 - Nama wilayah dan peta memakai OpenStreetMap (gratis, tanpa kunci); tombol "Buka Google Maps" memakai titik koordinat. Leaflet 1.9.4 ada di `odol/leaflet/`.
+- **Tugas kunjungan** (migrasi `0092_odol_kunjungan`): Team Leader menugaskan lokasi dengan batas tanggal dan pesan (`odol_ubah`), staff mendapat notif lewat antrean push Aplikasi Absensi (`push_enqueue`, hanya HP yang notifnya aktif) dan melihatnya di tab *Tugas kunjungan*.
+  Di lokasi: cek in GPS, foto ulang, lalu nama customer, alamat, no. telp, salper team dan payment terms (`odol_kunjung`, tabel `odol_kunjungan`). Jarak cek in paling jauh 200 m dari titik foto awal, ditambah ketidaktelitian titik awal bila lebih dari 100 m (`odol_radius_`), diperiksa di layar dan di database.
+  Status "Sudah dikunjungi" dihitung dari ada tidaknya data kunjungan, tidak disimpan. Tab *Kunjungan* (`odol_tugas_daftar`) untuk Team Leader ke atas dan tamu.
+  Notif ODOL dibuka oleh `absensi/push-sw.js` ke `#/odol/tugas-<id>` (sumbernya `public/push-sw.js` di repo absensi).
 - Rekap harian menghitung semua tim Sales aktif; yang jadwalnya libur hari itu tidak dihitung belum setor.
 
 ## Akun tamu (guest)
