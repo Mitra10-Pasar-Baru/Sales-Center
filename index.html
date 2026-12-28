@@ -1030,6 +1030,8 @@ window.startApp = (function(){
     const parts = location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
     // menu Pemakaian HP sudah pindah ke Absensi: alamat lama tetap berfungsi
     if (parts[0] === 'pemakaian-hp') { location.replace('#/absensi' + (parts[1] ? '/' + parts.slice(1).join('/') : '')); return; }
+    // notifikasi ODOL yang dibuka lewat Aplikasi Absensi
+    if (parts[0] === 'absensi' && parts[2] === 'odol') { location.replace('#/' + parts.slice(2).join('/')); return; }
     if (parts[0] === 'tamu') { masukTamu(); document.getElementById('hcrumb').innerHTML = '<b>Masuk sebagai tamu</b>'; const c = document.querySelector('main .crumb'); if (c) c.remove(); window.scrollTo(0,0); return; }
     const m = parts[0] && menuById(parts[0]);
     if(m && gate(m)) return;
@@ -1038,7 +1040,7 @@ window.startApp = (function(){
       const it = (tamu() ? tampil(m) : m.items).find(i => slug(i.title) === parts[1]);
       // Sisa alamat setelah menu (#/absensi/aplikasi-absensi/pengajuan/12) = halaman di dalam aplikasi tersemat.
       const sub = location.hash.replace(/^#\/?/,'').slice((parts[0]+'/'+parts[1]).length);
-      it ? item(m,it,sub) : section(m);
+      it ? item(m,it,sub) : m.direct ? item(m, m.items[0]) : section(m);
     } else if (m.direct) item(m, m.items[0]);
     else section(m);
     // Breadcrumb dipindah ke header (Alternatif C).
