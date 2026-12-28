@@ -62,5 +62,5 @@ window.NEWITEM = ({ esc, tc, nf, fd, st, kartu, DT, IX }) => {
     return `<ol class="langkah">${K.map(([a, b, c]) => `<li class="${c}">${a}<b>${b}</b></li>`).join('')}</ol>${t ? `<p class="note ${x.s ? 'warn' : 'err'}">${t}</p>` : ''}${kartu([x.um != null && ['Umur item', nf(x.um) + ' hari', [['Masuk pertama', fd(x.p)], ['Masuk terakhir', fd(x.a)]]], x.jl != null && ['Terjual', nf(x.jl) + ' ' + esc(x.u), 'Qty terjual menurut file ABCD Class.']].filter(Boolean))}<div style="height:8px"></div>`;
   }
   const teks = () => { const R = daftar(); return `New item${st.f === 'semua' ? '' : ' ' + ST[st.f][0].toLowerCase()}${st.z ? ' Zona ' + st.z : ''} (${R.length} item), data ${fd(S.t)}\n` + R.map((x, i) => `${i + 1}. ${x.no} ${x.nm}, stok ${nf(x.q)}, ${x.l.slice(0, 3).map(l => L.l[l[0]]).join('/') || 'tanpa lokasi'}${x.um == null ? '' : ', ' + x.um + ' hari'}`).join('\n'); };
-  return { halaman, rinci, teks, info: no => { if (!DT.newitem || !DT.stok || !DT.lokasi) return null; data(); return P.get(no) || null; } };
+  return { semua: () => { data(); return I; }, tampil: () => new Set(daftar().map(x => x.no)), halaman, rinci, teks, info: no => { if (!DT.newitem || !DT.stok || !DT.lokasi) return null; data(); return P.get(no) || null; } };
 };

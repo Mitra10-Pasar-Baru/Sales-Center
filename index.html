@@ -385,11 +385,23 @@ window.startApp = (function(){
 
   // Sub menu bertanda atas:true (mis. Status Data) hanya ditampilkan untuk Team Leader ke atas; isinya tetap dijaga database.
   const bolehAtas = () => { if (POV.kini()) { const a = POV.akses(); return !!(a && a.ok && a.role !== 'staff'); } try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return !!(c && c.atas && s && s.user && c.u === s.user.id); } catch(e){ return false; } };
+  // Sub menu bertanda inv:true (Analisa Inventory): Team Leader ke atas dari semua bagian, juga yang tidak punya akses Sales Center. Ditanyakan ke inv_access, sekali per akun tiap portal dibuka.
+  const akunInv = () => { const p = POV.kini(), s = session(); return p ? 'pov:' + p.id : s && s.user && s.user.id || ''; };
+  let hakInv = null, tanyaInv = ''; try { hakInv = JSON.parse(localStorage.getItem('sc-inv') || 'null'); } catch(e){}
+  const bolehInv = () => { const u = akunInv(); return !!(u && hakInv && hakInv.u === u && hakInv.v); };
+  function cekInv(){
+    const u = akunInv(); if (!u || u === tanyaInv || tamu()) return; tanyaInv = u;
+    sbRpc('inv_access', {}, true).then(a => {
+      if (akunInv() !== u) return; const dulu = bolehInv(); hakInv = { u, v: !!(a && a.atas) };
+      if (!POV.kini()) try { localStorage.setItem('sc-inv', JSON.stringify(hakInv)); } catch(e){}
+      if (bolehInv() !== dulu && location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).length < 2) route();
+    }, () => { if (tanyaInv === u) tanyaInv = ''; });
+  }
   // Akun tamu: menu yang punya isi bertanda tamu:true (Absensi) hanya menampilkan isi itu; karyawan tidak melihatnya.
   // Salesperson: sub menu bertanda untuk:"brand" (Master Brand) tidak tampil bagi salesperson Private Brand, dan sebaliknya untuk:"pb".
   const jenisS = a => a && a.scope === 'self' ? (a.t === 'PB' ? 'pb' : a.t === 'SPP' ? 'brand' : '') : '';
   const jenis = () => { if (POV.kini()) return jenisS(POV.akses()); try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return c && s && s.user && c.u === s.user.id && c.jenis || ''; } catch(e){ return ''; } };
-  const tampil = m => { if (tamu() && m.items.some(i => i.tamu)) return m.items.filter(i => i.tamu); const j = jenis(); return m.items.filter(i => !i.tamu && !(i.karyawan && tamu()) && (!i.atas || bolehAtas()) && !(i.untuk && j && i.untuk !== j)); };
+  const tampil = m => { if (tamu() && m.items.some(i => i.tamu)) return m.items.filter(i => i.tamu); const j = jenis(); return m.items.filter(i => !i.tamu && !(i.karyawan && tamu()) && (!i.atas || bolehAtas()) && (!i.inv || bolehInv()) && !(i.untuk && j && i.untuk !== j)); };
   // Akun tamu (hanya melihat, bukan karyawan). Isi data tetap dijaga database.
   const TAMU = '@tamu.mitra10pb.app';
   const tamu = () => { const s = session(); return !!(s && s.user && String(s.user.email || '').endsWith(TAMU)); };
@@ -1071,6 +1083,7 @@ window.startApp = (function(){
     if (parts[0] === 'tamu') { masukTamu(); document.getElementById('hcrumb').innerHTML = '<b>Masuk sebagai tamu</b>'; const c = document.querySelector('main .crumb'); if (c) c.remove(); window.scrollTo(0,0); return; }
     const m = parts[0] && menuById(parts[0]);
     if(m && gate(m)) return;
+    if(!m || m.items.some(i => i.inv)) cekInv();
     if(!m) home();
     else if(parts[1]){
       const it = (tamu() ? tampil(m) : m.items).find(i => slug(i.title) === parts[1]);

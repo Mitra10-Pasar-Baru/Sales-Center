@@ -55,8 +55,10 @@ window.SITE = {
       color: "red",
       icon: "box",
       items: [
+        /* inv: true = hanya tampil untuk Team Leader ke atas dari semua bagian dan HR (dicek lewat inv_access), tidak untuk akun tamu. */
         /* Halaman di folder inventory/. Data dibaca dari database toko setelah login Aplikasi Absensi,
            diperbarui lewat tombol "Update data" di halamannya (Team Leader, Manager, Store Manager). */
+        { title: "Analisa Inventory", subtitle: "Item yang perlu ditindak, peta stok & unduh data", url: "inventory/#analisa", embed: true, inv: true },
         { title: "Stock Terupdate", subtitle: "Posisi stok terbaru", url: "inventory/#stok", embed: true },
         { title: "Lokasi WMS", subtitle: "Cari lokasi barang di WMS", url: "inventory/#lokasi", embed: true },
         { title: "New Item", subtitle: "Sudah ada stok? Sudah terdisplay?", url: "inventory/#new-item", embed: true },
