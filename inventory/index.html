@@ -70,6 +70,14 @@ body.rpl{--c:#0b6b74;--cs:#e4f2f3}
 .days{display:grid;gap:8px;align-items:end}.days button{border:0;background:none;padding:0;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;height:150px;font-size:12px;text-align:center}.days i{display:block;background:#dfa347;border-radius:6px 6px 0 0;min-height:3px}.days .now i{background:var(--c)}.days b{font-size:14px}
 .lv{position:relative;height:14px;background:var(--b2);border-radius:7px;margin:36px 0 32px}.lv i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:7px}.lv s{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.lv span{position:absolute;font-size:12.5px;white-space:nowrap}
 @media(max-width:620px){.rpl .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rpl .stats>button{padding:9px 14px 9px 8px}.rpl .stats>button::after{right:5px}.rpl .stats b{font-size:15px}.zone,.list button.zone{gap:4px 9px}.do b{font-size:26px}}
+/* New Item */
+body.ni main h2{font-size:16px;margin:0 0 2px}.ni main h2+p.m{margin:0 0 10px}.ni .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.ni select{flex:1 1 150px}
+.jalur{border:1px solid var(--b3);border-radius:var(--r);padding:14px;margin-bottom:12px}.batang{display:flex;gap:3px;height:44px}.batang button{border:0;border-radius:6px;color:#fff;font-weight:700;font-size:16px;cursor:pointer;padding:0 8px;text-align:left}.batang button[aria-pressed=false]{opacity:.55}
+.bd{background:#1d5fb4}.bb{background:#c62828}.bk{background:#6b7180}.b-biru{background:#e7f0fd;color:#174d92}.ket{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:13px}.ket i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.tz{margin-bottom:16px;border:1px solid var(--b3);border-radius:var(--r);overflow:hidden}.tz table{font-size:13.5px}.tz th{padding:9px 10px}.tz td{padding:10px}.tz tbody tr{cursor:pointer}.tz tbody tr:hover,.tz .pilih{background:var(--cs)}.tz tr:last-child td{border-bottom:0}.tz td button{white-space:nowrap;font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.bar2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.bar2 .count{margin:0 2px}
+.langkah{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.langkah li{border-radius:.6rem;padding:9px 10px;background:var(--okSoft);color:var(--ok);font-size:12.5px}.langkah b{display:block;font-size:14px;overflow-wrap:anywhere}.langkah .no{background:var(--badSoft);color:var(--bad)}.langkah .na{background:var(--b2);color:var(--mute)}
+@media(max-width:620px){.ni .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tz th,.tz td{padding:9px 5px}.tz th,.tz th.n{font-size:11.5px;white-space:normal;vertical-align:bottom}.tz th:not([aria-sort])>.urut::before,.tz th:not([aria-sort])>.urut::after{display:none}.batang button{font-size:14px;padding:0 6px}}
 </style>
 </head>
 <body>
@@ -81,6 +89,7 @@ body.rpl{--c:#0b6b74;--cs:#e4f2f3}
 <script src="../aplikasi-sales/urut.js"></script>
 <script src="olah-inv.js"></script>
 <script src="replen.js"></script>
+<script src="newitem.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -96,8 +105,9 @@ const P={
   lokasi:{t:"Lokasi WMS",i:"M12 21s-7-6.3-7-12a7 7 0 0114 0c0 5.7-7 12-7 12zM12 11.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"},
   outstanding:{t:"Outstanding Transfer",i:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2",k:"transfer"},
   replenishment:{t:"Replenishment",i:"M21 12a9 9 0 01-15.5 6.2L3 16M3 12a9 9 0 0115.5-6.2L21 8M21 3v5h-5M3 21v-5h5",k:"replen"},
+  "new-item":{t:"New Item",i:"M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",k:"newitem"},
   update:{t:"Update data Inventory",i:"M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"}};
-const NM={stok:"Stock Qty and Value",lokasi:"Report Stock Warehouse By Location",transfer:"Transfer Request Status Detail",replen:"Replenishment Calculation by Date"};
+const NM={stok:"Stock Qty and Value",lokasi:"Report Stock Warehouse By Location",transfer:"Transfer Request Status Detail",replen:"Replenishment Calculation by Date",newitem:"ABCD Class"};
 const rute=()=>location.hash.replace(/^#\/?/,"").split("/"),cur=()=>{const h=rute()[0];return P[h]?h:"stok"};
 let A=null;const D={},IX={},ER={};
 const st={q:"",c:"",f:"",s:"",g:"",z:"",v:"",h:"",lim:50};
@@ -113,7 +123,7 @@ function load(k){
     const c=await SALES.cached("inv_get",{p_key:k});
     const v=c&&c.v&&(cepat||segar(k,c.v))?c.v:cepat?null:await SALES.rpcC("inv_get",{p_key:k});
     if(!v)return;D[k]=v;delete ER[k];const m=IX[k]=new Map();
-    if(k==="replen")return;
+    if(k==="replen"||k==="newitem")return;
     if(k==="transfer")v.r.forEach(x=>{const a=m.get(x[7]);a?a.push(x):m.set(x[7],[x])});
     else if(k==="stok")v.r.forEach((x,i)=>m.set(x[3],i));else v.r.forEach(x=>m.set(x[0],x));
   })().catch(e=>{ER[k]=e.message||String(e)}).finally(()=>{delete busy[k]}));
@@ -136,7 +146,7 @@ const locB=(d,l)=>`<span class="loc${/^DISPLAY/.test(d.z[l[1]])?" d":""}"><b>${e
 const src=k=>{const s=A.sets[k];return `<div class="src"><p><b>Sumber data:</b> ${s?`${s.files.map(esc).join(", ")}<br>Laporan dicetak ${ft(s.meta.t)}`+(s.by?` · dimasukkan oleh ${esc(tc(s.by))}`:""):"belum ada"}</p>${A.upload?`<a class="btn ghost" href="#update">${svg(P.update.i)} Update data</a>`:`<p class="m">Update data dilakukan oleh Team Leader, Manager dan Store Manager.</p>`}</div>`};
 
 /* ---------- halaman ---------- */
-const RP=REPLEN({esc,tc,nf,rp,fd,st,kartu:K=>kartu(K)}),bagian=()=>{const b=rute()[1]||"";return RP.TB.some(x=>x[0]===b)?b:""};
+const RP=REPLEN({esc,tc,nf,rp,fd,st,kartu:K=>kartu(K)}),NI=NEWITEM({esc,tc,nf,fd,st,kartu:K=>kartu(K),DT:D,IX}),bagian=()=>{const b=rute()[1]||"";return RP.TB.some(x=>x[0]===b)?b:""};
 const V={
   stok(){
     const d=D.stok,q=kata(),W=IX.lokasi;
@@ -172,12 +182,14 @@ const V={
       daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris"+(st.s==="sisa"?", urut qty belum dikirim terbanyak":st.s==="lama"?", urut order terlama":"")))+
       `<p class="m" style="margin:8px 2px">Transfer dari ${esc(d.f.join(", "))}${d.per?`, tanggal order ${fd(d.per[0])} s.d. ${fd(d.per[1])}`:""}. "Sudah dikirim" berarti sudah keluar dari DC; laporan ini tidak memuat tanggal terima di toko.</p>`+src("transfer")},
   replenishment(){return RP.halaman(D.replen,bagian())+src("replen")},
+  "new-item"(){const p=["stok","lokasi"].filter(k=>!D[k]);
+    return (p.length?p.map(k=>`<p class="${ER[k]?"note err":"nodata"}">${ER[k]?NM[k]+" gagal dimuat: "+esc(ER[k]):A.sets[k]?"Memuat "+NM[k]+"…":"Data "+NM[k]+" belum dimasukkan."}</p>`).join(""):NI.halaman())+src("newitem")},
   update(){
     if(!A.upload)return `<p class="nodata">Update data hanya untuk Team Leader, Manager dan Store Manager.</p>`;
-    return `${rute()[1]==="sales"?`<p style="margin:0 0 10px"><a href="../aplikasi-sales/laporan.html#update">Kembali ke daftar data Sales Center</a></p>`:""}<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b>, <b>${NM.transfer}</b> dan <b>${NM.replen}</b>. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti. <a href="../aplikasi-sales/status.html">Lihat Status data</a></p>
-    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok awal dan stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date lebih lama hanya mengisi riwayat, stok terkini tidak berubah; beberapa file stok dengan tanggal berbeda boleh dipilih sekaligus. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan). File replenishment mengisi menu Replenishment; cetak dengan Category (ALL) dan satu tanggal.</p>
+    return `${rute()[1]==="sales"?`<p style="margin:0 0 10px"><a href="../aplikasi-sales/laporan.html#update">Kembali ke daftar data Sales Center</a></p>`:""}<p style="margin-top:0">Yang rutin diperbarui: <b>${NM.stok}</b>, <b>${NM.lokasi}</b>, <b>${NM.transfer}</b> dan <b>${NM.replen}</b>. <b>${NM.newitem}</b> cukup seminggu sekali. Bisa dipilih sekaligus; jenis file dikenali otomatis dan data lama jenis itu diganti. <a href="../aplikasi-sales/status.html">Lihat Status data</a></p>
+    <p class="m">File stok juga memperbarui menu Stok di Aplikasi Sales dan Analisa Pareto. Stok awal dan stok terakhir tiap bulan disimpan sampai 3 bulan. File dengan Stock Date lebih lama hanya mengisi riwayat, stok terkini tidak berubah; beberapa file stok dengan tanggal berbeda boleh dipilih sekaligus. File transfer dipakai untuk memantau barang indent di nota pelanggan (nomor nota MS dibaca dari kolom catatan). File replenishment mengisi menu Replenishment; cetak dengan Category (ALL) dan satu tanggal. File ABCD Class (.csv) mengisi menu New Item; unggah langsung dari ERP tanpa disimpan ulang di Excel.</p>
     <ul class="up">${Object.keys(NM).map(k=>{const s=A.sets[k];return `<li><b>${NM[k]}</b><span class="m">${s?"Terakhir: laporan "+ft(s.meta.t):"Belum ada data"}</span></li>`}).join("")}</ul>
-    <p><input type="file" id="files" accept=".xlsx,.xls" multiple aria-label="Pilih file laporan"></p>
+    <p><input type="file" id="files" accept=".xlsx,.xls,.csv" multiple aria-label="Pilih file laporan"></p>
     <button class="btn" id="save" disabled>${svg(P.update.i)} Simpan ke database</button><div id="msg"></div>`}
 };
 const stB=(d,x)=>{const s=d.s[x[3]];return `<span class="badge ${/^cancel/i.test(s)?"b-bad":buka(x)?"b-warn":"b-ok"}">${esc(s)}</span>`};
@@ -194,8 +206,8 @@ const bukaKv=b=>{const d=b.nextElementSibling,on=d.hidden;$("shB").querySelector
 let open=null;
 function sheet(no){
   open=no;const s=D.stok,l=D.lokasi,t=D.transfer,i=s&&IX.stok.get(no),x=i!=null?s.r[i]:null,w=l&&IX.lokasi.get(no),tr=(t&&IX.transfer.get(no)||[]),tb=tr.filter(buka);
-  const ri=cur()==="replenishment"?RP.info(no):null;
-  $("shT").textContent=x?x[4]:w?w[1]:tr.length?tr[0][8]:ri?ri.nm:no;$("shS").textContent=no+(w&&w[4]?" · barcode "+w[4]:"");
+  const ri=cur()==="replenishment"?RP.info(no):null,ni=cur()==="new-item"?NI.info(no):null;
+  $("shT").textContent=x?x[4]:w?w[1]:tr.length?tr[0][8]:ri?ri.nm:ni?ni.nm:no;$("shS").textContent=no+(w&&w[4]?" · barcode "+w[4]:"");
   const wait=k=>ER[k]?`<p class="note err">${NM[k]} gagal dimuat: ${esc(ER[k])}</p>`:A.sets[k]?`<p class="m">Memuat…</p>`:`<p class="m">Data belum ada.</p>`;
   const wq=w?wmsQ(w):0,sel=x&&l&&Math.abs(wq-x[5])>.001;
   // kartu angka: [judul, angka, rincian]; diketuk untuk membuka rinciannya
@@ -204,7 +216,7 @@ function sheet(no){
     ["Qty di WMS",l?nf(wq):"…",l&&(w?[...g(W5,y=>y[2]),["Jumlah lokasi",nf(W5.length)]]:[["Lokasi WMS","tidak ada"]])],["Bisa diambil (WMS)",l?nf(w?wmsA(w):0):"…",l&&(w?[...g(W5,y=>y[3]),["Belum bisa diambil",nf(wq-wmsA(w))]]:[["Lokasi WMS","tidak ada"]])],
     ["Transfer belum dikirim",t?nf(tb.reduce((a,y)=>a+y[10]-y[9],0)):"…",t&&(tb.length?tb.map(y=>[y[0]+" · order "+fd(y[1]),nf(y[10]-y[9])+" dari "+nf(y[10])]):[["Transfer yang belum dikirim","0"]])],
     x&&s.v&&["Nilai stok (modal)",rp(s.v[i]),[["Nilai stok",rp(s.v[i])],["Stok",nf(x[5])+ut],["Modal per unit",x[5]?rp(s.v[i]/x[5]):"–"],["Nilai stok kategori "+tc(s.c[x[0]]),rp(s.r.reduce((a,y,j)=>a+(y[0]===x[0]?s.v[j]:0),0))]]],x&&x[8]&&["Kelas item",esc(x[8]),[["Kelas item dari file Stock Qty and Value",x[8]]]]].filter(Boolean);
-  $("shB").innerHTML=`${ri?RP.rinci(no):""}${kartu(K)}
+  $("shB").innerHTML=`${ri?RP.rinci(no):""}${ni?NI.rinci(no):""}${kartu(K)}
     ${sel?`<p class="note warn">Stok dan WMS berbeda ${nf(Math.abs(wq-x[5]))}. ${wq>x[5]?"Sebagian barang di WMS mungkin sudah terjual tetapi belum keluar. ":""}Cek dulu sebelum menjanjikan ke pelanggan.</p>`:""}${x&&x[7]?`<p class="note err">Item ini diblokir (Blocked).</p>`:""}
     <h3>Lokasi</h3>${l?w?`<table><thead><tr><th>Lokasi</th><th>Area</th><th class="n">Qty</th><th class="n">Terima</th></tr></thead><tbody>${w[5].map(y=>`<tr><td style="white-space:nowrap"><b>${esc(l.l[y[0]])}</b></td><td>${esc(tc(l.z[y[1]]))}${y[5]?`<span class="m">Exp ${fd(y[5])}</span>`:""}</td><td class="n">${nf(y[2])}${y[3]!==y[2]?`<span class="m">bisa ${nf(y[3])}</span>`:""}</td><td class="n">${fd(y[4])}</td></tr>`).join("")}</tbody></table>`:`<p class="m">Tidak ada di lokasi WMS mana pun.</p>`:wait("lokasi")}
     <h3>Transfer dari DC</h3>${t?tr.length?`<table><thead><tr><th>No TR</th><th>Status</th><th class="n">Dikirim / order</th></tr></thead><tbody>${tr.slice().sort((a,b)=>b[1]<a[1]?-1:1).map(y=>`<tr><td>${esc(y[0])}<span class="m">Order ${fd(y[1])} · ${esc(tc(t.p[y[5]]))}</span>${y[11]?`<span class="m">${esc(y[11])}</span>`:""}</td><td>${stB(t,y)}${y[2]?`<span class="m">${fd(y[2])}</span>`:""}</td><td class="n">${nf(y[9])} / ${nf(y[10])}</td></tr>`).join("")}</tbody></table>`:`<p class="m">Tidak ada transfer dalam periode laporan.</p>`:wait("transfer")}`;
@@ -223,9 +235,9 @@ async function baca(files){
   PEND=[];$("save").disabled=true;let h="";
   try{await loadX()}catch(e){msg(`<p class="note err">${esc(e.message)}</p>`);return}
   for(const f of files){msg(h+`<p class="note">Membaca ${esc(f.name)}…</p>`);await nap();
-    try{const r=INV.olah(XLSX.read(await f.arrayBuffer())),i=r.info;if(PEND.some(p=>p.key===r.key&&(r.key!=="stok"||p.meta.d===r.meta.d)))throw new Error(r.key==="stok"?"stok tanggal ini sudah dipilih.":"jenis file ini sudah dipilih.");
+    try{const r=/\.(csv|txt)$/i.test(f.name)?INV.olahTeks(await f.text(),f.lastModified):INV.olah(XLSX.read(await f.arrayBuffer()),f.lastModified),i=r.info;if(PEND.some(p=>p.key===r.key&&(r.key!=="stok"||p.meta.d===r.meta.d)))throw new Error(r.key==="stok"?"stok tanggal ini sudah dipilih.":"jenis file ini sudah dipilih.");
       const s=A.sets[r.key],riw=r.key==="stok"&&s&&r.meta.d<(s.meta.d||(s.meta.t||"").slice(0,10)),tua=!riw&&s&&s.meta.t&&r.meta.t&&r.meta.t<s.meta.t;PEND.push({...r,files:[f.name]});
-      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:r.key==="replen"?`${nf(i.n)} item dari ${nf(i.vd)} vendor, ${nf(i.po)} item diorder sistem hari itu`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${riw?"<br>Hanya masuk riwayat stok, stok terkini tidak berubah.":tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
+      h+=`<p class="note${tua?" warn":""}"><b>${NM[r.key]}</b>, ${r.meta.d&&r.meta.d!==(r.meta.t||"").slice(0,10)?"stok per "+fd(r.meta.d)+", ":""}dicetak ${ft(r.meta.t)}<br>${r.key==="stok"?`${nf(i.n)} item, qty ${nf(i.q)}${A.nilai?", nilai "+rp(i.v):""}`:r.key==="lokasi"?`${nf(i.n)} item di ${nf(i.lok)} lokasi, qty ${nf(i.q)}`:r.key==="replen"?`${nf(i.n)} item dari ${nf(i.vd)} vendor, ${nf(i.po)} item diorder sistem hari itu`:r.key==="newitem"?`${nf(i.n)} new item${i.asli?"":"<br>Tanggal di file ini tidak terbaca (biasanya karena disimpan ulang di Excel), jadi dipakai tanggal file: "+fd(r.meta.d)+"."}`:`${nf(i.n)} baris, ${nf(i.buka)} belum dikirim (qty ${nf(i.sisa)})`}${riw?"<br>Hanya masuk riwayat stok, stok terkini tidak berubah.":tua?"<br>File ini lebih lama dari data yang sekarang.":""}</p>`}
     catch(e){h+=`<p class="note err">${esc(f.name)}: ${esc(e.message)}</p>`}}
   msg(h);if($("save"))$("save").disabled=!PEND.length}
 async function simpan(){
@@ -243,7 +255,7 @@ function draw(){
   const rt=k==="replenishment"?k+"/"+bagian():k;
   // pindah bagian di Replenishment: filter zona, vendor, hari dan kata cari tetap dipakai
   if(rt!==last){Object.assign(st,last.split("/")[0]===k?{f:"",s:"",g:"",lim:50}:{q:"",c:"",f:"",s:"",g:"",z:"",v:"",h:"",lim:50});last=rt;scrollTo(0,0);tutup()}
-  document.body.classList.toggle("rpl",k==="replenishment");
+  document.body.classList.toggle("rpl",k==="replenishment");document.body.classList.toggle("ni",k==="new-item");
   const s=A.sets[dk];$("navT").textContent=P[k].t;document.title=P[k].t+" · Inventory";$("navIc").innerHTML=svg(P[k].i);
   $("navS").textContent=k==="update"?"Team Leader sampai Manager":D[dk]&&!segar(dk)?(ER[dk]?"Belum bisa diperbarui, menampilkan data tersimpan":"Memperbarui data…"):s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
   const e=document.activeElement,id=e&&/^(q|kat|z|v|h)$/.test(e.id)?e.id:"",pos=id==="q"?e.selectionStart:0;
@@ -257,7 +269,9 @@ async function ambil(){const k=cur(),dk=P[k].k||k;if(k==="update")return draw();
 /* alamat #stok/<kode item>: langsung membuka rincian item (dari Analisa Pareto dan laporan Sales Center) */
 const buka1=()=>{const no=cur()==="stok"&&rute()[1];if(no)sheet(decodeURIComponent(no))};
 const main=$("main");let tm;const keDaftar=()=>{const e=main.querySelector(".count");if(e)e.scrollIntoView()};
-main.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+const salin=async b=>{try{await navigator.clipboard.writeText(NI.teks());b.textContent="Tersalin"}catch(e){b.textContent="Gagal menyalin"}setTimeout(()=>{b.textContent="Salin daftar"},1800)};
+main.addEventListener("click",e=>{const r=e.target.closest("tr[data-z]");if(r){st.z=st.z===r.dataset.z?"":r.dataset.z;st.c="";st.lim=50;draw();keDaftar();return}
+  const b=e.target.closest("button");if(!b)return;
   if(b.dataset.no!==undefined){dari=b.dataset.no;sheet(dari)}
   else if(b.dataset.set){st[b.dataset.set]=b.dataset.val;st.lim=50;if(b.dataset.ke)location.hash="replenishment/"+b.dataset.ke;else draw()}
   else if(b.dataset.cari!==undefined){Object.assign(st,{q:b.dataset.cari,g:"",lim:50});draw();keDaftar()}
@@ -265,9 +279,10 @@ main.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)retur
     if(x.f!==undefined)Object.assign(st,{f:lagi?"":x.f,g:""});else if(x.g)st.g=lagi?"":x.g;else Object.assign(st,{s:lagi?"":x.s,g:""});st.lim=50;draw();keDaftar()}
   else if(b.dataset.f!==undefined){st.f=b.dataset.f;st.lim=50;draw()}
   else if(b.dataset.more!==undefined){st.lim+=100;draw()}
+  else if(b.id==="salin")salin(b);
   else if(b.id==="save")simpan()});
 main.addEventListener("input",e=>{if(e.target.id==="q"){clearTimeout(tm);const v=e.target.value;st.q=v;tm=setTimeout(()=>{st.lim=50;draw()},150)}});
-main.addEventListener("change",e=>{if(e.target.id==="kat"){st.c=e.target.value;st.lim=50;draw()}else if(/^[zvh]$/.test(e.target.id)){st[e.target.id]=e.target.value;st.lim=50;draw()}else if(e.target.id==="files"&&e.target.files.length)baca([...e.target.files])});
+main.addEventListener("change",e=>{if(e.target.id==="kat"){st.c=e.target.value;st.lim=50;draw()}else if(/^[zvh]$/.test(e.target.id)){st[e.target.id]=e.target.value;if(e.target.id==="z"&&cur()==="new-item")st.c="";st.lim=50;draw()}else if(e.target.id==="files"&&e.target.files.length)baca([...e.target.files])});
 $("shX").addEventListener("click",tutup);$("shB").addEventListener("click",e=>{const b=e.target.closest("[data-kv]");if(b)bukaKv(b)});$("ov").addEventListener("click",e=>{if(e.target===$("ov"))tutup()});
 addEventListener("keydown",e=>{if($("ov").hidden)return;if(e.key==="Escape")tutup();if(e.key==="Tab"){const f=[$("shX"),...$("shB").querySelectorAll("button")],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}});
 addEventListener("hashchange",()=>{if(A)ambil()});

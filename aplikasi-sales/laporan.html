@@ -836,15 +836,15 @@ const UPS={
   skema:{inputs:[["f1","File tabel skema incentive (.xlsx/.csv)",0]]}
 };
 const PEND={};
-/* daftar semua file yang harus diunggah: file Sales Center (kartu di bawahnya) dan 4 file menu INVENTORY (diunggah di halamannya) */
-const INVF=[["stok","Stock Qty and Value"],["lokasi","Report Stock Warehouse By Location"],["transfer","Transfer Request Status Detail"],["replen","Replenishment Calculation by Date"]];
+/* daftar semua file yang harus diunggah: file Sales Center (kartu di bawahnya) dan 5 file menu INVENTORY (diunggah di halamannya) */
+const INVF=[["stok","Stock Qty and Value"],["lokasi","Report Stock Warehouse By Location"],["transfer","Transfer Request Status Detail"],["replen","Replenishment Calculation by Date"],["newitem","ABCD Class"]];
 let INVA=null,invP=null;
 function upList(){
   const last=k=>{const a=setInfo(k)[0];return a?esc(fdt(a.at)):"Belum ada"},il=k=>{if(!INVA)return invP?"Memuat…":"–";const s=INVA.sets[k];return s?esc(fdt(s.meta.t.replace(" ","T")+":00+07:00")):"Belum ada"};
   const row=(h,t,j,w)=>`<a href="${h}"><span><b>${t}</b><small>${j}</small></span><span class="w">${w}</span></a>`;
   return `<h2>Daftar data yang harus diunggah</h2><p class="sub">Tekan nama file untuk mengunggah. <a href="status.html">Lihat Status data</a></p>
     <h3>Sales Center <small>terakhir diunggah</small></h3>${["salper","os","kpi","skema","stok"].map(k=>row("#update/"+k,SETS[k].t,SETS[k].j||"Saat ada laporan baru.",last(k))).join("")}
-    <h3>Inventory <small>laporan terakhir</small></h3>${INVF.map(([k,t])=>row("../inventory/#update/sales",t,k==="replen"?"Rutin. Cetak dengan Category (ALL), satu tanggal.":"Rutin.",il(k))).join("")}`;
+    <h3>Inventory <small>laporan terakhir</small></h3>${INVF.map(([k,t])=>row("../inventory/#update/sales",t,k==="replen"?"Rutin. Cetak dengan Category (ALL), satu tanggal.":k==="newitem"?"Seminggu sekali, untuk menu New Item. File .csv dari ERP.":"Rutin.",il(k))).join("")}`;
 }
 function upInv(){
   if(INVA||invP)return;

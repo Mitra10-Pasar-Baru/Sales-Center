@@ -66,11 +66,11 @@ function nilai(x,H){
   if(x.k==="kpi")return x.telat?["bad","KPI "+bl(H)+" belum ada"]:["ok","Terbaru"];
   if(!x.at)return x.maks==null?["","Belum ada"]:["bad","Belum ada"];
   if(x.maks==null)return ["ok","Ada"];
-  const u=x.s?hari(x.s,H):99;return u>x.maks?["warn",u+" hari lalu"]:["ok",u<=0?"Hari ini":"Kemarin"]}
+  const u=x.s?hari(x.s,H):99;return u>x.maks?["warn",u+" hari lalu"]:["ok",u<=0?"Hari ini":u===1?"Kemarin":u+" hari lalu"]}
 function baris(x,H,up){const n=nilai(x,H),isi=x.k==="kpi"?(x.bulan?"Data bulan "+bl(x.bulan+"-01"):"Belum ada data"):x.s?"Isi data sampai "+tg(x.s):x.at?"Diunggah "+fw(x.at):"Belum pernah diunggah";
   return `<details><summary><span><b>${esc(x.t)}</b><span class="m">${isi}</span></span>${bdg(n)}</summary><div class="det">
     ${x.at?`<p>Diunggah ${fw(x.at)}${x.by?" oleh "+esc(tc(x.by)):""}</p>`:""}<p>File: ${(x.files||[]).length?x.files.map(esc).join(", "):"belum ada"}</p>
-    <p>${x.k==="kpi"?"Diunggah sekali sebulan, di awal bulan. Salper MTD baru bisa diunggah setelah KPI bulan itu ada.":x.maks==null?"Diunggah bila ada perubahan.":"Dianggap terlambat bila isinya lebih lama dari kemarin."}</p>${up?`<p><a class="btn" href="${UP(x)}">Unggah file</a></p>`:""}</div></details>`}
+    <p>${x.k==="kpi"?"Diunggah sekali sebulan, di awal bulan. Salper MTD baru bisa diunggah setelah KPI bulan itu ada.":x.maks==null?"Diunggah bila ada perubahan.":x.maks>1?"Dianggap terlambat bila isinya lebih lama dari "+x.maks+" hari.":"Dianggap terlambat bila isinya lebih lama dari kemarin."}</p>${up?`<p><a class="btn" href="${UP(x)}">Unggah file</a></p>`:""}</div></details>`}
 function ruang(t,ket,pakai,maks,det){const p=pakai/maks,c=p>=.9?"x":p>=.7?"w":"";
   return `<details><summary><span><b>${t}</b><span class="m">${mb(pakai)} terpakai dari ${mb(maks)}, sisa ${mb(Math.max(0,maks-pakai))}</span></span>${bdg([p>=.9?"bad":p>=.7?"warn":"ok",nf(p*100,p<.1?1:0)+"%"])}<span class="bar"><i class="${c}" style="width:${Math.min(100,Math.max(1,p*100))}%"></i></span></summary><div class="det"><p>${ket}</p>${det||""}</div></details>`}
 

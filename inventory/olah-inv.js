@@ -1,4 +1,4 @@
-/* Pengolah file Excel untuk menu INVENTORY (Stock Terupdate, Lokasi WMS, Outstanding, Replenishment).
+/* Pengolah file Excel untuk menu INVENTORY (Stock Terupdate, Lokasi WMS, Outstanding, Replenishment, New Item).
    Dipakai di browser (window.XLSX dari SheetJS) dan bisa diuji di Node (require('xlsx')).
    Workbook dibaca TANPA cellDates: tanggal berupa angka Excel supaya tidak bergeser karena zona waktu. */
 (function (root) {
@@ -95,17 +95,41 @@
     const t = cetak(b.R, b.h) || d + ' 00:00';
     return { key: 'replen', meta: { t, d, n: r.length }, data: { t, d, c: lc.a, b: lb.a, vd: lv.a.map((n, i) => [n, r2(ld[i][1] / ld[i][0]), r2(ld[i][2] / ld[i][0])]), r, v }, info: { n: r.length, vd: lv.a.length, po } };
   }
+  /* ABCD Class: hanya baris New Item = Yes. File tidak memuat tanggal laporan: d = First Inbound Date + Item Age. Bila tanggalnya rusak
+     (file pernah disimpan ulang dari Excel, nol di depan kode juga hilang), d = tanggal file dan tanggal masuk = d - umur. */
+  function abcd(R, h, tf) {
+    const H = R[h].map(c => str(c).toLowerCase()), C = kol(H, { st: 'Site Id', no: 'Item No_', nm: 'Description', c: 'Category', js: 'Sales Qty', f: 'First Inbound Date', a: 'Item Age (Stock Date - First Inbound Date)', s: 'Stock Age (Stock Date - Last Inbound Date)', y: 'New Item' });
+    const geser = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10), umur = v => str(v) === '' || isNaN(+v) ? null : +v;
+    const B = []; for (const x of R.slice(h + 1)) { const no = str(x && x[C.no]); if (!no || /^-+$/.test(no)) continue; cekSite(x[C.st], 'ABCD Class'); if (/^yes$/i.test(str(x[C.y]))) B.push(x); }
+    if (!B.length) throw new Error('Tidak ada item bertanda New Item = Yes di file ini.');
+    const hit = {}; for (const x of B) { const f = iso(x[C.f]), a = umur(x[C.a]); if (f && f > '2000' && a != null) { const d = geser(f, a); hit[d] = (hit[d] || 0) + 1; } }
+    const top = Object.entries(hit).sort((a, b) => b[1] - a[1])[0], asli = !!top && top[1] > B.length / 2, w = new Date(tf || Date.now()), tl = w.getFullYear() + '-' + pad(w.getMonth() + 1) + '-' + pad(w.getDate()), d = asli ? top[0] : tl;
+    const lc = L(), r = [], j = [], ada = new Set();
+    for (const x of B) { const no = str(x[C.no]).padStart(10, '0'), a = umur(x[C.a]), s = umur(x[C.s]); if (ada.has(no)) throw new Error('Item ' + no + ' muncul dua kali di file ABCD Class.'); ada.add(no);
+      r.push([no, str(x[C.nm]), lc.i(x[C.c]), a == null ? null : geser(d, -a), s == null ? null : geser(d, -s)]); j.push(r2(-num(x[C.js])) || 0); }
+    const t = d + ' ' + (d === tl ? pad(w.getHours()) + ':' + pad(w.getMinutes()) : '00:00');
+    return { key: 'newitem', meta: { t, d, n: r.length }, data: { t, d, c: lc.a, r, j }, info: { n: r.length, asli } };
+  }
+  const barisAbcd = R => R.findIndex((r, i) => i < 20 && r && r.some(c => str(c) === 'Item No_') && r.some(c => str(c) === 'New Item'));
+  // file teks (.csv) dengan pemisah |
+  function olahTeks(s, tf) {
+    const R = s.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()).map(l => l.split('|')), h = barisAbcd(R);
+    if (h < 0) throw new Error('File CSV tidak dikenali. Yang bisa dipakai di sini hanya Report ABCD Class dengan pemisah |.');
+    const n = R[h].length; if (R.some((r, i) => i > h && r.length !== n)) throw new Error('Jumlah kolom di file ABCD Class tidak sama di semua baris. Ekspor ulang filenya.');
+    return abcd(R, h, tf);
+  }
   // status yang barangnya belum keluar dari DC
   const terbuka = s => !/^(closed|cancel|shipment completed)/i.test(s);
   // kenali jenis file dari judul kolomnya
-  function olah(wb) {
-    const b = baca(wb), has = n => b.H.includes(n);
+  function olah(wb, tf) {
+    const b = baca(wb), h = barisAbcd(b.R); if (h >= 0) return abcd(b.R, h, tf);
+    const has = n => b.H.includes(n);
     if (has('reorder point') && has('system suggested quantity')) return replen(b);
     if (has('storage location id')) return lokasi(b);
     if (has('transfer request no') && has('shipped quantity')) return transfer(b);
     if (has('quantity') && has('blocked')) return stok(b);
-    throw new Error('File tidak dikenali. Pakai Stock Qty and Value, Report Stock Warehouse By Location, Transfer Request Status Detail, atau Replenishment Calculation by Date.');
+    throw new Error('File tidak dikenali. Pakai Stock Qty and Value, Report Stock Warehouse By Location, Transfer Request Status Detail, Replenishment Calculation by Date, atau ABCD Class.');
   }
-  root.INV = { olah, terbuka, BLN };
+  root.INV = { olah, olahTeks, terbuka, BLN };
   if (typeof module === 'object' && module.exports) module.exports = root.INV;
 })(typeof window !== 'undefined' ? window : globalThis);
