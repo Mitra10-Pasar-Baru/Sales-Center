@@ -321,6 +321,7 @@
 <footer id="foot"></footer>
 
 <script src="jembatan.js"></script>
+<script src="pov.js"></script>
 <script>
 // Selalu ambil links.js terbaru (hindari cache HP)
 (function(){
@@ -332,7 +333,7 @@
 })();
 window.startApp = (function(){
   const S = window.SITE;
-  const app = document.getElementById('app');
+  const app = document.getElementById('app'), POV = window.SC_POV;
   const nav = document.getElementById('nav');
 
   const ICONS = {
@@ -383,7 +384,7 @@ window.startApp = (function(){
   }
 
   // Sub menu bertanda atas:true (mis. Status Data) hanya ditampilkan untuk Team Leader ke atas; isinya tetap dijaga database.
-  const bolehAtas = () => { try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return !!(c && c.atas && s && s.user && c.u === s.user.id); } catch(e){ return false; } };
+  const bolehAtas = () => { if (POV.kini()) { const a = POV.akses(); return !!(a && a.ok && a.role !== 'staff'); } try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return !!(c && c.atas && s && s.user && c.u === s.user.id); } catch(e){ return false; } };
   // Akun tamu: menu yang punya isi bertanda tamu:true (Absensi) hanya menampilkan isi itu; karyawan tidak melihatnya.
   const tampil = m => tamu() && m.items.some(i => i.tamu) ? m.items.filter(i => i.tamu) : m.items.filter(i => !i.tamu && (!i.atas || bolehAtas()));
   // Akun tamu (hanya melihat, bukan karyawan). Isi data tetap dijaga database.
@@ -397,6 +398,7 @@ window.startApp = (function(){
   function session(){ try { const v = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return v && v.access_token ? v : null; } catch(e){ return null; } }
   async function logout(){
     const ses = session(); if (!ses) return;
+    if (POV.kini()) return;
     const t0 = tamu();
     let msg = t0 ? 'Keluar dari akun tamu di perangkat ini?' : 'Keluar dari akun Absensi di perangkat ini?';
     try { if (localStorage.getItem('lp-snapshot')) msg += '\n\nTablet LP-PK: pastikan tidak ada tanda "scan menunggu dikirim" sebelum keluar.'; } catch(e){}
@@ -426,20 +428,46 @@ window.startApp = (function(){
   }
   // Banner akun (chip profil di header): nama, jabatan, bagian; klik -> NIK + tombol Keluar.
   const acct = document.getElementById('acct');
+  function profil(){
+    const ses = session(); let pr = null; try { pr = JSON.parse(localStorage.getItem('absensi-profil') || 'null'); } catch(e){}
+    return pr && ses && ses.user && pr.uid === ses.user.id ? pr : null;
+  }
   function renderAcct(){
+    cekPov();
     const ses = session();
     if (!ses) { acct.classList.remove('show','open'); return; }
-    let pr = null; try { pr = JSON.parse(localStorage.getItem('absensi-profil') || 'null'); } catch(e){}
-    if (pr && ses.user && pr.uid !== ses.user.id) pr = null;
+    const pov = POV.kini();
+    const pr = pov ? { nik: pov.nik, name: pov.name, role_label: POV.PERAN[pov.role], department: pov.department } : profil();
     const nik = pr ? pr.nik : (ses.user && ses.user.email ? ses.user.email.split('@')[0].toUpperCase() : '');
     const tm = tamu(), name = tm ? 'Tamu' : pr ? pr.name : 'NIK ' + nik, role = tm ? 'Hanya melihat' : pr ? pr.role_label : '', dept = pr ? pr.department : '';
     const ini = (tm ? 'Tamu' : pr ? pr.name : nik).split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?';
     const set = (id, v) => { document.getElementById(id).textContent = v; };
     set('uIni', ini); set('uIni2', ini); set('uName', name); set('uName2', name);
     set('uSub', [role, dept].filter(Boolean).join(' · ') || 'Aplikasi Absensi');
-    set('uKet', tm ? 'Masuk sebagai tamu' : 'Masuk di Aplikasi Absensi'); set('uNikL', tm ? 'Pengguna' : 'NIK');
+    set('uKet', tm ? 'Masuk sebagai tamu' : pov ? 'Sedang dilihat, akun Anda tetap masuk' : 'Masuk di Aplikasi Absensi'); set('uNikL', tm ? 'Pengguna' : 'NIK');
     set('uNik', (tm ? nik.toLowerCase() : nik) || '–'); set('uRole', role || '–'); set('uDept', dept || '–');
+    document.getElementById('uOut').style.display = pov ? 'none' : '';
     acct.classList.add('show');
+  }
+  // Menu "Lihat sebagai karyawan" (pov.js): izinnya ditanyakan ke database, sekali per akun, hanya untuk Store Manager.
+  let povUid = null, povBoleh = false;
+  function cekPov(){
+    const ses = session(), u = ses && ses.user && ses.user.id || '', pr = profil();
+    if (povUid !== null && povUid !== u) { povUid = null; povBoleh = false; POV.lupa(); }
+    if (povUid === null && u && pr && pr.role_label === 'Store Manager') {
+      povUid = u;
+      sbRpc('pov_boleh', {}, true).then(v => { if (povUid === u) { povBoleh = v === true; tombolPov(); } }, () => { if (povUid === u) povUid = null; });
+    }
+    tombolPov();
+  }
+  const tombolBuka = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pov-buka'; b.innerHTML = POV.IC + '<span>Lihat sebagai karyawan</span>';
+    b.onclick = () => { acct.classList.remove('open'); nav.classList.remove('open'); POV.pilih(); }; return b; };
+  function tombolPov(){
+    const ada = povBoleh && !POV.kini();
+    document.querySelectorAll('.pov-buka').forEach(b => { if (!ada) b.remove(); }); if (!ada) return;
+    const o = document.getElementById('uOut'), m = document.getElementById('menus');
+    if (!o.parentNode.querySelector('.pov-buka')) o.before(tombolBuka());
+    if (m && !app.querySelector('.pov-buka')) m.before(tombolBuka());
   }
   document.getElementById('uchip').addEventListener('click', e => {
     e.stopPropagation(); const o = acct.classList.toggle('open');
@@ -448,7 +476,7 @@ window.startApp = (function(){
   document.getElementById('udrop').addEventListener('click', e => e.stopPropagation());
   document.addEventListener('click', () => { acct.classList.remove('open'); document.getElementById('uchip').setAttribute('aria-expanded', false); });
   document.getElementById('uOut').addEventListener('click', () => { acct.classList.remove('open'); logout(); });
-  window.addEventListener('storage', e => { if (e.key === AUTH_KEY || e.key === 'absensi-profil') renderAcct(); });
+  window.addEventListener('storage', e => { if (e.key === AUTH_KEY || e.key === 'absensi-profil' || e.key === null) renderAcct(); });
 
   // Ikon tiap sub menu (kunci = slug judul). Menu baru tanpa ikon memakai ikon dokumen.
   const IP = {
@@ -603,19 +631,21 @@ window.startApp = (function(){
     }
     return ses.access_token;
   }
-  async function sbRpc(name, args, auth){
+  async function sbRpc(name, args, auth, sebagai){
     const h = { apikey: SB_KEY, 'content-type':'application/json' };
     if (auth) { const t = await token(); if (!t) throw new Error('Sesi login habis. Masuk lagi di Aplikasi Absensi.'); h.Authorization = 'Bearer ' + t; }
+    if (sebagai) h['x-pov'] = sebagai;
     const r = await fetch(SB_URL + '/rest/v1/rpc/' + name, { method:'POST', headers:h, body: JSON.stringify(args||{}) }).catch(e => { e.net = true; throw e; });
     const j = await r.json().catch(() => null);
     if (!r.ok) throw new Error((j && (j.message || j.error)) || ('Gagal (' + r.status + ')'));
     return j;
   }
+  let gen = 0;   // naik setiap kali identitas berganti (mode POV); jawaban untuk identitas lama diabaikan
   let canUp = null, upFiles = [];
   async function promoUploads(){
     const area = document.getElementById('upArea'), btn = document.getElementById('upBtn');
     if (!area) return;
-    if (canUp === null && session()) { try { canUp = !!(await sbRpc('promo_can_upload', {}, true)); } catch(e){ canUp = false; } }
+    if (canUp === null && session()) { const g = gen; let v = false; try { v = !!(await sbRpc('promo_can_upload', {}, true)); } catch(e){} if (g !== gen) return; canUp = v; }
     if (btn && canUp) { btn.hidden = false; btn.onclick = openUp; }
     try {
       const months = [ymNow(0), ymNow(1)];
@@ -923,6 +953,7 @@ window.startApp = (function(){
     mq('#muList').querySelectorAll('[data-t]').forEach(x => x.addEventListener('input', () => { mPick[+x.dataset.t].title = x.value; }));
   }
   const mtKirim = (path, f, mime, t, maju) => new Promise((ok, no) => {   // XHR: fetch tidak memberi kemajuan upload
+    if (POV.kini()) return no(new Error(window.JEMBATAN.PESAN_POV));
     const x = new XMLHttpRequest(); x.open('POST', SB_URL + '/storage/v1/object/skill/' + path);
     Object.entries({ apikey: SB_KEY, Authorization:'Bearer ' + t, 'content-type': mime, 'x-upsert':'false', 'cache-control':'max-age=31536000' }).forEach(([k, v]) => x.setRequestHeader(k, v));
     x.upload.onprogress = e => { if (e.lengthComputable) maju(Math.round(e.loaded/e.total*100)); };
@@ -968,21 +999,22 @@ window.startApp = (function(){
   // Menu khusus (access: "sales"): dicek ke database (fungsi sales_access) memakai login Aplikasi Absensi.
   let salesOk = false, salesMgr = false;
   // Hasil cek terakhir akun ini diingat di HP supaya menu langsung terbuka (juga saat sinyal putus). Isi data tetap dijaga database.
-  const AKSES = 'sc-akses', uidNow = () => { const s = session(); return s && s.user && s.user.id || ''; };
+  const AKSES = 'sc-akses', uidNow = () => { const s = session(), p = POV.kini(); return p ? 'pov:' + p.id : s && s.user && s.user.id || ''; };
   const isMgrA = a => !!a.tamu || a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project'));
-  function ingat(a){ try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a), atas: a.role !== 'staff' })); else localStorage.removeItem(AKSES); } catch(e){} }
+  function ingat(a){ if (POV.kini()) { POV.setAkses(a); return; } try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a), atas: a.role !== 'staff' })); else localStorage.removeItem(AKSES); } catch(e){} }
   function gate(m){
     if (!m.access || salesOk) return false;
-    try { const c = JSON.parse(localStorage.getItem(AKSES) || 'null');
+    const g = gen;
+    try { const v = POV.akses(), c = POV.kini() ? v && v.ok && { u: uidNow(), mgr: isMgrA(v) } : JSON.parse(localStorage.getItem(AKSES) || 'null');
       if (c && c.u && c.u === uidNow()) { salesOk = true; salesMgr = !!c.mgr;
         // cek ulang belakangan, tidak bersamaan dengan halaman laporan (token masuk hanya boleh diperbarui satu kali)
-        setTimeout(() => { sbRpc('sales_access', {}, true).then(a => { ingat(a); if (!a || !a.ok) { salesOk = salesMgr = false; route(); } }, () => {}); }, 8000);
+        if (!POV.kini()) setTimeout(() => { if (g !== gen) return; sbRpc('sales_access', {}, true).then(a => { if (g !== gen) return; ingat(a); if (!a || !a.ok) { salesOk = salesMgr = false; route(); } }, () => {}); }, 8000);
         return false; } } catch(e){}
     const h = location.hash;
     renderNav(m.id);
     app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">🔒</div>Memeriksa akses…</div>';
     const done = a => {
-      if (location.hash !== h) return;
+      if (location.hash !== h || g !== gen) return;
       if (a && a.ok) { salesOk = true; salesMgr = isMgrA(a); ingat(a); route(); return; }
       if (a && a.net) {
         app.innerHTML = '<div class="crumb"><a href="#/">Home</a> › '+esc(m.title)+'</div><div class="empty"><div class="big">📶</div><strong>Server data belum terhubung</strong><br>'+
@@ -1046,6 +1078,7 @@ window.startApp = (function(){
     // Breadcrumb dipindah ke header (Alternatif C).
     const mc = document.querySelector('main .crumb'), hc = document.getElementById('hcrumb');
     if (hc) hc.innerHTML = mc ? mc.innerHTML.replace(/›\s*([^›<]+)\s*$/, '› <b>$1</b>') : '<b>Beranda</b>';
+    tombolPov();
     window.scrollTo(0,0);
   }
 
@@ -1056,6 +1089,8 @@ window.startApp = (function(){
   document.getElementById('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); nav.classList.toggle('open'); });
   document.addEventListener('click', (e) => { if (!nav.contains(e.target)) nav.classList.remove('open'); });
   window.addEventListener('hashchange', route);
+  POV.siap({ sibuk: () => busy || mBusy, rpc: (n, a, sebagai) => sbRpc(n, a, true, sebagai), uid: () => { const s = session(); return s && s.user && s.user.id || ''; },
+    ganti: () => { gen++; salesOk = salesMgr = false; canUp = null; mt = null; mtUid = ''; if (typeof mtStop === 'function') mtStop(); if (!busy) um.classList.remove('open'); if (!mBusy) mu.classList.remove('open'); route(); } });
   route();
 });
 </script>

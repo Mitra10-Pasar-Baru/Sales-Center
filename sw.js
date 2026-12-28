@@ -4,11 +4,11 @@
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v47';
+const VERSION = 'sc-v48';
 const TUNGGU_HALAMAN = 1500, TUNGGU_BERKAS = 3000;   // batas menunggu internet (milidetik) sebelum memakai salinan di HP
 let lemah = 0;                    // sampai kapan sinyal dianggap lemah: salinan langsung dipakai tanpa menunggu
 const dariSalinan = new Set();    // halaman (client id) yang dibuka dari salinan
-const CORE = ['./', 'index.html', 'links.js', 'jembatan.js', 'jembatan.json', 'manifest.webmanifest',
+const CORE = ['./', 'index.html', 'links.js', 'jembatan.js', 'pov.js', 'jembatan.json', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
 const scopePath = new URL(self.registration.scope).pathname;
@@ -42,7 +42,7 @@ self.addEventListener('fetch', e => {
 
   const isData = DATA.test(url.pathname.slice(scopePath.length));
   const isPage = req.mode === 'navigate';
-  const isFresh = isPage || /\/(index\.html|links\.js|jembatan\.js(?:on)?|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
+  const isFresh = isPage || /\/(index\.html|links\.js|pov\.js|jembatan\.js(?:on)?|manifest\.webmanifest)$/.test(url.pathname) || url.pathname === scopePath
     || isData; // halaman data selalu terbaru
 
   if (isFresh) {

@@ -77,7 +77,7 @@ h1{font-size:23px;line-height:1.2}h2{font-size:17px}.mt{color:var(--mute)}.s{fon
 /* Akun tamu ODOL (hanya melihat) disimpan terpisah dari login Aplikasi Absensi, jadi menu lain tidak ikut terbuka.
    Login karyawan didahulukan, kecuali tamu masuk saat sesi karyawan itu sudah habis ("abai"). */
 (function(){ var g = function(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }, a = g('absensi-auth'), t = g('odol-tamu');
-  window.SB_AUTH_KEY = t && t.access_token && (!a || !a.access_token || t.abai === a.refresh_token) ? 'odol-tamu' : 'absensi-auth'; })();
+  window.SB_AUTH_KEY = !window.JEMBATAN.pov() && t && t.access_token && (!a || !a.access_token || t.abai === a.refresh_token) ? 'odol-tamu' : 'absensi-auth'; })();
 </script>
 <script src="../aplikasi-sales/sb.js"></script>
 <script src="../aplikasi-sales/urut.js"></script>
@@ -108,8 +108,8 @@ let aku = null, tab = 'foto';
 /* ---------- antrean kiriman di HP: foto disimpan dulu, dikirim begitu ada sinyal ---------- */
 let dbP = null;
 const db = () => dbP || (dbP = new Promise((ok, no) => { const q = indexedDB.open('odol-antre', 1); q.onupgradeneeded = () => q.result.createObjectStore('k', { keyPath:'id' }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }));
-const idb = async (mode, f) => { const st = (await db()).transaction('k', mode).objectStore('k'), q = f(st); return new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
-const antre = async () => { const u = uid(); try { return (await idb('readonly', s => s.getAll())).filter(x => x.uid === u); } catch(e){ return []; } };
+const idb = async (mode, f) => { if (S.POV && mode === 'readwrite') throw new Error(window.JEMBATAN.PESAN_POV); const st = (await db()).transaction('k', mode).objectStore('k'), q = f(st); return new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
+const antre = async () => { if (S.POV) return []; const u = uid(); try { return (await idb('readonly', s => s.getAll())).filter(x => x.uid === u); } catch(e){ return []; } };
 let sibuk = null, galat = '';
 // sinyal yang menggantung dianggap putus; kiriman ulang aman karena id-nya sama
 const batas = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new S.NetErr()), ms); })]).finally(() => clearTimeout(t)); };
@@ -238,7 +238,7 @@ async function simpan(){
   const d = draf, b = $('kirim'); b.disabled = true; b.textContent = 'Mengirim…'; gpsStop();
   const id = uuid(), x = { id, uid:uid(), path:aku.emp+'/'+iso(d.at).slice(0, 7)+'/'+id+'.jpg', foto:d.foto, kecil:d.kecil, lat:d.pos.lat, lng:d.pos.lng, akurasi:d.pos.akurasi, jenis:d.jenis, at:d.at };
   try { await idb('readwrite', s => s.put(x)); }
-  catch(e){ b.disabled = false; b.textContent = 'Kirim lokasi'; alert('Foto tidak bisa disimpan di HP ini. Kosongkan sedikit penyimpanan HP lalu coba lagi.'); return; }
+  catch(e){ b.disabled = false; b.textContent = 'Kirim lokasi'; alert(S.POV ? window.JEMBATAN.PESAN_POV : 'Foto tidak bisa disimpan di HP ini. Kosongkan sedikit penyimpanan HP lalu coba lagi.'); return; }
   if (sibuk) await sibuk; await kirimAntrean();
   const sisa = (await antre()).some(y => y.id === id); draf = null;
   if (tab !== 'foto') return;

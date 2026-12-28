@@ -29,6 +29,11 @@ Repo itu privat, jadi workflow `Build aplikasi absensi` tidak bisa membacanya ta
 Aplikasi tersambung ke database Supabase toko. Data karyawan **hanya** ada di Supabase dan hanya bisa dibaca setelah login
 (NIK + kata sandi). Situs ini publik, jadi **jangan pernah** menaruh data karyawan di repo ini.
 
+## Lihat sebagai karyawan (mode POV, `pov.js`)
+Hanya untuk akun yang terdaftar di tabel `pov_pemilik` (dicek fungsi `pov_boleh`). Karyawan yang dipilih disimpan di memori halaman portal
+(`window.SC_POV`); `jembatan.js` menambahkan header `x-pov` ke semua permintaan `/rest/`, lalu database (`pov_pre`) menjawab sebagai karyawan itu
+dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`. Halaman baru yang membaca data wajib memuat `jembatan.js`.
+
 ## Menu SALES CENTER (folder `aplikasi-sales/`)
 - **Aplikasi Sales** (`aplikasi-sales/`): target harian per salesperson, stok & pareto item, nota outstanding yang perlu di-follow up.
 - Sub menu lain (Dashboard Sales Person, Target, Achievement, dll.) membuka `aplikasi-sales/laporan.html#<halaman>`. Baris rekap bisa diketuk untuk melihat rincian.
