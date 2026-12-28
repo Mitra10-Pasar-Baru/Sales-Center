@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Belum Ada Penjualan · Mitra10 Pasar Baru</title>
+<style>
+/* Tema mengikuti laporan Sales Center dan Inventory */
+:root{color-scheme:light;--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+--b2:#f4f5f7;--b3:#e3e6ec;--ink:#1c2230;--mute:#5f6675;--ok:#1a7f37;--okSoft:#e5f3e9;--warn:#8a5200;--warnSoft:#fdf2df;--bad:#c62828;--badSoft:#fbeaea;--r:.75rem;--c:#1f6feb;--cs:#e7f0fd}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 var(--f);overflow-x:clip}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-bottom:3px solid var(--c);background:#fff}
+.nav .ic{width:40px;height:40px;border-radius:10px;background:var(--cs);color:var(--c);display:grid;place-items:center;flex:none}
+.nav h1{font-size:16px;margin:0;line-height:1.25}.nav small{display:block;font-size:12px;color:var(--mute)}.nav div{flex:1}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:980px;margin:0 auto;padding:14px 14px 40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:600 13px var(--f);padding:8px 12px;border-radius:.6rem;border:1px solid var(--c);background:#fff;color:var(--c);cursor:pointer;min-height:44px;text-decoration:none}.btn.p{background:var(--c);color:#fff}
+.nodata{padding:22px 16px;text-align:center;color:var(--mute);border:1px solid var(--b3);border-radius:var(--r);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{flex:1 1 90px;max-width:190px;min-height:56px;border:1px solid var(--b3);border-radius:var(--r);background:#fff;color:var(--ink);font:13px/1.3 var(--f);cursor:pointer;padding:6px 10px;text-align:left}
+.chips b{display:block;font-size:15px}.chips [aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.fr{font-size:13px;border-radius:.6rem;padding:9px 12px;background:var(--okSoft);color:#145c2a;margin:0 0 12px}.fr.w{background:var(--warnSoft);color:#6b3f00}.fr b{display:block}
+h2{display:flex;justify-content:space-between;font-size:14px;margin:16px 0 6px}h2 span{font-weight:400;color:var(--mute)}
+.list{border:1px solid var(--b3);border-radius:var(--r);overflow:hidden}
+details{border-bottom:1px solid var(--b3)}details:last-child{border-bottom:0}
+summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;min-height:56px}
+summary::-webkit-details-marker{display:none}summary:hover{background:var(--cs)}summary span{flex:1}summary b{display:block;font-weight:600;overflow-wrap:anywhere}
+.m{font-size:12.5px;color:var(--mute)}.m.l{color:var(--bad);font-weight:600}details[open] summary svg{transform:rotate(180deg)}
+.dy{padding:10px 12px;background:var(--b2);display:grid;gap:5px;font-size:13px}.dy div{display:grid;grid-template-columns:54px minmax(0,1fr) 96px;gap:8px;align-items:center}
+.dy div>:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.dy i{height:10px;background:var(--c);border-radius:0 3px 3px 0}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){summary svg{transition:transform .15s}}
+</style>
+</head>
+<body>
+<div class="nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg></span><div><h1>Belum Ada Penjualan</h1><small id="navS">Memuat…</small></div><button type="button" class="btn" id="ulang">Muat ulang</button></div>
+<main id="main"><p class="nodata">Memuat daftar…</p></main>
+<script src="../jembatan.js"></script>
+<script src="sb.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tc=s=>String(s||"").toLowerCase().replace(/(^|[\s(&/-])\w/g,c=>c.toUpperCase());
+const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const tg=s=>+s.slice(8,10)+" "+BLN[+s.slice(5,7)-1];
+// jam selalu WIB, apa pun pengaturan HP; pulang tengah malam (LNS) ditulis 24.00
+const wib=t=>new Date(new Date(t).getTime()+7*36e5).toISOString(),jam=(t,h)=>{const s=wib(t),j=s.slice(11,16).replace(":",".");return h&&j==="00.00"&&s.slice(0,10)>h?"24.00":j};
+const rp=v=>(v<0?"-":"")+"Rp "+Math.abs(Math.round(v)).toLocaleString("id-ID");
+let D=null,pil=null;
+
+function orang(o){
+  const mx=Math.max(1,...o.h.map(x=>x.v)),km=o.h[5].d,masuk=o.h.filter(x=>!x.libur&&(!o.akhir||x.d>o.akhir)).length;
+  return `<details><summary><span><b>${esc(tc(o.n))}</b><span class="m${masuk>=2?" l":""}">Terakhir menjual ${o.akhir===km?"kemarin":o.akhir?tg(o.akhir):"belum tercatat"}</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="dy">${o.h.map(x=>`<div><span>${tg(x.d)}</span><i style="width:${x.v>0?Math.max(2,x.v/mx*100):0}%"></i><span>${x.libur?"Libur":rp(x.v)}</span></div>`).join("")}</div></details>`}
+
+function isi(s){
+  const p=jam(s.end,D.hari),unggah=D.upload?`<p><a class="btn p" href="laporan.html#update/salper">Unggah Salper MTD</a></p>`:"";
+  if(!s.siap)return `<p class="nodata">Shift ${esc(s.nama)} dicek pukul ${jam(s.cek,D.hari)}, 30 menit sebelum pulang.<br>${s.hadir} sales sudah scan masuk.</p>`;
+  if(!s.segar)return `<div class="fr w"><b>${D.sampai?"Data penjualan baru sampai "+jam(D.sampai):"Belum ada data penjualan "+tg(D.hari)}</b>${D.sampai?"Untuk shift ini diperlukan data yang lebih baru.":D.data?`Data terakhir diunggah ${tg(wib(D.data.at))} pukul ${jam(D.data.at)}.`:""} Daftarnya ditahan dulu supaya sales yang sudah menjual tidak ikut tercatat nol.</div>${unggah}<p class="m">Setelah file masuk, halaman ini langsung terisi. Notifikasi berisi daftar nama menyusul paling lama 5 menit, sampai 2 jam setelah jam pulang.</p>`;
+  const Z=[...new Set(s.orang.map(o=>o.z))];
+  return `<div class="fr">Data penjualan sampai ${jam(D.sampai)}. Penjualan sesudah itu belum terhitung.</div>`+
+    (s.orang.length?Z.map(z=>{const a=s.orang.filter(o=>o.z===z);return `<h2>${esc(tc(z))}<span>${a.length} orang</span></h2><div class="list">${a.map(orang).join("")}</div>`}).join(""):`<p class="nodata">Semua sales yang masuk di shift ini sudah ada penjualan.</p>`)+
+    (s.lepas.length?`<h2>Belum terhubung ke data penjualan<span>${s.lepas.length} orang</span></h2><div class="list"><details><summary><span><b>Tidak ikut notifikasi</b><span class="m">Belum pernah tercatat menjual</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dy"><span>${s.lepas.map(n=>esc(tc(n))).join(", ")}</span><span class="m">Bisa jadi kode salesperson di Salper MTD berbeda dengan NIK di absensi.</span></div></details></div>`:"")}
+
+function draw(){
+  const S=D.shift;$("navS").textContent=tg(D.hari)+(D.semua?", semua zona":", tim Anda")+", dibuka pukul "+jam(D.now);
+  if(!S.length){$("main").innerHTML=`<p class="nodata">Belum ada sales yang scan masuk hari ini.</p>`;return}
+  const siap=S.filter(s=>s.siap);let s=S.find(x=>x.end===pil)||siap[siap.length-1]||S[0];
+  $("main").innerHTML=(SALES.offline?`<p class="fr w" role="status">Tidak ada koneksi. Ini daftar yang terakhir tersimpan di HP.</p>`:"")+
+    `<div class="chips" role="group" aria-label="Pilih shift">${S.map(x=>`<button type="button" data-e="${esc(x.end)}" aria-pressed="${x===s}"><b>Pulang ${jam(x.end,D.hari)}</b>${esc(x.nama)}${x.orang?", "+x.orang.length+" orang":""}</button>`).join("")}</div>`+isi(s)}
+
+let jln=0;
+async function muat(){
+  if(jln)return;jln=1;const u=$("ulang");u.disabled=true;
+  try{
+    if(!D){const c=await SALES.cached("nol_jual_get",{});if(c&&c.v&&c.v.ok&&Date.now()-c.t<36e5){D=c.v;draw()}}
+    const v=await SALES.rpcC("nol_jual_get",{});
+    if(!v||!v.ok){D=null;$("navS").textContent="";$("main").innerHTML=SALES.page(v&&v.login?"Masuk dulu":"Khusus Team Leader Sales ke atas",esc(v&&v.msg));return}
+    D=v;draw()}
+  catch(e){if(D)$("navS").textContent="Belum bisa diperbarui. Coba lagi nanti.";else{$("navS").textContent="";$("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":"Daftar belum bisa dimuat",esc(e.message))}}
+  finally{jln=0;u.disabled=false}}
+$("ulang").addEventListener("click",muat);
+$("main").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;pil=b.dataset.e;draw();[...document.querySelectorAll("[data-e]")].find(x=>x.dataset.e===pil)?.focus()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)muat()});
+muat();
+}
+</script>
+</body>
+</html>

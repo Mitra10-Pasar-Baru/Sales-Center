@@ -27,7 +27,7 @@
     const j = await r.json(), st = j.status >= 200 && j.status <= 599 ? j.status : 502;
     return new Response([204, 205, 304].includes(st) ? null : j.body == null ? '' : j.body, { status: st, headers: j.headers || {} });
   }
-  const baca = (url, o) => !o.method || o.method === 'GET' || /\/rpc\/(sales_get|sales_access|inv_get|inv_access|data_muat)$|\/auth\/v1\/token\?/.test(url);
+  const baca = (url, o) => !o.method || o.method === 'GET' || /\/rpc\/(sales_get|sales_access|inv_get|inv_access|data_muat|nol_jual_get)$|\/auth\/v1\/token\?/.test(url);
   // Mode POV (pov.js di halaman portal): permintaan data membawa x-pov supaya server menjawab sebagai karyawan yang dilihat dan menolak perubahan.
   const PESAN = 'Mode POV hanya melihat. Tidak ada yang dikirim atau diubah.';
   const pov = () => { try { return w.top.SC_POV && w.top.SC_POV.kini() || null; } catch (e) { return null; } };

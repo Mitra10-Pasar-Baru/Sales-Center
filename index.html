@@ -389,7 +389,7 @@ window.startApp = (function(){
   // Salesperson: sub menu bertanda untuk:"brand" (Master Brand) tidak tampil bagi salesperson Private Brand, dan sebaliknya untuk:"pb".
   const jenisS = a => a && a.scope === 'self' ? (a.t === 'PB' ? 'pb' : a.t === 'SPP' ? 'brand' : '') : '';
   const jenis = () => { if (POV.kini()) return jenisS(POV.akses()); try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return c && s && s.user && c.u === s.user.id && c.jenis || ''; } catch(e){ return ''; } };
-  const tampil = m => { if (tamu() && m.items.some(i => i.tamu)) return m.items.filter(i => i.tamu); const j = jenis(); return m.items.filter(i => !i.tamu && (!i.atas || bolehAtas()) && !(i.untuk && j && i.untuk !== j)); };
+  const tampil = m => { if (tamu() && m.items.some(i => i.tamu)) return m.items.filter(i => i.tamu); const j = jenis(); return m.items.filter(i => !i.tamu && !(i.karyawan && tamu()) && (!i.atas || bolehAtas()) && !(i.untuk && j && i.untuk !== j)); };
   // Akun tamu (hanya melihat, bukan karyawan). Isi data tetap dijaga database.
   const TAMU = '@tamu.mitra10pb.app';
   const tamu = () => { const s = session(); return !!(s && s.user && String(s.user.email || '').endsWith(TAMU)); };
@@ -508,6 +508,7 @@ window.startApp = (function(){
     'dinas-luar':'M3 8h18v12H3zM9 8V5h6v3M3 13h18M11 13v2h2v-2',
     'foto-lokasi':'M4 7h3l2-3h6l2 3h3v13H4zM12 9a4 4 0 100 8 4 4 0 000-8z',
     'form-pemakaian-hp':'M7 2h10v20H7zM11 18h2M12 7v6M9 10h6',
+    'belum-ada-penjualan':'M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0',
     'rekap-absensi-bulanan':'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M9 15l2 2 4-4',
     'rekap-pemakaian-hp':'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
     'basic-selling-step':'M3 20h5v-5h5v-5h5V5h3',
@@ -1065,8 +1066,8 @@ window.startApp = (function(){
     const parts = location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
     // menu Pemakaian HP sudah pindah ke Absensi: alamat lama tetap berfungsi
     if (parts[0] === 'pemakaian-hp') { location.replace('#/absensi' + (parts[1] ? '/' + parts.slice(1).join('/') : '')); return; }
-    // notifikasi ODOL yang dibuka lewat Aplikasi Absensi
-    if (parts[0] === 'absensi' && parts[2] === 'odol') { location.replace('#/' + parts.slice(2).join('/')); return; }
+    // notifikasi ODOL dan Sales Center yang dibuka lewat Aplikasi Absensi
+    if (parts[0] === 'absensi' && (parts[2] === 'odol' || parts[2] === 'sales-center')) { location.replace('#/' + parts.slice(2).join('/')); return; }
     if (parts[0] === 'tamu') { masukTamu(); document.getElementById('hcrumb').innerHTML = '<b>Masuk sebagai tamu</b>'; const c = document.querySelector('main .crumb'); if (c) c.remove(); window.scrollTo(0,0); return; }
     const m = parts[0] && menuById(parts[0]);
     if(m && gate(m)) return;

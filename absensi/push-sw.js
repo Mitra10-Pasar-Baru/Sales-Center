@@ -24,8 +24,8 @@ self.addEventListener('notificationclick', (e) => {
   const base = self.registration.scope;
   const sc = base.match(/^(.*\/)absensi\/$/);
   const target = sc ? sc[1] + '#/absensi/aplikasi-absensi' + (h === '#/' ? '' : h.slice(1)) : base + h;
-  // Notifikasi ODOL: menunya ada di Sales Center, bukan di Aplikasi Absensi.
-  if (sc && h.startsWith('#/odol')) { e.waitUntil(self.clients.openWindow(sc[1] + h)); return; }
+  // Notifikasi ODOL dan penjualan: menunya ada di Sales Center, bukan di Aplikasi Absensi.
+  if (sc && (h.startsWith('#/odol') || h.startsWith('#/sales-center/'))) { e.waitUntil(self.clients.openWindow(sc[1] + h)); return; }
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const nested = list.filter((c) => c.url.startsWith(base) && c.frameType === 'nested');
