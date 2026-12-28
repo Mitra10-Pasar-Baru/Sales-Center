@@ -52,7 +52,9 @@
     try { const st = db.transaction('kv', 'readwrite').objectStore('kv'); const q = st.getAllKeys();
       q.onsuccess = () => q.result.forEach(k => { if (String(k).indexOf(u + '|') !== 0) st.delete(k); }); } catch (e) { /* abaikan */ }
   }
-  const ckey = (name, args) => { const u = uid(); return u ? u + '|' + name + '|' + JSON.stringify(args || {}) : null; };
+  // mode POV: data karyawan yang dilihat tidak disimpan di HP, supaya tidak tercampur dengan data akun sendiri
+  const POV = root.JEMBATAN && root.JEMBATAN.pov ? root.JEMBATAN.pov() : null;
+  const ckey = (name, args) => { const u = POV ? null : uid(); return u ? u + '|' + name + '|' + JSON.stringify(args || {}) : null; };
   async function cget(name, args) {
     const k = ckey(name, args), db = k && await idb(); if (!db) return null;
     return new Promise(ok => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
@@ -171,5 +173,5 @@
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p>' + (msg === 'Masuk dulu' ? '<p style="margin:14px 0 0"><a target="_top" href="../#/tamu" style="color:#1f6feb">Masuk sebagai tamu</a></p>' : '') + '</div>';
   }
-  root.SALES = { rpc, token, SB_KEY, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, simpanUp, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
+  root.SALES = { POV, rpc, token, SB_KEY, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, simpanUp, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);
