@@ -253,6 +253,7 @@ const NET={offline:0,newer:false,cached:0,err:0};
 function start(ACC,H){
 const {months,DATA}=SALES.people(H);
 if(!DATA.length&&ACC.scope==="project"){const e=new Error("Akun TL Project hanya memuat transaksi Project. Buka menu Sales Center untuk melihat ringkasannya.");e.nodata=1;throw e}
+if(!DATA.length&&ACC.scope==="self"&&months.length){const e=new Error("Nama "+ACC.name+" belum ada di data target sales bulan ini. Hubungi Team Leader Anda.");e.nodata=1;throw e}
 if(!DATA.length){const e=new Error("Data penjualan belum diunggah. Team Leader sampai Manager bisa mengunggah file KPI New Concept di Sales Center › Target › Update data.");e.nodata=1;throw e}
 const HAT=(H||[]).reduce((m,x)=>x.at&&x.at>m?x.at:m,"");
 function netBar(){
@@ -268,7 +269,7 @@ const rp=k=>"Rp "+Math.round(k).toLocaleString("id-ID")+".000";
 const rpS=k=>{const r=k*1000;if(Math.abs(r)>=1e9)return "Rp "+(r/1e9).toLocaleString("id-ID",{maximumFractionDigits:2})+" M";if(Math.abs(r)>=1e6)return "Rp "+(r/1e6).toLocaleString("id-ID",{maximumFractionDigits:1})+" jt";return r?"Rp "+Math.round(r/1000).toLocaleString("id-ID")+" rb":"Rp 0"};
 const pc=x=>(x*100).toLocaleString("id-ID",{maximumFractionDigits:1})+"%";
 const MON={};months.forEach(M=>{const m=M.meta||{},k=M.key,up=m.upto||((M.p&&M.p[0]&&M.p[0].d)||[]).length,mx=Math.max(1,Math.min(m.days,up+1));
-  MON[k]={y:m.y,m:m.m-1,days:m.days,max:mx,def:mx,lab:m.lab,arr:p=>(p.s[k]||{}).d||[],tg:p=>(p.s[k]||{}).g||0}});
+  MON[k]={ur:M.urut,y:m.y,m:m.m-1,days:m.days,max:mx,def:mx,lab:m.lab,arr:p=>(p.s[k]||{}).d||[],tg:p=>(p.s[k]||{}).g||0}});
 const MK=Object.keys(MON).sort();let MO=MON[MK[MK.length-1]];
 const dlab=(D,o)=>new Date(MO.y,MO.m,D).toLocaleDateString("id-ID",o||{weekday:"long",day:"numeric",month:"long"});
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)%2147483646+1};
@@ -324,7 +325,7 @@ function realStock(p){
   let rows;
   if(p.b==="PRIVATE BRAND")rows=STK.r.filter(x=>x[0]===ci&&(x[12]===1||(x[12]===-1&&pb.has(x[3]))));
   else{const mi=STK.m.indexOf(p.b);rows=mi<0?[]:STK.r.filter(x=>x[2]===mi||x[3]===mi)}
-  const fb=!rows.length;if(fb)rows=STK.r.filter(x=>x[0]===ci);
+  const fb=!rows.length&&!SELF;if(fb)rows=STK.r.filter(x=>x[0]===ci);
   const tot=rows.reduce((s,x)=>s+Math.max(0,x[9]),0)||1;
   const items=rows.map(x=>{const q=x[6],sk=Math.max(0,x[9]),dq=Math.max(0,x[10])/STK.days,cover=q!=null&&dq>0?q/dq:null;
     const st=q==null?"Tanpa data stok":x[8]?"Diblokir":q<0?"Stok minus":q===0?"Habis":cover!=null&&cover<7?"Menipis":sk<=0?"Tidak laku":"Ready";
@@ -400,7 +401,9 @@ function perf(p,D){
 }
 
 /* ---------- state ---------- */
-const ME=DATA.findIndex(p=>SALES.nn(p.n)===SALES.nn(ACC.name));
+/* salesperson hanya menerima datanya sendiri; dicocokkan lewat kode salesperson dari server, peringkat di zona juga dari server */
+const SELF=ACC.scope==="self";
+const ME=ACC.sid?DATA.findIndex(p=>p.id===ACC.sid):DATA.findIndex(p=>SALES.nn(p.n)===SALES.nn(ACC.name));
 if(ACC.lock&&ME<0){const e=new Error("Nama "+ACC.name+" belum ada di data target sales bulan ini. Hubungi Team Leader Anda.");e.nodata=1;throw e}
 const S={pi:ME>=0?ME:0,D:MO.def,view:"a",tab:"home",f:"all",q:"",lim:60,sheet:null,toast:""};
 if(S.pi<0)S.pi=0;
@@ -459,6 +462,7 @@ function viewHome(p,P,T,st){
   </div></div></div>`;
 }
 function rankOf(p,D){
+  if(SELF)return {list:[{x:p,pct:perf(p,D).pct}],r:MO.ur?MO.ur[0]:"–",n:MO.ur?MO.ur[1]:"–"};
   const peers=DATA.filter(x=>x.z===p.z).map(x=>({x,pct:perf(x,D).pct})).sort((a,b)=>b.pct-a.pct);
   return {list:peers,r:peers.findIndex(o=>o.x===p)+1,n:peers.length};
 }
@@ -470,10 +474,10 @@ function viewTgt(p,P){
   const from=Math.max(1,P.done-6),days=[];for(let d=from;d<=P.done;d++)days.push(d);
   const mx=Math.max(P.base*1.6,...days.map(d=>A[d-1]))||1;
   const R=rankOf(p,D),me=R.r-1;
-  const idx=[...new Set([0,1,2,me-1,me,me+1].filter(i=>i>=0&&i<R.n))].sort((a,b)=>a-b);
+  const idx=SELF?[0]:[...new Set([0,1,2,me-1,me,me+1].filter(i=>i>=0&&i<R.n))].sort((a,b)=>a-b);
   let prev=-1;
   const rk=idx.map(i=>{const o=R.list[i],gap=prev>=0&&i-prev>1?'<tr><td colspan="3" style="color:var(--mute);text-align:center">…</td></tr>':"";prev=i;
-    return gap+`<tr class="${o.x===p?"me":""}" data-msg="rk:${i}" tabindex="0"><td>${i+1}. ${esc(o.x.n)}<br><span style="color:var(--mute);font-weight:400;font-size:12px">${esc(brandName(o.x))}</span></td><td class="n">${rpS(perf(o.x,D).ach)}</td><td class="n">${pc(o.pct)}</td></tr>`}).join("");
+    return gap+`<tr class="${o.x===p?"me":""}" data-msg="rk:${i}" tabindex="0"><td>${SELF?R.r:i+1}. ${esc(o.x.n)}<br><span style="color:var(--mute);font-weight:400;font-size:12px">${esc(brandName(o.x))}</span></td><td class="n">${rpS(perf(o.x,D).ach)}</td><td class="n">${pc(o.pct)}</td></tr>`}).join("");
   return `<div class="g2"><div>
   <div class="card"><h3>Penjualan kumulatif vs target<small>Data asli penjualan harian, s.d. ${D>1?dlab(D-1,{day:"numeric",month:"long"}):"awal bulan"}</small></h3><div class="fig" id="cum"></div></div>
   <div class="card"><h3>Kalkulator ${hIni()}<small>Kalau ${hIni()} saya jual sebesar ini, target hari berikutnya jadi berapa?</small></h3>
@@ -481,7 +485,7 @@ function viewTgt(p,P){
   </div><div>
   <div class="card"><h3>Target per minggu</h3><div class="scroll"><table><thead><tr><th>Minggu</th><th class="n">Target</th><th class="n">Aktual</th><th class="n">Capai</th></tr></thead><tbody>${wrows}</tbody></table></div></div>
   <div class="card"><h3>7 hari terakhir<small>Garis = target harian awal bulan ${rpS(P.base)}</small></h3><div class="rows">${days.length?days.map(d=>{const v=A[d-1];return `<div class="r" data-msg="hr:${d}" role="button" tabindex="0"><span>${dlab(d,{weekday:"short",day:"numeric"})}</span><div class="bar"><i style="width:${v/mx*100}%;background:${v>=P.base?"var(--good)":"var(--acc)"}"></i><u style="left:${P.base/mx*100}%"></u></div><b class="num">${rpS(v)}</b></div>`}).join(""):'<span class="meta">Belum ada penjualan.</span>'}</div></div>
-  <div class="card"><h3>Peringkat ${esc(ZN[p.z])}<small>Pencapaian s.d. ${hLalu()}, ${R.n} salesperson</small></h3><div class="scroll"><table><tbody>${rk}</tbody></table></div></div>
+  <div class="card"><h3>Peringkat ${esc(ZN[p.z])}<small>${SELF?`Peringkat ${R.r} dari ${R.n} salesperson. Nama dan angka rekan tidak ditampilkan.`:`Pencapaian s.d. ${hLalu()}, ${R.n} salesperson`}</small></h3><div class="scroll"><table><tbody>${rk}</tbody></table></div></div>
   </div></div>`;
 }
 function viewStok(p,RS){
@@ -565,9 +569,9 @@ function kpiSheet(i,p,P){
 function detSheet(k,p,P,T){
   const A=MO.arr(p),[t,...r]=k.split(":"),id=r.join(":"),row=(a,b,o)=>`<div class="r2"${o?` data-msg="${esc(o)}" role="button" tabindex="0"`:""}><span>${a}</span><b class="num">${b}</b></div>`,hari=d=>dlab(d,{weekday:"long",day:"numeric",month:"long"}),sum=(a,b,X)=>X.slice(a-1,b).reduce((s,x)=>s+(x||0),0),wk=[[1,7],[8,14],[15,21],[22,MO.days]];
   let X=null,go="tgt";
-  if(t==="hr"){const d=+id,v=A[d-1]||0,L=DATA.filter(x=>x.z===p.z).sort((a,b)=>(MO.arr(b)[d-1]||0)-(MO.arr(a)[d-1]||0));X=[hari(d),esc(p.n),row("Penjualan",rpS(v))+row("Target per hari, awal bulan",rpS(P.base))+row("Selisih",rpS(v-P.base))+row("Total sampai hari itu",rpS(sum(1,d,A)))+row("Peringkat hari itu di "+esc(ZN[p.z]),L.indexOf(p)+1+" dari "+L.length)+`<p class="m2">Nomor struk dan item per hari belum disimpan.</p>`]}
+  if(t==="hr"){const d=+id,v=A[d-1]||0,L=DATA.filter(x=>x.z===p.z).sort((a,b)=>(MO.arr(b)[d-1]||0)-(MO.arr(a)[d-1]||0));X=[hari(d),esc(p.n),row("Penjualan",rpS(v))+row("Target per hari, awal bulan",rpS(P.base))+row("Selisih",rpS(v-P.base))+row("Total sampai hari itu",rpS(sum(1,d,A)))+(SELF?"":row("Peringkat hari itu di "+esc(ZN[p.z]),L.indexOf(p)+1+" dari "+L.length))+`<p class="m2">Nomor struk dan item per hari belum disimpan.</p>`]}
   else if(t==="wk"){const [a,b]=wk[+id],e=Math.min(b,P.done),tg=P.g*(b-a+1)/MO.days,ac=e>=a?sum(a,e,A):0;X=[`Minggu ${+id+1}`,`Tanggal ${a}–${b}`,row("Target",rpS(tg))+row("Aktual",e>=a?rpS(ac):"-")+(e>=a?row("Capai",pc(ac/tg))+row("Selisih",rpS(ac-tg))+Array.from({length:e-a+1},(_,i)=>a+i).map(d=>row(dlab(d,{weekday:"short",day:"numeric",month:"short"}),rpS(A[d-1]||0),"hr:"+d)).join(""):"")]}
-  else if(t==="rk"){const R=rankOf(p,S.D),o=R.list[+id];if(!o)return "";const q=perf(o.x,S.D),B=MO.arr(o.x);X=[esc(o.x.n),`Peringkat ${+id+1} dari ${R.n} di ${esc(ZN[p.z])}`,row("Target bulan",rpS(q.g))+row("Tercapai",rpS(q.ach))+row("Pencapaian",pc(q.pct))+row("Rata-rata per hari",rpS(q.rate))+wk.filter(([a])=>a<=q.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,q.done)}`,rpS(sum(a,Math.min(b,q.done),B)))).join("")]}
+  else if(t==="rk"){const R=rankOf(p,S.D),o=R.list[+id];if(!o)return "";const q=perf(o.x,S.D),B=MO.arr(o.x);X=[esc(o.x.n),`Peringkat ${SELF?R.r:+id+1} dari ${R.n} di ${esc(ZN[p.z])}`,row("Target bulan",rpS(q.g))+row("Tercapai",rpS(q.ach))+row("Pencapaian",pc(q.pct))+row("Rata-rata per hari",rpS(q.rate))+wk.filter(([a])=>a<=q.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,q.done)}`,rpS(sum(a,Math.min(b,q.done),B)))).join("")]}
   else if(t==="pos"){const j=P.g*P.elapsed;X=["Posisi bulan ini",P.status[0],row("Target bulan",rpS(P.g))+row("Hari yang sudah lewat",P.done+" dari "+MO.days)+row("Seharusnya sudah tercapai",rpS(j))+row("Tercapai",rpS(P.ach),"kpi:1")+row(P.ach>=j?"Lebih dari jalur":"Kurang dari jalur",rpS(Math.abs(P.ach-j)))]}
   else if(t==="it"){const RS=realStock(p),x=RS&&RS.items.find(x=>String(x.code)===id);if(!x)return "";const u=" "+esc(x.uom||"");go="stok";X=[esc(x.nm),esc(x.code)+" · "+esc(tc(x.mb||"")),row("Stok",x.q==null?"-":qf(x.q)+u)+row("Harga jual rata-rata, termasuk PPN",x.pr?rp(x.pr/1000):"-")+row("Terjual per minggu",x.wk?qf(Math.round(x.wk*10)/10)+u:"0")+row("Terjual per hari",x.wk?qf(Math.round(x.wk/7*100)/100)+u:"0")+row("Stok cukup untuk",x.cover==null?"-":Math.round(x.cover)+" hari")+row("Kelas pareto",x.cls)+row("Kontribusi penjualan",x.sk?pc(x.sh):"-")+row("Status",x.st)+`<p class="m2">Stok per ${esc(STK.d||"")}, penjualan ${esc(STK.sd||"")}.</p>`]}
   else if(t==="nt"){const n=T.find(x=>x.id===id);if(!n)return "";go="trx";X=[esc(n.o.np),esc(n.o.cu),n.o.l.map(l=>row(esc(l.nm)+`<br><small>${qf(l.oq)} ${esc(l.u)} belum kirim × Rp ${Math.round(l.pr||0).toLocaleString("id-ID")}</small>`,l.pr?rpS(l.oq*l.pr/1000):"-")).join("")+row("Total perkiraan",rpS(n.val))+`<p class="m2">Harga memakai harga jual rata-rata, karena laporan nota tidak memuat nilai.</p>`]}

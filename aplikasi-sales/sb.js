@@ -42,10 +42,12 @@
      Saat sinyal hilang, data terakhir tetap bisa dibuka. Data akun lain di HP yang sama dibuang. */
   const uid = () => { const s = ses(); return s && s.user && s.user.id || null; };
   let dbP = null;
+  // salinan lama 'sales-cache' bisa berisi data satu zona di HP salesperson (sebelum migrasi 0093): dibuang
+  try { indexedDB.deleteDatabase('sales-cache'); } catch (e) { /* abaikan */ }
   // sudah keluar akun: hapus data yang tersimpan di HP
-  if (!ses()) { try { indexedDB.deleteDatabase('sales-cache'); } catch (e) { /* abaikan */ } }
+  if (!ses()) { try { indexedDB.deleteDatabase('sales-cache2'); } catch (e) { /* abaikan */ } }
   const idb = () => dbP || (dbP = new Promise((ok, no) => {
-    try { const q = indexedDB.open('sales-cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }
+    try { const q = indexedDB.open('sales-cache2', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }
     catch (e) { no(e); }
   }).then(db => { const u = uid(); if (u) prune(db, u); return db; }).catch(() => { dbP = null; return null; }));
   function prune(db, u) {
