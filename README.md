@@ -75,6 +75,10 @@ dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`.
   jadi dikoreksi saat diunggah (`inv_replen_nilai_`); bila ERP sudah benar, nilainya dipakai apa adanya. Migrasi: `0072_replenishment`.
 - **New Item** (`inventory/#new-item`, `inventory/newitem.js`): new item yang sudah/belum terdisplay atau stoknya kosong. Penanda New Item dari file `ABCD Class` (.csv pemisah `|`, key `newitem`), stok dan lokasi dari dua file di atas.
   Sudah display = ada qty di lokasi WMS berawalan `D`. Qty terjual tidak dikirim ke staff. File itu tidak memuat tanggal laporan dan hanya berisi item yang sudah pernah masuk toko. Migrasi: `0095_new_item`.
+- **Analisa dan unduh data** (Team Leader ke atas dan HR; staff dan tamu tidak): sub menu `inventory/#analisa`, serta tombol Daftar | Analisa dan "Unduh data" (Excel/CSV) di semua sub menu, termasuk Analisa Pareto Stok.
+  Mesin umum `inventory/analisa.js`, isi per sub menu `inventory/analisa-isi.js` (di `pareto.html` isinya ada di halaman itu). Sub menu baru: tambahkan satu isi di sana. Data tambahan dari `inv_get('jual')` (dihitung saat dibaca, bukan baris `inv_data`);
+  Di `links.js`, `inv: true` = sub menu hanya tampil bila `inv_access.atas` (juga Team Leader di luar Sales).
+  `inv_access` mengirim `atas` dan `zona` (zona awal Team Leader, zona lain boleh dibuka). Kelas A = 80% penjualan toko 3 bulan. Stok cukup = stok dibagi rata-rata terjual per hari. Migrasi: `0096_analisa`.
 
 ## Menu ODOL (folder `odol/`)
 One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GPS dan waktunya tercatat otomatis, lalu Team Leader menindaklanjuti.

@@ -90,6 +90,8 @@ body.ni main h2{font-size:16px;margin:0 0 2px}.ni main h2+p.m{margin:0 0 10px}.n
 <script src="olah-inv.js"></script>
 <script src="replen.js"></script>
 <script src="newitem.js"></script>
+<script src="analisa.js"></script>
+<script src="analisa-isi.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -106,6 +108,7 @@ const P={
   outstanding:{t:"Outstanding Transfer",i:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2",k:"transfer"},
   replenishment:{t:"Replenishment",i:"M21 12a9 9 0 01-15.5 6.2L3 16M3 12a9 9 0 0115.5-6.2L21 8M21 3v5h-5M3 21v-5h5",k:"replen"},
   "new-item":{t:"New Item",i:"M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",k:"newitem"},
+  analisa:{t:"Analisa Inventory",i:"M3 3v16a2 2 0 002 2h16M8 17V9M13 17V5M18 17v-6",k:"stok"},
   update:{t:"Update data Inventory",i:"M12 3v12M17 8l-5-5-5 5M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"}};
 const NM={stok:"Stock Qty and Value",lokasi:"Report Stock Warehouse By Location",transfer:"Transfer Request Status Detail",replen:"Replenishment Calculation by Date",newitem:"ABCD Class"};
 const rute=()=>location.hash.replace(/^#\/?/,"").split("/"),cur=()=>{const h=rute()[0];return P[h]?h:"stok"};
@@ -123,7 +126,7 @@ function load(k){
     const c=await SALES.cached("inv_get",{p_key:k});
     const v=c&&c.v&&(cepat||segar(k,c.v))?c.v:cepat?null:await SALES.rpcC("inv_get",{p_key:k});
     if(!v)return;D[k]=v;delete ER[k];const m=IX[k]=new Map();
-    if(k==="replen"||k==="newitem")return;
+    if(k==="replen"||k==="newitem"||k==="jual")return;
     if(k==="transfer")v.r.forEach(x=>{const a=m.get(x[7]);a?a.push(x):m.set(x[7],[x])});
     else if(k==="stok")v.r.forEach((x,i)=>m.set(x[3],i));else v.r.forEach(x=>m.set(x[0],x));
   })().catch(e=>{ER[k]=e.message||String(e)}).finally(()=>{delete busy[k]}));
@@ -147,12 +150,17 @@ const src=k=>{const s=A.sets[k];return `<div class="src"><p><b>Sumber data:</b> 
 
 /* ---------- halaman ---------- */
 const RP=REPLEN({esc,tc,nf,rp,fd,st,kartu:K=>kartu(K)}),NI=NEWITEM({esc,tc,nf,fd,st,kartu:K=>kartu(K),DT:D,IX}),bagian=()=>{const b=rute()[1]||"";return RP.TB.some(x=>x[0]===b)?b:""};
+/* analisa dan unduh data: Team Leader ke atas (A.atas) */
+let TM=new Set();const tampil=R=>{TM=new Set(R)};
+const AN=ANALISA({esc,tc,nf,rp,fd,nilai:()=>!!A.nilai,zona:()=>A.zona||"",kini:cur,gambar:()=>draw(),buka:no=>sheet(no),itemBuka:()=>!$("ov").hidden,tampil:k=>k==="replenishment"?RP.tampil():k==="new-item"?NI.tampil():TM});
+const AI=ANALISA_ISI({AN,D,IX,RP,NI,esc,tc,nf,rp,fd,buka,nilai:()=>!!A.nilai});
 const V={
+  analisa:()=>"",
   stok(){
     const d=D.stok,q=kata(),W=IX.lokasi;
     const beda=x=>{const w=W.get(x[3]);return Math.abs((w?wmsQ(w):0)-x[5])>.001};
     const R=d.r.map((x,i)=>i).filter(i=>{const x=d.r[i];return (!st.c||x[0]===+st.c)&&(!st.f||(st.f==="min"?x[5]<0:st.f==="blok"?x[7]:W&&beda(x)))&&cari(q,x[3],x[4],d.b[x[2]],d.s[x[1]])});
-    let tq=0,tv=0,mn=0;R.forEach(i=>{tq+=d.r[i][5];if(d.r[i][5]<0)mn++;if(d.v)tv+=d.v[i]});
+    tampil(R.map(i=>d.r[i]));let tq=0,tv=0,mn=0;R.forEach(i=>{tq+=d.r[i][5];if(d.r[i][5]<0)mn++;if(d.v)tv+=d.v[i]});
     R.sort((a,b)=>d.r[b][5]-d.r[a][5]);if(st.f==="min")R.reverse();
     const nl=d.v&&st.s==="nilai";if(nl)R.sort((a,b)=>d.v[b]-d.v[a]);else if(st.s==="nama")R.sort((a,b)=>nama(4)(d.r[a],d.r[b]));
     return alat("Cari kode, nama, atau brand",urut(d.c),"Semua kategori")+chips([["","Semua"],["min","Stok minus"],["blok","Blocked"],...(W?[["beda","Beda dengan WMS"]]:[])])+
@@ -164,7 +172,7 @@ const V={
       let L=x[5];if(zn>=0)L=L.filter(l=>l[1]===zn);if(!L.length)continue;
       if(q.length&&!cari(q,x[0],x[1],x[4])){L=L.filter(l=>cari(q,d.l[l[0]]));if(!L.length)continue}
       R.push([x,L]);for(const l of L){ls.add(l[0]);tq+=l[2]}}
-    if(st.s==="nama")R.sort((a,b)=>nama(1)(a[0],b[0]));if(st.s==="qty"){const t=new Map(R.map(r=>[r,r[1].reduce((s,l)=>s+l[2],0)]));R.sort((a,b)=>t.get(b)-t.get(a))}
+    tampil(R.flatMap(r=>r[1]));if(st.s==="nama")R.sort((a,b)=>nama(1)(a[0],b[0]));if(st.s==="qty"){const t=new Map(R.map(r=>[r,r[1].reduce((s,l)=>s+l[2],0)]));R.sort((a,b)=>t.get(b)-t.get(a))}
     return alat("Cari kode, nama, barcode, atau kode lokasi",urut(d.z),"Semua area")+
       stats([["Item",nf(R.length),"",kS("nama")],["Lokasi terisi",nf(ls.size),"",kG("lok")],["Qty di WMS",nf(tq),"",kS("qty")]])+(st.g==="lok"?perLok(d,R):
       daftar(R,([x,L])=>`<li><button data-no="${esc(x[0])}"><span><b>${esc(x[1])}</b><span class="m">${esc(x[0])} · ${esc(tc(d.c[x[2]]))}</span></span><span class="q"><b>${nf(L.reduce((s,l)=>s+l[2],0))}</b> ${esc(d.u[x[3]])}</span><span class="locs">${L.slice(0,8).map(l=>locB(d,l)).join("")}${L.length>8?`<span class="loc">+${L.length-8} lokasi</span>`:""}</span></button></li>`,"item"+(st.s==="nama"?", urut nama A–Z":st.s==="qty"?", urut qty terbanyak":"")))+
@@ -176,7 +184,7 @@ const V={
     const R=d.r.filter(x=>F[st.f](x)&&(!st.c||x[6]===+st.c)&&cari(q,x[0],x[7],x[8],x[11],d.p[x[5]]));
     R.sort((a,b)=>st.f?(b[1]<a[1]?-1:b[1]>a[1]?1:0):(a[1]<b[1]?-1:a[1]>b[1]?1:0));
     if(st.s==="sisa")R.sort((a,b)=>b[10]-b[9]-a[10]+a[9]);if(st.s==="lama")R.sort((a,b)=>(a[1]||"9")<(b[1]||"9")?-1:(a[1]||"9")>(b[1]||"9")?1:0);
-    const lama=R.length?R.reduce((m,x)=>x[1]&&x[1]<m?x[1]:m,"9999"):"";
+    tampil(R);const lama=R.length?R.reduce((m,x)=>x[1]&&x[1]<m?x[1]:m,"9999"):"";
     return alat("Cari kode, nama item, no TR, atau catatan",urut(d.c),"Semua kategori")+chips([["",`Belum dikirim (${nf(n(""))})`],["nota",`Untuk nota pelanggan (${nf(n("nota"))})`],["kurang",`Dikirim kurang (${nf(n("kurang"))})`],["kirim",`Sudah dikirim (${nf(n("kirim"))})`],["batal",`Batal (${nf(n("batal"))})`]])+
       stats([["Baris item",nf(R.length),"",kS("semua")],["No TR",nf(new Set(R.map(x=>x[0])).size),"",kG("tr")],["Qty belum dikirim",nf(R.reduce((s,x)=>s+x[10]-x[9],0)),"dari order "+nf(R.reduce((s,x)=>s+x[10],0)),kS("sisa")],["Order terlama",R.length?fd(lama):"–","",kS("lama")]])+(st.g==="tr"?perTR(R):
       daftar(R,x=>`<li><button data-no="${esc(x[7])}"><span><b>${esc(x[8])}</b><span class="m">${esc(x[7])} · ${esc(x[0])}</span><span class="m">${stB(d,x)} Order ${fd(x[1])}${x[2]?` · dikirim ${fd(x[2])}`:""}</span>${x[11]?`<span class="m">Catatan: ${esc(x[11])}</span>`:""}</span><span class="q"><b>${nf(st.f==="kirim"?x[9]:x[10]-x[9])}</b><span class="m">${st.f==="kirim"?"dikirim":st.f==="kurang"?"kurang":"sisa"}, order ${nf(x[10])}</span></span></button></li>`,"baris"+(st.s==="sisa"?", urut qty belum dikirim terbanyak":st.s==="lama"?", urut order terlama":"")))+
@@ -259,13 +267,14 @@ function draw(){
   const s=A.sets[dk];$("navT").textContent=P[k].t;document.title=P[k].t+" · Inventory";$("navIc").innerHTML=svg(P[k].i);
   $("navS").textContent=k==="update"?"Team Leader sampai Manager":D[dk]&&!segar(dk)?(ER[dk]?"Belum bisa diperbarui, menampilkan data tersimpan":"Memperbarui data…"):s?"Data per "+ft(s.meta.t)+(SALES.offline?" · offline":""):"Belum ada data";
   const e=document.activeElement,id=e&&/^(q|kat|z|v|h)$/.test(e.id)?e.id:"",pos=id==="q"?e.selectionStart:0;
-  $("main").innerHTML=k==="update"||D[dk]?V[k]():ER[dk]?`<p class="nodata">Gagal memuat data: ${esc(ER[dk])}</p>`:s?`<p class="nodata">Memuat data…</p>`:`<p class="nodata">Data belum dimasukkan.</p>`+src(dk);
+  const an=k!=="update"&&A.atas,siap=an&&D[dk]&&AI.siap(k),an1=an&&AN.aktif(k),nunggu=()=>{const g=AI.perlu.find(x=>ER[x]);return `<p class="${g?"note err":"nodata"}">${g?"Sebagian data gagal dimuat: "+esc(ER[g]):"Menyiapkan analisa…"}</p>`};
+  $("main").innerHTML=k==="analisa"&&!A.atas?`<p class="nodata">Analisa Inventory hanya untuk Team Leader ke atas.</p>`:an&&(k==="analisa"||siap)&&(k==="analisa"||an1)?(siap?AN.strip(k)+AN.halaman(k):nunggu())+src(dk):k==="update"||D[dk]?(siap?AN.strip(k):"")+V[k]():ER[dk]?`<p class="nodata">Gagal memuat data: ${esc(ER[dk])}</p>`:s?`<p class="nodata">Memuat data…</p>`:`<p class="nodata">Data belum dimasukkan.</p>`+src(dk);
   const tb=$("main").querySelector(".tabs"),ta=tb&&tb.querySelector("[aria-current]");if(ta)tb.scrollLeft=ta.offsetLeft-tb.offsetLeft-60;
   if(id&&$(id)){$(id).focus();if(id==="q")$(id).setSelectionRange(pos,pos)}
   if(open)sheet(open);
 }
 async function ambil(){const k=cur(),dk=P[k].k||k;if(k==="update")return draw();draw();await load(dk);draw();
-  await Promise.all(["stok","lokasi","transfer"].filter(x=>!segar(x)).map(load));if(cur()!=="update")draw();buka1()}
+  await Promise.all(["stok","lokasi","transfer",...(A.atas?["jual","replen","newitem"]:[])].filter(x=>!segar(x)).map(load));if(cur()!=="update")draw();buka1()}
 /* alamat #stok/<kode item>: langsung membuka rincian item (dari Analisa Pareto dan laporan Sales Center) */
 const buka1=()=>{const no=cur()==="stok"&&rute()[1];if(no)sheet(decodeURIComponent(no))};
 const main=$("main");let tm;const keDaftar=()=>{const e=main.querySelector(".count");if(e)e.scrollIntoView()};
@@ -275,6 +284,7 @@ main.addEventListener("click",e=>{const r=e.target.closest("tr[data-z]");if(r){s
   if(b.dataset.no!==undefined){dari=b.dataset.no;sheet(dari)}
   else if(b.dataset.set){st[b.dataset.set]=b.dataset.val;st.lim=50;if(b.dataset.ke)location.hash="replenishment/"+b.dataset.ke;else draw()}
   else if(b.dataset.cari!==undefined){Object.assign(st,{q:b.dataset.cari,g:"",lim:50});draw();keDaftar()}
+  else if(b.closest("[data-an]"))return;
   else if(b.closest(".stats")){const x=b.dataset,lagi=b.getAttribute("aria-pressed")==="true";
     if(x.f!==undefined)Object.assign(st,{f:lagi?"":x.f,g:""});else if(x.g)st.g=lagi?"":x.g;else Object.assign(st,{s:lagi?"":x.s,g:""});st.lim=50;draw();keDaftar()}
   else if(b.dataset.f!==undefined){st.f=b.dataset.f;st.lim=50;draw()}

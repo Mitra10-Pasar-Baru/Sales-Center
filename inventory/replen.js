@@ -26,7 +26,7 @@ window.REPLEN = ({ esc, tc, nf, rp, fd, st, kartu }) => {
   const kF = v => `data-f="${v}" aria-pressed="${st.f === v}"`, kS = v => `data-s="${v}" aria-pressed="${st.s === v}"`;
   const perJual = R => { if (D.j && st.s === 'jl') R.sort((a, b) => b.jl - a.jl); };
   const chips = a => `<div class="chips">${a.map(([v, l]) => `<button data-f="${v}" aria-pressed="${st.f === v}">${l}</button>`).join('')}</div>`;
-  const daftar = (R, row) => `<p class="count">${nf(R.length)} item${st.s === 'jl' ? ', urut penjualan terbesar' : st.s === 'nilai' ? ', urut nilai kelebihan terbesar' : ''}</p>` + (R.length ? `<ul class="list">${R.slice(0, st.lim).map(x => `<li><button data-no="${esc(x.no)}">${row(x)}</button></li>`).join('')}</ul>${R.length > st.lim ? `<button class="more" data-more>Tampilkan ${nf(Math.min(100, R.length - st.lim))} lagi</button>` : ''}` : '<p class="nodata">Tidak ada item yang cocok dengan filter ini.</p>');
+  let LR = null; const daftar = (R, row) => (LR = R, 0) || `<p class="count">${nf(R.length)} item${st.s === 'jl' ? ', urut penjualan terbesar' : st.s === 'nilai' ? ', urut nilai kelebihan terbesar' : ''}</p>` + (R.length ? `<ul class="list">${R.slice(0, st.lim).map(x => `<li><button data-no="${esc(x.no)}">${row(x)}</button></li>`).join('')}</ul>${R.length > st.lim ? `<button class="more" data-more>Tampilkan ${nf(Math.min(100, R.length - st.lim))} lagi</button>` : ''}` : '<p class="nodata">Tidak ada item yang cocok dengan filter ini.</p>');
   const saring = (A, F) => ({ R: A.filter(F[st.f] || F['']), n: k => nf(A.filter(F[k]).length) });
 
   const V = {
@@ -78,7 +78,7 @@ window.REPLEN = ({ esc, tc, nf, rp, fd, st, kartu }) => {
   };
   const opt = (v, l, s) => `<option value="${esc(v)}"${String(s) === String(v) ? ' selected' : ''}>${esc(l)}</option>`;
   function halaman(d, sub) {
-    data(d); const vs = [...new Set(I.map(x => x.vd))].sort();
+    data(d); LR = null; const vs = [...new Set(I.map(x => x.vd))].sort();
     return `<nav class="tabs" aria-label="Bagian report">${TB.map(([k, l]) => `<a href="#replenishment${k ? '/' + k : ''}"${k === sub ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
     <div class="filters"><input type="search" id="q" placeholder="Cari kode, nama, brand" aria-label="Cari kode, nama, brand" value="${esc(st.q)}" autocomplete="off"><select id="z" aria-label="Zona">${opt('', 'Semua zona', st.z)}${[1, 2, 3, 4, 5].map(z => opt(z, 'Zona ' + z, st.z)).join('')}</select><select id="v" aria-label="Vendor">${opt('', 'Semua vendor', st.v)}${vs.map(v => opt(v, tc(v), st.v)).join('')}</select><select id="h" aria-label="Hari order">${opt('', 'Semua hari order', st.h)}${[1, 2, 3, 4, 5, 6, 7].map(h => opt(h, HR[h], st.h)).join('')}</select></div>` +
       (D.np ? '' : '<p class="note warn">Data penjualan item belum ada, jadi item pareto belum bisa ditentukan. Unggah Salper MTD di menu Sales Center.</p>') + V[sub]() +
@@ -99,5 +99,5 @@ window.REPLEN = ({ esc, tc, nf, rp, fd, st, kartu }) => {
       x.ov > 0 && ['Qty lebih', nf(x.ov), [['Stok', nf(x.q)], ['Stok maksimum', nf(x.mx)], ['Qty lebih menurut ERP', nf(x.ov)]]], x.ov > 0 && D.v && ['Nilai kelebihan', rp(x.ovv), [['Qty lebih', nf(x.ov)], ['Modal per unit', rp(x.ovv / x.ov)], ['Nilai kelebihan', rp(x.ovv)]]]].filter(Boolean);
     return `<p class="note warn" style="margin-top:0">${esc(n)}</p><div class="lv" role="img" aria-label="Stok ${x.q}, titik order ${x.rop}, maksimum ${x.mx}"><i style="width:${p(x.q)}%"></i>${lab(x.rop, 'Titik order', 'top:-26px')}${lab(x.mx, 'Maksimum', 'top:19px')}</div>${kartu(kv)}<h3>Stok dan WMS terakhir</h3>`;
   }
-  return { halaman, rinci, TB, info: no => IX.get(no) };
+  return { semua: d => { data(d); return I; }, tampil: () => new Set((LR || I.filter(cocok)).map(x => x.no)), halaman, rinci, TB, info: no => IX.get(no) };
 };
