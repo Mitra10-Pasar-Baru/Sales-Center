@@ -40,8 +40,10 @@ dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`.
 - **Data tidak ada di repo ini.** Halaman membaca data dari database toko (Supabase yang sama dengan Aplikasi Absensi) lewat fungsi
   `sales_access`, `sales_get`, `sales_upload` (`aplikasi-sales/sb.js`), setelah login Aplikasi Absensi.
 - **Hak akses** (dijaga di database, fungsi `sales_scope_`): Manager, Store Manager, HR dan TL Sales tanpa zona melihat semua;
-  karyawan Sales dengan zona ZONA 1–5 (TL maupun staff) hanya melihat zonanya; staff Sales lain hanya datanya sendiri; bagian lain tidak bisa membuka.
-  Di Aplikasi Sales, staff terkunci pada namanya sendiri.
+  Team Leader Sales dengan ZONA 1–5 hanya melihat zonanya; bagian lain tidak bisa membuka.
+- **Staff Sales** (cakupan `self`, migrasi `0093_batas_sales`) hanya menerima penjualan dan notanya sendiri, brand yang dipegang, serta angka total kategori dan zonanya (baris kategori `k: "*"` = jumlah zona).
+  Salesperson Private Brand menerima item Private Brand di kategorinya. Peringkat dikirim sebagai `urut: [peringkat, jumlah orang]` tanpa nama rekan; penjual lain di rincian invoice menjadi "Salesperson lain". Inventory tidak dibatasi.
+  Akun dicocokkan ke data target lewat NIK, lalu nama lengkap dan zona (`sales_saya_`). Tampilan pribadinya ada di bagian "tampilan salesperson" di `laporan.html`; sub menu bertanda `untuk` di `links.js` hanya tampil bagi jenis salesperson itu.
 - **Update data**: tombol "Update" di bawah tiap sub menu (atau `aplikasi-sales/laporan.html#update`), khusus Team Leader, Manager dan Store Manager.
   File Excel dibaca di browser (`aplikasi-sales/olah.js` + SheetJS) lalu disimpan ke database bersama nama file sumbernya:
   KPI New Concept (target, harian, laporan), Sales Detail Report (riwayat penjualan item 3 bulan), Report Outstanding Nota Penjualan (nota),
@@ -57,7 +59,7 @@ dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`.
   invoice dan MIPRO juga dihitung dari Salper MTD dengan rumus KPI (disimpan di kolom berakhiran 2, tanda `s2.ext`).
   Insentif MIPRO: salesperson dan kasir 10/15/20% (`MIPRO_INS`), SM/DSM 3/6% dari total toko dibagi rata ke penerima di `MIPRO_SM_DAPAT` (`MIPRO_SM`, hanya dikirim ke akun SM/DSM).
 - **Rincian invoice** (migrasi `0077_struk_rincian`): unggahan Salper MTD juga menyimpan baris struk (`struk_simpan`; tabel `struk_baris`, `struk_item`, `struk_bulan`, 3 bulan terakhir, tanpa nomor member).
-  Isinya nomor invoice, item per salesperson, serta penjualan harian per brand, PB dan MIPRO. `struk_get(bulan)` mengikuti hak akses: akun ber-zona mendapat barang kategori zonanya dan penjualan timnya, staff tanpa zona hanya penjualannya sendiri, akun Project tidak.
+  Isinya nomor invoice, item per salesperson, serta penjualan harian per brand, PB dan MIPRO. `struk_get(bulan)` mengikuti hak akses: Team Leader ber-zona mendapat barang kategori zonanya dan penjualan timnya, staff mendapat penjualannya sendiri dan brand yang dipegang, akun Project tidak.
   Di `laporan.html`, `rinB(cakupan, saring, hari)` menyisipkan kartunya dan `xSheet` membuka panel `x:`. Data diambil sekali saat panel pertama dibuka, lalu disimpan di HP.
 - File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.
 
@@ -121,7 +123,7 @@ Daftar semua file beserta tanggal terakhirnya tampil di `aplikasi-sales/laporan.
   Bulan yang lebih lama dihapus otomatis (`item_pangkas_`). File stok dengan *Stock Date* lebih lama dari stok terkini hanya masuk riwayat.
 - `pareto_get(src, dim, key, zona)` menghitung kelas per brand (master brand), kategori atau zona: A = item teratas sampai 80% nilai kelompok, B sampai 95%, C sisanya.
   Sales memakai nilai jual 3 bulan tanpa PPN, inventory memakai nilai stok (harga modal) terakhir. Kategori Miscellaneous tidak ikut.
-- Akses: pareto sales mengikuti hak akses Sales Center (akun ber-zona hanya zonanya). Pareto stok untuk semua karyawan, nilai rupiahnya hanya HR, Manager dan Store Manager.
+- Akses: pareto sales mengikuti hak akses Sales Center (Team Leader ber-zona hanya zonanya, staff hanya item miliknya). Pareto stok untuk semua karyawan, nilai rupiahnya hanya HR, Manager dan Store Manager.
 - Data menu Stok Aplikasi Sales (`sales_data` key `stok`) disusun server (`item_susun_stok_`) setiap kali stok atau penjualan item diunggah. Migrasi: `0071_pareto_item_bulanan`, `0073_stok_per_tanggal`.
 - **Unduh action plan** (`aplikasi-sales/aksi.js`, migrasi `0075_aksi_zona`): Excel per zona berisi item kelas A yang stoknya kosong dan item tidak laku, dengan saran aksi dan kolom PIC, Status, Catatan.
   `aksi_get(zona)` hanya untuk Team Leader ber-zona (zonanya sendiri), Manager, Store Manager dan HR. Nilai stok rupiah hanya ada di file semua zona, supaya file zona aman dibagikan ke Team Leader. Kelas A dihitung se-toko per brand, jadi jumlahnya bisa sedikit beda dari layar akun ber-zona.

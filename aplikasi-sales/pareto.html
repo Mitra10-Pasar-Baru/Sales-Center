@@ -112,7 +112,8 @@ async function unduhAksi(){
   try{const h=await AKSI.unduh(zAksi());UN={msg:`${h.nama} terunduh: ${nf(h.a)} item terlaris yang stoknya kosong, ${nf(h.t)} item tidak laku.`}}
   catch(e){UN={gagal:1,msg:e.net?"Tidak ada koneksi internet. Coba lagi saat sinyal ada.":e.message}}
   draw()}
-SALES.access().then(a=>{if(a.role!=="staff"&&/^(all|zone)$/.test(a.scope)){AK={zone:a.scope==="zone"?a.zone:"",nilai:!/^(staff|team_leader)$/.test(a.role)};draw()}}).catch(()=>{/* bukan tim sales: tanpa tombol */});
+let SELF=false;
+SALES.access().then(a=>{SELF=a.scope==="self";if(SELF)draw();if(a.role!=="staff"&&/^(all|zone)$/.test(a.scope)){AK={zone:a.scope==="zone"?a.zone:"",nilai:!/^(staff|team_leader)$/.test(a.role)};draw()}}).catch(()=>{/* bukan tim sales: tanpa tombol */});
 
 const isi=()=>st.g?D.r.filter(x=>tc(x[2]).toLowerCase().includes(st.g)):D.r;
 const saring=()=>{const q=st.q.toLowerCase().split(/\s+/).filter(Boolean);return isi().map((x,i)=>[x,i]).filter(([x])=>(!st.f||(st.f==="r"?risk(x):x[5]===st.f))&&q.every(w=>(x[0]+" "+x[1]+" "+x[2]).toLowerCase().includes(w)))};
@@ -147,7 +148,7 @@ function draw(){
   $("main").innerHTML=(r.key?"":`<div class="seg" role="group" aria-label="Kelompok">${Object.keys(DIM).map(d=>`<button data-d="${d}" aria-pressed="${r.dim===d}">${DIM[d]}</button>`).join("")}</div>`)+
     (r.dim!=="zona"&&!(r.key&&r.dim==="kategori")&&!(siap&&D.kunci)?`<div class="chips" role="group" aria-label="Zona"><button data-z="" aria-pressed="${!st.z}">Semua zona</button>${Object.keys(ZL).map(z=>`<button data-z="${z}" aria-pressed="${st.z===z}">${tc(z)}</button>`).join("")}</div>`:"")+
     (r.key||r.dim==="brand"?`<input type="search" id="q" placeholder="${r.key?"Cari kode, nama, atau brand":"Cari brand"}" aria-label="Cari" value="${esc(st.q)}" autocomplete="off">`:"")+
-    kartuAksi()+(!D?`<p class="nodata">Memuat data…</p>`:D.kosong?`<p class="nodata">Data penjualan item dan stok belum diunggah.</p>`:(!D.r.length&&!r.key?`<p class="nodata">${S?"Penjualan item belum diunggah. Unggah Salper MTD di menu Sales Center.":"Stok belum diunggah. Unggah Stock Qty and Value di menu Inventory."}</p>`:r.key?rinci():ringkas())+sumber());
+    kartuAksi()+(!D?`<p class="nodata">Memuat data…</p>`:D.kosong?`<p class="nodata">Data penjualan item dan stok belum diunggah.</p>`:(!D.r.length&&!r.key?`<p class="nodata">${S&&D.kunci?"Belum ada penjualan item dalam 3 bulan terakhir."+(SELF?" Yang tampil hanya item brand Anda, atau Private Brand di kategori Anda.":""):S?"Penjualan item belum diunggah. Unggah Salper MTD di menu Sales Center.":"Stok belum diunggah. Unggah Stock Qty and Value di menu Inventory."}</p>`:r.key?rinci():ringkas())+sumber());
   if(fo&&$("q")){$("q").focus();$("q").setSelectionRange(pos,pos)}
 }
 async function muat(){

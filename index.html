@@ -386,7 +386,10 @@ window.startApp = (function(){
   // Sub menu bertanda atas:true (mis. Status Data) hanya ditampilkan untuk Team Leader ke atas; isinya tetap dijaga database.
   const bolehAtas = () => { if (POV.kini()) { const a = POV.akses(); return !!(a && a.ok && a.role !== 'staff'); } try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return !!(c && c.atas && s && s.user && c.u === s.user.id); } catch(e){ return false; } };
   // Akun tamu: menu yang punya isi bertanda tamu:true (Absensi) hanya menampilkan isi itu; karyawan tidak melihatnya.
-  const tampil = m => tamu() && m.items.some(i => i.tamu) ? m.items.filter(i => i.tamu) : m.items.filter(i => !i.tamu && (!i.atas || bolehAtas()));
+  // Salesperson: sub menu bertanda untuk:"brand" (Master Brand) tidak tampil bagi salesperson Private Brand, dan sebaliknya untuk:"pb".
+  const jenisS = a => a && a.scope === 'self' ? (a.t === 'PB' ? 'pb' : a.t === 'SPP' ? 'brand' : '') : '';
+  const jenis = () => { if (POV.kini()) return jenisS(POV.akses()); try { const c = JSON.parse(localStorage.getItem('sc-akses') || 'null'), s = session(); return c && s && s.user && c.u === s.user.id && c.jenis || ''; } catch(e){ return ''; } };
+  const tampil = m => { if (tamu() && m.items.some(i => i.tamu)) return m.items.filter(i => i.tamu); const j = jenis(); return m.items.filter(i => !i.tamu && (!i.atas || bolehAtas()) && !(i.untuk && j && i.untuk !== j)); };
   // Akun tamu (hanya melihat, bukan karyawan). Isi data tetap dijaga database.
   const TAMU = '@tamu.mitra10pb.app';
   const tamu = () => { const s = session(); return !!(s && s.user && String(s.user.email || '').endsWith(TAMU)); };
@@ -1001,7 +1004,7 @@ window.startApp = (function(){
   // Hasil cek terakhir akun ini diingat di HP supaya menu langsung terbuka (juga saat sinyal putus). Isi data tetap dijaga database.
   const AKSES = 'sc-akses', uidNow = () => { const s = session(), p = POV.kini(); return p ? 'pov:' + p.id : s && s.user && s.user.id || ''; };
   const isMgrA = a => !!a.tamu || a.role === 'manager' || a.role === 'store_manager' || (a.role === 'team_leader' && (a.scope === 'zone' || a.scope === 'project'));
-  function ingat(a){ if (POV.kini()) { POV.setAkses(a); return; } try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a), atas: a.role !== 'staff' })); else localStorage.removeItem(AKSES); } catch(e){} }
+  function ingat(a){ if (POV.kini()) { POV.setAkses(a); return; } try { if (a && a.ok) localStorage.setItem(AKSES, JSON.stringify({ u: uidNow(), mgr: isMgrA(a), atas: a.role !== 'staff', jenis: jenisS(a) })); else localStorage.removeItem(AKSES); } catch(e){} }
   function gate(m){
     if (!m.access || salesOk) return false;
     const g = gen;
