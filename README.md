@@ -73,6 +73,8 @@ dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`.
   (Category ALL, satu tanggal). Pareto = item penyumbang 80% penjualan 3 bulan (`item_jual`) di antara item file itu, dihitung `inv_replen_` saat dibaca.
   Nilai kelebihan dan penjualan (rupiah) hanya untuk HR, Manager dan Store Manager. Kolom *Over Stock Value* dari ERP dikalikan total nilai stok, bukan harga per unit,
   jadi dikoreksi saat diunggah (`inv_replen_nilai_`); bila ERP sudah benar, nilainya dipakai apa adanya. Migrasi: `0072_replenishment`.
+- **New Item** (`inventory/#new-item`, `inventory/newitem.js`): new item yang sudah/belum terdisplay atau stoknya kosong. Penanda New Item dari file `ABCD Class` (.csv pemisah `|`, key `newitem`), stok dan lokasi dari dua file di atas.
+  Sudah display = ada qty di lokasi WMS berawalan `D`. Qty terjual tidak dikirim ke staff. File itu tidak memuat tanggal laporan dan hanya berisi item yang sudah pernah masuk toko. Migrasi: `0095_new_item`.
 
 ## Menu ODOL (folder `odol/`)
 One Day One Location: tim sales memotret bangunan yang sedang dibangun, titik GPS dan waktunya tercatat otomatis, lalu Team Leader menindaklanjuti.
