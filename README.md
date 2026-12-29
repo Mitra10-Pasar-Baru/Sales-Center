@@ -63,6 +63,15 @@ dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`.
   Di `laporan.html`, `rinB(cakupan, saring, hari)` menyisipkan kartunya dan `xSheet` membuka panel `x:`. Data diambil sekali saat panel pertama dibuka, lalu disimpan di HP.
 - File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.
 
+## Simulasi Kasir (folder `simulasi/`)
+Perkiraan total belanja seperti di POS: cari barang, isi qty, pilih metode bayar dan bank. Hasilnya estimasi, harga final di kasir.
+- **Hak akses**: masa uji, hanya Team Leader ke atas (dijaga di `harga_get`, tanpa akun tamu). Go live untuk staff: hapus syarat itu lewat migrasi baru dan tanda `atas`/`karyawan` di `links.js`.
+- **Harga**: file `Report Net Sales Price` (satu file per kategori, Item dikosongkan), diunggah di bagian "Data harga" halaman itu oleh Team Leader, Manager atau Store Manager. Disimpan di tabel `harga_data`, dibaca lewat `harga_get`, tidak ada di repo ini. Migrasi: `0097_harga_simulasi`. Barcode diambil dari Report Stock Warehouse By Location.
+- **Promo bank**: `simulasi/promo-bayar.js`, diisi ulang setiap bulan dari booklet (termasuk daftar `bulan`). Dihitung dari total setelah diskon barang.
+- **Selisih**: report membulatkan diskon ke 2 desimal, jadi total bisa beda sampai 0,005% harga normal; batasnya ditampilkan. Item dengan dua harga memakai yang lebih tinggi dan diberi tanda. Harga hanya untuk member.
+- **Promo bersyarat**: Multi Buy dihitung menurut qty (kolom NB Promo). Mix & Max dan Total Discount Offer syaratnya tidak ada di report, jadi dihitung tanpa promo sampai pengguna memilih "syarat terpenuhi".
+- **Uji**: `node simulasi/uji.js [file report]`, termasuk contoh struk POS 29 Des 2026.
+
 ## Menu INVENTORY (folder `inventory/`)
 - **Stock Terupdate**, **Lokasi WMS**, **Outstanding** (transfer dari DC). Ketuk satu item untuk melihat stok, lokasi, dan transfernya sekaligus.
 - **Data tidak ada di repo ini.** Disimpan di tabel `inv_data` (Supabase) dan dibaca lewat fungsi `inv_access`, `inv_get`, `inv_upload` setelah login Aplikasi Absensi.
