@@ -391,13 +391,14 @@ function msg(t,p){
   return `Halo Koordinator Delivery, mohon jadwal kirim nota ${o.np} a.n. ${o.cu}. Janji kirim ${pd}.${o.cm?" Catatan: "+o.cm:""} Terima kasih.`;
 }
 /* ---------- performance math (real data) ---------- */
+const BT="Belum ada target";
 function perf(p,D){
-  const A=MO.arr(p),done=D-1,ach=A.slice(0,done).reduce((a,b)=>a+b,0),g=MO.tg(p)||1,left=MO.days-D+1;
-  const rem=Math.max(0,g-ach),perDay=rem/left,elapsed=done/MO.days,pct=ach/g;
+  const A=MO.arr(p),done=D-1,ach=A.slice(0,done).reduce((a,b)=>a+b,0),g=MO.tg(p),nt=!g,left=MO.days-D+1;
+  const rem=Math.max(0,g-ach),perDay=rem/left,elapsed=done/MO.days,pct=nt?null:ach/g;   // nt = belum ada target: belum ada di file KPI bulan itu
   const rate=done?ach/done:0,proj=ach+rate*left;
   const yAch=done?A[done-1]:0,yT=done?Math.max(0,g-(ach-yAch))/(left+1):0;
-  const status=pct>=elapsed?["Sesuai jalur","p-good"]:pct>=elapsed*.9?["Sedikit tertinggal","p-warn"]:["Tertinggal","p-bad"];
-  return {done,ach,g,left,rem,perDay,elapsed,pct,rate,proj,yAch,yT,status,base:g/MO.days};
+  const status=nt?[BT,"p-mute"]:pct>=elapsed?["Sesuai jalur","p-good"]:pct>=elapsed*.9?["Sedikit tertinggal","p-warn"]:["Tertinggal","p-bad"];
+  return {nt,done,ach,g,left,rem,perDay,elapsed,pct,rate,proj,yAch,yT,status,base:g/MO.days};
 }
 
 /* ---------- state ---------- */
@@ -435,57 +436,60 @@ function frame(){
 /* data sudah berisi penjualan hari ini: target yang ditampilkan untuk besok */
 const BSK=()=>new Date(MO.y,MO.m,S.D)>new Date(),hIni=()=>BSK()?"besok":"hari ini",hLalu=()=>BSK()?"hari ini":"kemarin",kap=s=>s[0].toUpperCase()+s.slice(1);
 /* ---------- views ---------- */
+const ntHero=P=>`<div class="card hero" data-msg="kpi:1" role="button" tabindex="0" aria-haspopup="dialog"><div class="lab">Penjualan bulan ini</div>
+   <div class="big">${rpS(P.ach)}</div>
+   <div class="row"><span><b>${BT}</b> untuk ${esc(MO.lab)}: nama ini belum ada di file KPI. Penjualan tetap dihitung.</span></div></div>`;
 function viewHome(p,P,T,st){
   const fu=T.filter(t=>t.need&&!fuT(t.id)).length,low=st.filter(x=>x.cls==="A"&&isLow(x)).length;
   const last=P.done?`${kap(hLalu())} terjual <b>${rpS(P.yAch)}</b> dari target harian ${rpS(P.yT)}`:"Hari pertama bulan ini";
   const D=S.D;
   return `<div class="g2"><div>
-  <div class="card hero" data-msg="kpi:2" role="button" tabindex="0" aria-haspopup="dialog"><div class="lab">Target jual ${hIni()}, ${esc(dlab(D))}</div>
+  ${P.nt?ntHero(P):`<div class="card hero" data-msg="kpi:2" role="button" tabindex="0" aria-haspopup="dialog"><div class="lab">Target jual ${hIni()}, ${esc(dlab(D))}</div>
    <div class="big">${rp(P.perDay)}</div>
-   <div class="row"><span>Sisa <b>${P.left} hari</b> sampai ${MO.days} ${MO.lab} (termasuk ${hIni()})</span><span>${last}</span></div></div>
+   <div class="row"><span>Sisa <b>${P.left} hari</b> sampai ${MO.days} ${MO.lab} (termasuk ${hIni()})</span><span>${last}</span></div></div>`}
   <div class="kpis">
-   <button type="button" class="kpi" data-msg="kpi:0" aria-haspopup="dialog"><span>Target bulan</span><b class="num">${rpS(P.g)}</b><small>${esc(ZN[p.z])} · ${esc(tc(p.k))}</small></button>
-   <button type="button" class="kpi" data-msg="kpi:1" aria-haspopup="dialog"><span>Tercapai s.d. ${D>1?dlab(D-1,{day:"numeric",month:"short"}):"-"}</span><b class="num">${rpS(P.ach)}</b><small>${pc(P.pct)} dari target</small></button>
-   <button type="button" class="kpi" data-msg="kpi:2" aria-haspopup="dialog"><span>Sisa target</span><b class="num">${rpS(P.rem)}</b><small>awal bulan ${rpS(P.base)}/hari</small></button>
-   <button type="button" class="kpi" data-msg="kpi:3" aria-haspopup="dialog"><span>Proyeksi akhir bulan</span><b class="num">${pc(P.proj/P.g)}</b><small>kalau ritme tetap</small></button>
+   <button type="button" class="kpi" data-msg="kpi:0" aria-haspopup="dialog"><span>Target bulan</span><b class="num">${P.nt?"Belum ada":rpS(P.g)}</b><small>${esc(ZN[p.z])} · ${esc(tc(p.k))}</small></button>
+   <button type="button" class="kpi" data-msg="kpi:1" aria-haspopup="dialog"><span>Tercapai s.d. ${D>1?dlab(D-1,{day:"numeric",month:"short"}):"-"}</span><b class="num">${rpS(P.ach)}</b><small>${P.nt?"rata-rata "+rpS(P.rate)+"/hari":pc(P.pct)+" dari target"}</small></button>
+   <button type="button" class="kpi" data-msg="kpi:2" aria-haspopup="dialog"><span>Sisa target</span><b class="num">${P.nt?"–":rpS(P.rem)}</b><small>${P.nt?BT.toLowerCase():`awal bulan ${rpS(P.base)}/hari`}</small></button>
+   <button type="button" class="kpi" data-msg="kpi:3" aria-haspopup="dialog"><span>Proyeksi akhir bulan</span><b class="num">${P.nt?rpS(P.proj):pc(P.proj/P.g)}</b><small>kalau ritme tetap</small></button>
   </div>
-  <div class="card" data-msg="pos" role="button" tabindex="0" aria-haspopup="dialog"><h3>Posisi bulan ini <span class="pill ${P.status[1]}">${P.status[0]}</span><small>Garis hitam = posisi waktu (${pc(P.elapsed)} bulan sudah lewat)</small></h3>
+  ${P.nt?"":`<div class="card" data-msg="pos" role="button" tabindex="0" aria-haspopup="dialog"><h3>Posisi bulan ini <span class="pill ${P.status[1]}">${P.status[0]}</span><small>Garis hitam = posisi waktu (${pc(P.elapsed)} bulan sudah lewat)</small></h3>
    <div class="bar"><i style="width:${Math.min(100,P.pct*100)}%"></i><u style="left:${P.elapsed*100}%"></u></div>
-   <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-top:6px"><span>${pc(P.pct)} tercapai</span><span>${P.pct>=P.elapsed?"lebih "+rpS(P.ach-P.g*P.elapsed)+" dari jalur":"kurang "+rpS(P.g*P.elapsed-P.ach)+" dari jalur"}</span></div></div>
+   <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-top:6px"><span>${pc(P.pct)} tercapai</span><span>${P.pct>=P.elapsed?"lebih "+rpS(P.ach-P.g*P.elapsed)+" dari jalur":"kurang "+rpS(P.g*P.elapsed-P.ach)+" dari jalur"}</span></div></div>`}
   </div><div>
   <div class="sect"><span>Perlu tindakan hari ini</span></div>
   <button class="alert" data-go="trx"><b style="color:var(--bad)">${fu}</b><div>Transaksi perlu follow up<small>${OS?"Lewat janji kirim, barang belum siap, atau nota lama":"Memuat data transaksi…"}</small></div>›</button>
   <button class="alert" data-go="stok"><b style="color:var(--warn)">${low}</b><div>Item pareto A habis / menipis<small>${STK?"Habis, minus, atau cukup &lt; 7 hari · stok "+esc(STK.d||""):"Memuat data stok…"}</small></div>›</button>
-  <button class="alert" data-go="tgt"><b style="color:var(--acc)">${rankOf(p,S.D).r}</b><div>Peringkat di ${esc(ZN[p.z])} dari ${rankOf(p,S.D).n} orang<small>Lihat detail target &amp; kalkulator</small></div>›</button>
+  ${P.nt?"":`<button class="alert" data-go="tgt"><b style="color:var(--acc)">${rankOf(p,S.D).r}</b><div>Peringkat di ${esc(ZN[p.z])} dari ${rankOf(p,S.D).n} orang<small>Lihat detail target &amp; kalkulator</small></div>›</button>`}
   <div class="card" style="margin-top:4px"><h3>Item pareto A yang ready<small>Paling laku di brand Anda dan stoknya ada</small></h3>
    ${st.filter(x=>x.cls==="A"&&x.st==="Ready").slice(0,4).map(x=>`<div class="sku" data-msg="it:${esc(x.code)}" role="button" tabindex="0"><div><div class="nm">${esc(x.nm)}</div><div class="meta">${esc(x.code)}${x.pr?" · ± "+rp(x.pr/1000):""}</div></div><div class="st"><b class="num">${qf(x.q)}</b><span class="meta">${esc(x.uom)}</span></div></div>`).join("")||`<div class="meta">${STK?"Belum ada item A yang ready.":"Memuat data stok…"}</div>`}
   </div></div></div>`;
 }
 function rankOf(p,D){
   if(SELF)return {list:[{x:p,pct:perf(p,D).pct}],r:MO.ur?MO.ur[0]:"–",n:MO.ur?MO.ur[1]:"–"};
-  const peers=DATA.filter(x=>x.z===p.z).map(x=>({x,pct:perf(x,D).pct})).sort((a,b)=>b.pct-a.pct);
-  return {list:peers,r:peers.findIndex(o=>o.x===p)+1,n:peers.length};
+  const peers=DATA.filter(x=>x.z===p.z&&MO.tg(x)).map(x=>({x,pct:perf(x,D).pct})).sort((a,b)=>b.pct-a.pct);
+  return {list:peers,r:peers.findIndex(o=>o.x===p)+1||"–",n:peers.length};
 }
 function viewTgt(p,P){
   const D=S.D,wk=[[1,7],[8,14],[15,21],[22,MO.days]],A=MO.arr(p);
   const wrows=wk.map(([a,b],i)=>{const t=P.g*(b-a+1)/MO.days;const ac=A.slice(a-1,Math.min(b,P.done)).reduce((s,x)=>s+x,0);const fut=a>P.done;
     const run=!fut&&b>P.done;
-    return `<tr data-msg="wk:${i}" tabindex="0"><td>M${i+1} <span style="color:var(--mute)">${a}–${b}</span></td><td class="n">${rpS(t)}</td><td class="n">${fut?"-":rpS(ac)}</td><td class="n">${fut?"-":`<span class="pill ${ac>=t?"p-good":run?"p-acc":"p-bad"}">${run?"berjalan":pc(ac/t)}</span>`}</td></tr>`}).join("");
+    return `<tr data-msg="wk:${i}" tabindex="0"><td>M${i+1} <span style="color:var(--mute)">${a}–${b}</span></td><td class="n">${P.nt?"–":rpS(t)}</td><td class="n">${fut?"-":rpS(ac)}</td><td class="n">${fut?"-":P.nt?"–":`<span class="pill ${ac>=t?"p-good":run?"p-acc":"p-bad"}">${run?"berjalan":pc(ac/t)}</span>`}</td></tr>`}).join("");
   const from=Math.max(1,P.done-6),days=[];for(let d=from;d<=P.done;d++)days.push(d);
   const mx=Math.max(P.base*1.6,...days.map(d=>A[d-1]))||1;
   const R=rankOf(p,D),me=R.r-1;
-  const idx=SELF?[0]:[...new Set([0,1,2,me-1,me,me+1].filter(i=>i>=0&&i<R.n))].sort((a,b)=>a-b);
+  const idx=SELF?(P.nt?[]:[0]):[...new Set([0,1,2,me-1,me,me+1].filter(i=>i>=0&&i<R.n))].sort((a,b)=>a-b);
   let prev=-1;
   const rk=idx.map(i=>{const o=R.list[i],gap=prev>=0&&i-prev>1?'<tr><td colspan="3" style="color:var(--mute);text-align:center">…</td></tr>':"";prev=i;
     return gap+`<tr class="${o.x===p?"me":""}" data-msg="rk:${i}" tabindex="0"><td>${SELF?R.r:i+1}. ${esc(o.x.n)}<br><span style="color:var(--mute);font-weight:400;font-size:12px">${esc(brandName(o.x))}</span></td><td class="n">${rpS(perf(o.x,D).ach)}</td><td class="n">${pc(o.pct)}</td></tr>`}).join("");
   return `<div class="g2"><div>
-  <div class="card"><h3>Penjualan kumulatif vs target<small>Data asli penjualan harian, s.d. ${D>1?dlab(D-1,{day:"numeric",month:"long"}):"awal bulan"}</small></h3><div class="fig" id="cum"></div></div>
+  ${P.nt?ntHero(P):`<div class="card"><h3>Penjualan kumulatif vs target<small>Data asli penjualan harian, s.d. ${D>1?dlab(D-1,{day:"numeric",month:"long"}):"awal bulan"}</small></h3><div class="fig" id="cum"></div></div>
   <div class="card"><h3>Kalkulator ${hIni()}<small>Kalau ${hIni()} saya jual sebesar ini, target hari berikutnya jadi berapa?</small></h3>
-   <div class="calc"><label for="plan" style="font-size:13px;color:var(--mute)">Rencana jual ${hIni()} (Rp)</label><input id="plan" inputmode="numeric" value="${(Math.round(P.perDay)*1000).toLocaleString("id-ID")}"><div class="out" id="planOut"></div></div></div>
+   <div class="calc"><label for="plan" style="font-size:13px;color:var(--mute)">Rencana jual ${hIni()} (Rp)</label><input id="plan" inputmode="numeric" value="${(Math.round(P.perDay)*1000).toLocaleString("id-ID")}"><div class="out" id="planOut"></div></div></div>`}
   </div><div>
   <div class="card"><h3>Target per minggu</h3><div class="scroll"><table><thead><tr><th>Minggu</th><th class="n">Target</th><th class="n">Aktual</th><th class="n">Capai</th></tr></thead><tbody>${wrows}</tbody></table></div></div>
-  <div class="card"><h3>7 hari terakhir<small>Garis = target harian awal bulan ${rpS(P.base)}</small></h3><div class="rows">${days.length?days.map(d=>{const v=A[d-1];return `<div class="r" data-msg="hr:${d}" role="button" tabindex="0"><span>${dlab(d,{weekday:"short",day:"numeric"})}</span><div class="bar"><i style="width:${v/mx*100}%;background:${v>=P.base?"var(--good)":"var(--acc)"}"></i><u style="left:${P.base/mx*100}%"></u></div><b class="num">${rpS(v)}</b></div>`}).join(""):'<span class="meta">Belum ada penjualan.</span>'}</div></div>
-  <div class="card"><h3>Peringkat ${esc(ZN[p.z])}<small>${SELF?`Peringkat ${R.r} dari ${R.n} salesperson. Nama dan angka rekan tidak ditampilkan.`:`Pencapaian s.d. ${hLalu()}, ${R.n} salesperson`}</small></h3><div class="scroll"><table><tbody>${rk}</tbody></table></div></div>
+  <div class="card"><h3>7 hari terakhir<small>${P.nt?BT:`Garis = target harian awal bulan ${rpS(P.base)}`}</small></h3><div class="rows">${days.length?days.map(d=>{const v=A[d-1];return `<div class="r" data-msg="hr:${d}" role="button" tabindex="0"><span>${dlab(d,{weekday:"short",day:"numeric"})}</span><div class="bar"><i style="width:${v/mx*100}%;background:${!P.nt&&v>=P.base?"var(--good)":"var(--acc)"}"></i>${P.nt?"":`<u style="left:${P.base/mx*100}%"></u>`}</div><b class="num">${rpS(v)}</b></div>`}).join(""):'<span class="meta">Belum ada penjualan.</span>'}</div></div>
+  <div class="card"><h3>Peringkat ${esc(ZN[p.z])}<small>${P.nt?`Tidak ikut peringkat: ${BT.toLowerCase()}`:SELF?`Peringkat ${R.r} dari ${R.n} salesperson. Nama dan angka rekan tidak ditampilkan.`:`Pencapaian s.d. ${hLalu()}, ${R.n} salesperson`}</small></h3><div class="scroll"><table><tbody>${rk}</tbody></table></div></div>
   </div></div>`;
 }
 function viewStok(p,RS){
@@ -545,7 +549,7 @@ function draw(reset){
   const first=p.n.split(" ")[0];
   app.innerHTML=`<div class="shell">
    <nav class="side"><div class="brand">Sales Pasar Baru<small>Aplikasi tim sales</small></div>${nav}<div class="me"><span class="ava">${esc(ini)}</span><div>${esc(p.n)}<br><span style="color:var(--mute)">${esc(brandName(p))}</span></div></div></nav>
-   <header class="top"><div class="who"><h2>${S.tab==="home"?`<span class="hide-w">Pagi, ${esc(first)}</span><span class="hide-n">${TITLE.home}</span>`:TITLE[S.tab]}</h2><small>${esc(dlab(S.D))} · data penjualan s.d. ${hLalu()}${HAT?" · diupdate "+esc(fdt(HAT)):""}</small></div><button type="button" class="pill ${P.status[1]}" data-msg="kpi:1" aria-label="Pencapaian ${pc(P.pct)}, lihat rincian">${pc(P.pct)}</button><span class="ava hide-w">${esc(ini)}</span></header>
+   <header class="top"><div class="who"><h2>${S.tab==="home"?`<span class="hide-w">Pagi, ${esc(first)}</span><span class="hide-n">${TITLE.home}</span>`:TITLE[S.tab]}</h2><small>${esc(dlab(S.D))} · data penjualan s.d. ${hLalu()}${HAT?" · diupdate "+esc(fdt(HAT)):""}</small></div><button type="button" class="pill ${P.status[1]}" data-msg="kpi:1" aria-label="Pencapaian ${P.nt?BT.toLowerCase():pc(P.pct)}, lihat rincian">${P.nt?BT:pc(P.pct)}</button><span class="ava hide-w">${esc(ini)}</span></header>
    <main class="main">${netBar()}${body}</main>
    <nav class="tabs">${nav}</nav>
    ${S.sheet?sheet(p,T):""}${S.toast?`<div class="toast">${esc(S.toast)}</div>`:""}</div>`;
@@ -557,11 +561,12 @@ function draw(reset){
 function kpiSheet(i,p,P){
   const A=MO.arr(p),D=S.D,row=(a,b)=>`<div class="r2"><span>${a}</span><b class="num">${b}</b></div>`,rowH=(d,b)=>`<div class="r2" data-msg="hr:${d}" role="button" tabindex="0"><span>${hari(d)}</span><b class="num">${b}</b></div>`,hari=d=>dlab(d,{weekday:"short",day:"numeric",month:"short"});
   const wk=[[1,7],[8,14],[15,21],[22,MO.days]],sum=(a,b)=>A.slice(a-1,Math.min(b,P.done)).reduce((s,x)=>s+(x||0),0);
+  const ntX=["Target bulan",BT,`<p style="font-size:13.5px">Nama ini belum ada di file KPI bulan ${esc(MO.lab)}. Target muncul setelah Team Leader mengunggah file KPI yang memuat namanya.</p>`];
   const X=[
-    ["Target bulan",rpS(P.g),row("Target per hari, awal bulan",rpS(P.base))+wk.map(([a,b])=>row(`Tanggal ${a}–${b}`,rpS(P.g*(b-a+1)/MO.days))).join("")],
-    ["Tercapai",rpS(P.ach)+" · "+pc(P.pct)+" dari target",wk.filter(([a])=>a<=P.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,P.done)}`,rpS(sum(a,b)))).join("")+`<h3 style="margin:14px 0 6px">Per hari</h3>`+(P.done?Array.from({length:P.done},(_,k)=>P.done-k).map(d=>rowH(d,`<span style="color:${(A[d-1]||0)>=P.base?"var(--good)":"inherit"}">${rpS(A[d-1]||0)}</span>`)).join("")+`<p style="font-size:12.5px;color:var(--mute)">Hijau = mencapai target harian awal bulan ${rpS(P.base)}.</p>`:"Belum ada penjualan.")],
-    ["Sisa target",rpS(P.rem),row("Target bulan",rpS(P.g))+row("Tercapai",rpS(P.ach))+row("Sisa target",rpS(P.rem))+row("Sisa hari, termasuk "+hIni(),P.left+" hari")+row("Harus terjual per hari",rpS(P.perDay))+row("Target per hari, awal bulan",rpS(P.base))],
-    ["Proyeksi akhir bulan",pc(P.proj/P.g)+" dari target",row("Tercapai",rpS(P.ach))+row("Rata-rata per hari",rpS(P.done?P.ach/P.done:0))+row("Proyeksi akhir bulan",rpS(P.proj))+row("Target bulan",rpS(P.g))+row(P.proj>=P.g?"Lebih dari target":"Kurang dari target",rpS(Math.abs(P.proj-P.g)))]
+    P.nt?ntX:["Target bulan",rpS(P.g),row("Target per hari, awal bulan",rpS(P.base))+wk.map(([a,b])=>row(`Tanggal ${a}–${b}`,rpS(P.g*(b-a+1)/MO.days))).join("")],
+    ["Tercapai",rpS(P.ach)+" · "+(P.nt?BT.toLowerCase():pc(P.pct)+" dari target"),wk.filter(([a])=>a<=P.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,P.done)}`,rpS(sum(a,b)))).join("")+`<h3 style="margin:14px 0 6px">Per hari</h3>`+(P.done?Array.from({length:P.done},(_,k)=>P.done-k).map(d=>rowH(d,`<span style="color:${!P.nt&&(A[d-1]||0)>=P.base?"var(--good)":"inherit"}">${rpS(A[d-1]||0)}</span>`)).join("")+(P.nt?"":`<p style="font-size:12.5px;color:var(--mute)">Hijau = mencapai target harian awal bulan ${rpS(P.base)}.</p>`):"Belum ada penjualan.")],
+    P.nt?ntX:["Sisa target",rpS(P.rem),row("Target bulan",rpS(P.g))+row("Tercapai",rpS(P.ach))+row("Sisa target",rpS(P.rem))+row("Sisa hari, termasuk "+hIni(),P.left+" hari")+row("Harus terjual per hari",rpS(P.perDay))+row("Target per hari, awal bulan",rpS(P.base))],
+    ["Proyeksi akhir bulan",P.nt?BT:pc(P.proj/P.g)+" dari target",row("Tercapai",rpS(P.ach))+row("Rata-rata per hari",rpS(P.done?P.ach/P.done:0))+row("Proyeksi akhir bulan",rpS(P.proj))+(P.nt?"":row("Target bulan",rpS(P.g))+row(P.proj>=P.g?"Lebih dari target":"Kurang dari target",rpS(Math.abs(P.proj-P.g))))]
   ][i];if(!X)return "";
   return `<div class="sheet" data-close="1"><div role="dialog" aria-label="${X[0]}"><h3 style="margin:0">${X[0]}</h3><small style="color:var(--mute);display:block;margin-bottom:10px">${X[1]}</small>${X[2]}<div class="acts" style="margin-top:12px"><button class="btn pri" data-go="tgt">Buka halaman Target</button><button class="btn" data-close="1">Tutup</button></div></div></div>`;
 }
@@ -569,8 +574,8 @@ function kpiSheet(i,p,P){
 function detSheet(k,p,P,T){
   const A=MO.arr(p),[t,...r]=k.split(":"),id=r.join(":"),row=(a,b,o)=>`<div class="r2"${o?` data-msg="${esc(o)}" role="button" tabindex="0"`:""}><span>${a}</span><b class="num">${b}</b></div>`,hari=d=>dlab(d,{weekday:"long",day:"numeric",month:"long"}),sum=(a,b,X)=>X.slice(a-1,b).reduce((s,x)=>s+(x||0),0),wk=[[1,7],[8,14],[15,21],[22,MO.days]];
   let X=null,go="tgt";
-  if(t==="hr"){const d=+id,v=A[d-1]||0,L=DATA.filter(x=>x.z===p.z).sort((a,b)=>(MO.arr(b)[d-1]||0)-(MO.arr(a)[d-1]||0));X=[hari(d),esc(p.n),row("Penjualan",rpS(v))+row("Target per hari, awal bulan",rpS(P.base))+row("Selisih",rpS(v-P.base))+row("Total sampai hari itu",rpS(sum(1,d,A)))+(SELF?"":row("Peringkat hari itu di "+esc(ZN[p.z]),L.indexOf(p)+1+" dari "+L.length))+`<p class="m2">Nomor struk dan item per hari belum disimpan.</p>`]}
-  else if(t==="wk"){const [a,b]=wk[+id],e=Math.min(b,P.done),tg=P.g*(b-a+1)/MO.days,ac=e>=a?sum(a,e,A):0;X=[`Minggu ${+id+1}`,`Tanggal ${a}–${b}`,row("Target",rpS(tg))+row("Aktual",e>=a?rpS(ac):"-")+(e>=a?row("Capai",pc(ac/tg))+row("Selisih",rpS(ac-tg))+Array.from({length:e-a+1},(_,i)=>a+i).map(d=>row(dlab(d,{weekday:"short",day:"numeric",month:"short"}),rpS(A[d-1]||0),"hr:"+d)).join(""):"")]}
+  if(t==="hr"){const d=+id,v=A[d-1]||0,L=DATA.filter(x=>x.z===p.z).sort((a,b)=>(MO.arr(b)[d-1]||0)-(MO.arr(a)[d-1]||0));X=[hari(d),esc(p.n),row("Penjualan",rpS(v))+(P.nt?"":row("Target per hari, awal bulan",rpS(P.base))+row("Selisih",rpS(v-P.base)))+row("Total sampai hari itu",rpS(sum(1,d,A)))+(SELF?"":row("Peringkat hari itu di "+esc(ZN[p.z]),L.indexOf(p)+1+" dari "+L.length))+`<p class="m2">Nomor struk dan item per hari belum disimpan.</p>`]}
+  else if(t==="wk"){const [a,b]=wk[+id],e=Math.min(b,P.done),tg=P.g*(b-a+1)/MO.days,ac=e>=a?sum(a,e,A):0;X=[`Minggu ${+id+1}`,`Tanggal ${a}–${b}`,(P.nt?"":row("Target",rpS(tg)))+row("Aktual",e>=a?rpS(ac):"-")+(e>=a?(P.nt?"":row("Capai",pc(ac/tg))+row("Selisih",rpS(ac-tg)))+Array.from({length:e-a+1},(_,i)=>a+i).map(d=>row(dlab(d,{weekday:"short",day:"numeric",month:"short"}),rpS(A[d-1]||0),"hr:"+d)).join(""):"")]}
   else if(t==="rk"){const R=rankOf(p,S.D),o=R.list[+id];if(!o)return "";const q=perf(o.x,S.D),B=MO.arr(o.x);X=[esc(o.x.n),`Peringkat ${SELF?R.r:+id+1} dari ${R.n} di ${esc(ZN[p.z])}`,row("Target bulan",rpS(q.g))+row("Tercapai",rpS(q.ach))+row("Pencapaian",pc(q.pct))+row("Rata-rata per hari",rpS(q.rate))+wk.filter(([a])=>a<=q.done).map(([a,b])=>row(`Tanggal ${a}–${Math.min(b,q.done)}`,rpS(sum(a,Math.min(b,q.done),B)))).join("")]}
   else if(t==="pos"){const j=P.g*P.elapsed;X=["Posisi bulan ini",P.status[0],row("Target bulan",rpS(P.g))+row("Hari yang sudah lewat",P.done+" dari "+MO.days)+row("Seharusnya sudah tercapai",rpS(j))+row("Tercapai",rpS(P.ach),"kpi:1")+row(P.ach>=j?"Lebih dari jalur":"Kurang dari jalur",rpS(Math.abs(P.ach-j)))]}
   else if(t==="it"){const RS=realStock(p),x=RS&&RS.items.find(x=>String(x.code)===id);if(!x)return "";const u=" "+esc(x.uom||"");go="stok";X=[esc(x.nm),esc(x.code)+" · "+esc(tc(x.mb||"")),row("Stok",x.q==null?"-":qf(x.q)+u)+row("Harga jual rata-rata, termasuk PPN",x.pr?rp(x.pr/1000):"-")+row("Terjual per minggu",x.wk?qf(Math.round(x.wk*10)/10)+u:"0")+row("Terjual per hari",x.wk?qf(Math.round(x.wk/7*100)/100)+u:"0")+row("Stok cukup untuk",x.cover==null?"-":Math.round(x.cover)+" hari")+row("Kelas pareto",x.cls)+row("Kontribusi penjualan",x.sk?pc(x.sh):"-")+row("Status",x.st)+`<p class="m2">Stok per ${esc(STK.d||"")}, penjualan ${esc(STK.sd||"")}.</p>`]}
