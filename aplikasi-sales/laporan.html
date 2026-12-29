@@ -496,7 +496,7 @@ function hariS(a){const [n,t,...r]=a.split(":"),i=+n;
     H3("Per salesperson")+opT("Salesperson",turun(x.hp.filter(p=>p.d[i]),p=>p.d[i]),p=>"d:"+i+":p:"+p.id,p=>`<b>${esc(p.n)}</b><span class="m">${esc(tc(p.k||""))}</span>`,[["Sales",p=>rp(p.d[i]*1000)]])+perkira(x)+(x.one?nt("Salesperson kategori ini juga bisa menjual kategori lain."):"")]}
 /* item yang terjual, dari penjualan item 3 bulan (pareto_get): it:<kelompok>|<nama>, satu item: i:<kelompok>|<nama>|<kode> */
 let IT={};
-function itG(src,dim,key){const k=[src,dim,key].join("|");if(!IT[k]){const o=IT[k]={};SALES.rpc("pareto_get",{p_src:src,p_dim:dim,p_key:key,p_zona:null}).then(v=>{o.v=v},e=>{o.e=e.net?"Tidak ada koneksi internet.":e.message;if(IT[k]===o)setTimeout(()=>{if(IT[k]===o)delete IT[k]},3e3)}).then(()=>{if(IT[k]===o&&SH&&$("ov"))segar()})}return IT[k]}
+function itG(src,dim,key){const k=[src,dim,key].join("|");if(!IT[k]){const o=IT[k]={};SALES.swr("pareto_get",{p_src:src,p_dim:dim,p_key:key,p_zona:null},v=>{o.v=v;if(IT[k]===o&&SH&&$("ov"))segar()}).catch(e=>{o.e=e.net?"Tidak ada koneksi internet.":e.message;if(IT[k]===o)setTimeout(()=>{if(IT[k]===o)delete IT[k]},3e3);if(IT[k]===o&&SH&&$("ov"))segar()})}return IT[k]}
 const segar=()=>{const b=document.querySelector(".sheet .body"),t=b?b.scrollTop:0,k=SH;openSheet(k,1);const n=document.querySelector(".sheet .body");if(n)n.scrollTop=t};
 const bln3=v=>(v.bulan||[]).map(b=>["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][+b.slice(5)-1]);
 const tunggu=o=>`<p class="nodata">${o.e?"Rincian item belum bisa dimuat: "+esc(o.e):"Memuat rincian item…"}</p>`;

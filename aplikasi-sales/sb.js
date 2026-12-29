@@ -77,7 +77,23 @@
       else Q.forEach(x => x.no(e));
     });
   }
+  // Analisa Pareto: sidik dikirim ke pareto_muat, server hanya menghitung dan mengirim isi bila datanya berubah. Permintaan yang sama persis dijadikan satu.
+  let tanpaPareto = false; const jalanP = new Map();
+  function muatP(args) {
+    const k = JSON.stringify(args); let p = jalanP.get(k);
+    if (!p) { p = muatP1(args).finally(() => jalanP.delete(k)); jalanP.set(k, p); }
+    return p;
+  }
+  async function muatP1(args) {
+    const c = await cget('pareto_get', args); let a = null;
+    if (!tanpaPareto) try { a = await rpc('pareto_muat', Object.assign({}, args, { p_h: c && c.h || null })); }
+    catch (e) { if (e.code !== 'PGRST202') throw e; tanpaPareto = true; }   // fungsi belum ada di database: pakai cara lama
+    const v = !a ? await rpc('pareto_get', args) : a.sama ? c.v : a.v;
+    await cput('pareto_get', args, v, a ? a.h : undefined);
+    return v;
+  }
   async function muat(name, args) {
+    if (name === 'pareto_get') return muatP(args);
     if (!BACA.test(name) || tanpaMuat) { const v = await rpc(name, args); await cput(name, args, v); return v; }
     const c = await cget(name, args), q = { n: name, k: args && (args.p_kind || args.p_key) || null, h: c && c.h || null };
     const a = await new Promise((ok, no) => {
@@ -175,5 +191,5 @@
       '<div style="width:56px;height:56px;border-radius:16px;background:#e7f0fd;color:#1f6feb;display:grid;place-items:center;margin:0 auto 12px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h2 style="font-size:18px;margin:0 0 6px">' + msg + '</h2><p style="color:#6b7180;margin:0">' + (sub || '') + '</p>' + (msg === 'Masuk dulu' ? '<p style="margin:14px 0 0"><a target="_top" href="../#/tamu" style="color:#1f6feb">Masuk sebagai tamu</a></p>' : '') + '</div>';
   }
-  root.SALES = { POV, rpc, token, SB_KEY, rpcC, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, simpanUp, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
+  root.SALES = { POV, rpc, token, SB_KEY, rpcC, swr, cached, fresh, access, get, watch, keep, simpan, fuMark, TRF, upload, simpanUp, people, nn, page, NoLogin, NetErr, SB_URL, offline: 0 };
 })(window);

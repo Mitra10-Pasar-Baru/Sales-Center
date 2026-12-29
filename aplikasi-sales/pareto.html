@@ -133,7 +133,7 @@ function siapAN(){
     baris:r=>[r.nm,esc(r.no)+" · "+esc(tc(r.br))+" · kelas "+(r.kl==="-"?"–":r.kl),nf(r.q,2)+" "+esc(tc(r.u)),AC.nilai?rp(r.v):r.cov!=null?"cukup "+nf(r.cov)+" hari":r.q>0?"tidak terjual":""],ket:["Kelas A = item teratas yang bersama-sama menyumbang 80% nilai stok di dalam "+DN+"nya, B sampai 95%, C sisanya."]};
   if(!AC.nilai)AN.SP.pareto.kolom=AN.SP.pareto.kolom.filter(c=>c[0]!=="Kumulatif (%)");return true}
 async function muatAN(){const r=rute();if(r.src!=="inv")return;if(!AC){const a=await SALES.rpcC("inv_access");if(!a||!a.atas)return;AC=a}
-  if(PD&&PD.dim===r.dim)return;const n=++pdN,v=await SALES.rpcC("pareto_get",{p_src:"inv",p_dim:r.dim,p_key:"*",p_zona:null});if(n===pdN){PD=v;draw()}}
+  if(PD&&PD.dim===r.dim)return;const n=++pdN,pakai=v=>{if(n===pdN){PD=v;draw()}};await SALES.swr("pareto_get",{p_src:"inv",p_dim:r.dim,p_key:"*",p_zona:null},pakai)}
 let SELF=false;
 SALES.access().then(a=>{SELF=a.scope==="self";if(SELF)draw();if(a.role!=="staff"&&/^(all|zone)$/.test(a.scope)){AK={zone:a.scope==="zone"?a.zone:"",nilai:!/^(staff|team_leader)$/.test(a.role)};draw()}}).catch(()=>{/* bukan tim sales: tanpa tombol */});
 
@@ -175,11 +175,13 @@ function draw(){
     kartuAksi()+(!D?`<p class="nodata">Memuat data…</p>`:D.kosong?`<p class="nodata">Data penjualan item dan stok belum diunggah.</p>`:(!D.r.length&&!r.key?`<p class="nodata">${S&&D.kunci?"Belum ada penjualan item dalam 3 bulan terakhir."+(SELF?" Yang tampil hanya item brand Anda, atau Private Brand di kategori Anda.":""):S?"Penjualan item belum diunggah. Unggah Salper MTD di menu Sales Center.":"Stok belum diunggah. Unggah Stock Qty and Value di menu Inventory."}</p>`:r.key?rinci():ringkas())+sumber());
   if(fo&&$("q")){$("q").focus();$("q").setSelectionRange(pos,pos)}
 }
-async function muat(){
+/* data terakhir di HP tampil dulu, lalu diperbarui; selesai begitu ada yang tampil */
+function muat(){return new Promise(async tampil=>{
   const r=rute(),n=++no;D=null;draw();muatAN().catch(()=>{/* tanpa analisa */});
-  try{const v=await SALES.rpcC("pareto_get",{p_src:r.src,p_dim:r.dim,p_key:semua(r.key)?"*":r.key,p_zona:r.dim==="zona"?null:st.z||null});if(n!==no)return;D=v;draw()}
+  try{await SALES.swr("pareto_get",{p_src:r.src,p_dim:r.dim,p_key:semua(r.key)?"*":r.key,p_zona:r.dim==="zona"?null:st.z||null},v=>{if(n!==no)return;D=v;draw();tampil()})}
   catch(e){if(n!==no)return;$("navS").textContent="";$("main").innerHTML=SALES.page(e instanceof SALES.NoLogin?"Masuk dulu":"Belum bisa ditampilkan",esc(e.message))}
-}
+  finally{tampil()}
+})}
 let tm,last="",bawa="";
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.an!==undefined||b.closest("[data-an],.an-ov,th"))return;const d=b.dataset,r=rute();
   if(d.d!==undefined){location.hash=ke({src:r.src,dim:d.d})}
