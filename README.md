@@ -72,6 +72,18 @@ Perkiraan total belanja seperti di POS: cari barang, isi qty, pilih metode bayar
 - **Promo bersyarat**: Multi Buy dihitung menurut qty (kolom NB Promo). Mix & Max dan Total Discount Offer syaratnya tidak ada di report, jadi dihitung tanpa promo sampai pengguna memilih "syarat terpenuhi".
 - **Uji**: `node simulasi/uji.js [file report]`, termasuk contoh struk POS 29 Des 2026.
 
+## Price Tag & POP (folder `pricetag/`)
+Menu di PROMOTION, pengganti aplikasi Sampling PHJ yang memakai PIN: foto price tag yang berubah (PHJ), pasang/copot POP, sampling, rekap, dan laporan PDF.
+- **Hak akses** (dijaga di `phj_saya`, database): Team Leader Sales (`TL`, awalnya zonanya sendiri), semua Manager (`MOD`, tanpa syarat scan masuk), Store Manager (`SM`), HR hanya melihat rekap. Staff, tamu, dan Team Leader bagian lain tidak bisa membuka.
+- **Data** di tabel `phj_*` (migrasi `pricetag/0100_price_tag.sql`), tidak ada di repo ini. Peran dan nama petugas diambil dari akun, bukan dari halaman. Hasil minggu lalu terkunci.
+- **Tanpa stok otomatis**: `phj_isi_stok_` membaca data stok menu Inventory, hanya bila stoknya bertanggal hari ini dan kategorinya ada di file stok. Item itu tidak disampling.
+- **Sampling**: MOD per hari, SM per minggu, acak per kategori (`phj_sampel_buat`). Persen dan batas jam di tab Data, khusus Store Manager.
+- **File**: Tarikan PHJ (CSV) dan Report Promosi Discount (CSV/Excel), dibaca di browser oleh `baca.js`. POP dibandingkan dengan file promosi sebelumnya (`phj_promo`, 3 terakhir disimpan).
+- **Google**: baca harga dari foto, arsip foto, dan PDF lewat Apps Script yang sama dengan aplikasi lama (`pricetag/Kode.gs`, fungsi `sc*`). Token akun diperiksa ke database, tanpa PIN.
+  Memasang `Kode.gs`: tempel di editor Apps Script, jalankan `ujiSalesCenter` sekali, lalu Kelola deployment > Edit > Versi baru. Bila belum dipasang, item tetap bisa ditandai tanpa foto.
+- Foto yang belum selesai disimpan di HP (IndexedDB) dan dilanjutkan saat halaman dibuka lagi. Laporan hari sebelumnya diarsip ke Drive (akhiran `_SC`) saat ada yang membuka halaman.
+- **Uji**: `node pricetag/uji.js`.
+
 ## Menu INVENTORY (folder `inventory/`)
 - **Stock Terupdate**, **Lokasi WMS**, **Outstanding** (transfer dari DC). Ketuk satu item untuk melihat stok, lokasi, dan transfernya sekaligus.
 - **Data tidak ada di repo ini.** Disimpan di tabel `inv_data` (Supabase) dan dibaca lewat fungsi `inv_access`, `inv_get`, `inv_upload` setelah login Aplikasi Absensi.
