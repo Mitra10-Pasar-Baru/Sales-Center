@@ -35,6 +35,9 @@ jobs:
           repository: ${{ steps.cfg.outputs.repo }}
           ref: ${{ steps.cfg.outputs.ref }}
           path: _absensi
+          # repo Absensi privat: perlu secret ABSENSI_TOKEN (fine-grained token, Contents: Read-only, hanya repo itu)
+          token: ${{ secrets.ABSENSI_TOKEN || github.token }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
