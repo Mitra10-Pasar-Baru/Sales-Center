@@ -11,6 +11,12 @@ assert.equal(T.normal, 4666000);
 assert(Math.abs(1087755 - B[1].net) <= B[1].beda, 'selisih blender di dalam batas');
 assert(Math.abs(1909345 - T.net) <= T.beda, 'total POS di dalam batas');
 
+// Multi Buy, Mix & Max, Total Discount
+const mb = [,,,, 183000, 0, 127900, 0, 0, 1, [[1, 127900, 0], [3, 117900, 0]]], b4 = [,,,, 22900, 50, 11450, 0, 0, 1, [[4, 11450, 0]]], mx = [,,,, 38000, 100, 0, 0, 0, 2];
+assert.deepEqual([1, 2, 3, 9].map(q => K.harga(mb, q).net), [127900, 127900, 117900, 117900]);
+assert.deepEqual([3, 4].map(q => K.harga(b4, q, true).net), [22900, 11450]);
+assert.deepEqual([K.harga(mx, 1, false).net, K.harga(mx, 1, true).net], [38000, 0]);
+
 // promo bank
 const cimb = cari('CIMB Niaga')[0], t = '2026-12-29';
 assert.deepEqual(K.potongan(cimb, 1909345, t, 'cicilan'), { pot: 0, sebab: 'min', kurang: 90655 });
@@ -25,9 +31,7 @@ assert.equal(K.berikut(cari('BCA')[0], t), null);
 for (const p of PROMO) for (const d of p.tgl || [p.dari, p.sampai]) assert(K.berlaku(p, d) || p.bank === 'DBS' || p.bank === 'Bank Mega', p.bank + ' ' + d);
 
 if (process.argv[2]) {
-  const O = K.olah(XLSX.read(fs.readFileSync(process.argv[2])));
+  const O = process.argv.slice(2).flatMap(f => K.olah(XLSX.read(fs.readFileSync(f))));
   for (const o of O) console.log(o.kat, o.meta, 'baris', o.data.r.length, 'KB', Math.round(JSON.stringify(o.data).length / 1024));
-  const r = no => O.flatMap(o => o.data.r).filter(x => x[0] === no);
-  console.log(r('1100007498'), r('1100006871'), r('1100008992'), O[0].data.p[r('1100007498')[0][7]]);
 }
 console.log('Semua uji lolos');

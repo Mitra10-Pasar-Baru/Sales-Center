@@ -64,6 +64,7 @@ const fd=s=>s?+s.slice(8,10)+" "+BLN[+s.slice(5,7)-1]+" "+s.slice(0,4):"–",fh=
 const tc=s=>String(s||"").toLowerCase().replace(/(^|[\s(&/-])\w/g,c=>c.toUpperCase());
 const hariIni=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
 const {PROMO,BANK,bulan}=PROMO_BAYAR;
+const hr=(h,q=1)=>KASIR.harga(h.x,q,h.s);
 let D=null,I=[],IX=new Map(),BC=new Map();
 const st={brg:[],tgl:hariIni(),cara:"",bank:"",kartu:"",cicil:"penuh"};
 try{const s=JSON.parse(sessionStorage.getItem("simulasi-kasir")||"[]");if(Array.isArray(s))st.brg=s}catch(e){/* abaikan */}
@@ -92,13 +93,14 @@ function pakai(v){
   for(const k in v.kat){const d=v.isi[k];if(!d)continue;
     for(const x of d.r){let o=IX.get(x[0]);
       if(!o){o={no:x[0],nm:x[1],br:d.b[x[3]],kat:k,tgl:v.kat[k].meta.d,bc:bc[x[0]]||"",stok:x[8],h:[]};o.cari=(o.no+" "+o.nm+" "+o.br+" "+o.bc).toLowerCase();IX.set(o.no,o);I.push(o)}
-      o.h.push({h:x[4],disc:x[5],net:x[6],p:d.p[x[7]],qty:x[9]})}}
-  for(const o of I)o.h.sort((a,b)=>b.net-a.net);   // dua harga di report: yang lebih tinggi dipakai dulu
+      // promo bersyarat (kombinasi / total belanja) memberi dua pilihan: tanpa promo dan dengan promo
+      for(const s of x[9]>1&&x[6]<x[4]?[false,true]:[true])o.h.push({x,s,p:d.p[x[7]]})}}
+  for(const o of I)o.h.sort((a,b)=>hr(b).net-hr(a).net);   // lebih dari satu harga: yang tertinggi dipakai dulu, supaya tidak menjanjikan terlalu murah
   for(const no in bc)BC.set(String(bc[no]),no);
 }
 
 /* ---------- hitung ---------- */
-const isi=()=>st.brg.filter(b=>IX.has(b.no)).map(b=>{const o=IX.get(b.no),h=o.h[b.v]||o.h[0];return {b,o,h,j:KASIR.baris(h.h,h.disc,h.net,b.q)}});
+const isi=()=>st.brg.filter(b=>IX.has(b.no)).map(b=>{const o=IX.get(b.no),h=o.h[b.v]||o.h[0];const g=hr(h,b.q);return {b,o,h,g,j:KASIR.baris(h.x[4],g.disc,g.net,b.q,g.ragu)}});
 const jenis=()=>st.cara==="debit"||st.cara==="kredit"?st.cara:"";
 const kartuBank=()=>[...new Set(PROMO.filter(p=>p.jenis===jenis()&&p.bank===st.bank&&p.kartu).map(p=>p.kartu))];
 function promoBayar(net){
@@ -133,21 +135,23 @@ function hasil(){
   const el=$("hasil"),q=$("q").value.trim().toLowerCase();if(q.length<2){el.innerHTML="";return}
   const w=q.split(/\s+/),R=[];for(const o of I){if(w.every(x=>o.cari.includes(x))){R.push(o);if(R.length>40)break}}
   const no=BC.get(q)||(/^\d{10}$/.test(q)?q:"");
-  el.innerHTML=R.length?`<ul class="hasil">${R.slice(0,40).map(o=>`<li><button type="button" data-add="${esc(o.no)}"><b>${esc(o.nm)}</b><span class="n"><b>${rp(o.h[0].net)}</b></span><span class="m">${esc(o.no)} · stok ${nf(o.stok)}</span><span class="m n">${o.h[0].disc?`<s>${rp(o.h[0].h)}</s> −${nf(o.h[0].disc)}%`:""}</span></button></li>`).join("")}</ul>${R.length>40?'<p class="m">Masih ada yang lain. Tambahkan kata kunci.</p>':""}`
+  el.innerHTML=R.length?`<ul class="hasil">${R.slice(0,40).map(o=>`<li><button type="button" data-add="${esc(o.no)}"><b>${esc(o.nm)}</b><span class="n"><b>${rp(hr(o.h[0]).net)}</b></span><span class="m">${esc(o.no)} · stok ${nf(o.stok)}</span><span class="m n">${hr(o.h[0]).disc?`<s>${rp(o.h[0].x[4])}</s> −${nf(hr(o.h[0]).disc)}%`:o.h.some(h=>h.x[6]<h.x[4])?"ada promo bersyarat":""}</span></button></li>`).join("")}</ul>${R.length>40?'<p class="m">Masih ada yang lain. Tambahkan kata kunci.</p>':""}`
     :`<p class="note warn">${no&&!IX.has(no)?`Item ${esc(no)} tidak ada di data harga.`:"Barang tidak ditemukan."} Kategori yang sudah ada harganya: ${Object.keys(D.kat).sort().map(k=>esc(tc(k))).join(", ")}.</p>`;
 }
 function hitung(){
   const A=isi(),T=KASIR.total(A.map(a=>a.j)),hi=hariIni();
-  $("brg").innerHTML=A.length?`<div class="kepala"><h2>Barang (${A.length})</h2><button type="button" class="teks" data-kosong>Hapus semua</button></div>`+A.map(({b,o,h,j})=>{
-    const t=[];
+  $("brg").innerHTML=A.length?`<div class="kepala"><h2>Barang (${A.length})</h2><button type="button" class="teks" data-kosong>Hapus semua</button></div>`+A.map(({b,o,h,g,j})=>{
+    const t=[],x=h.x,ber=o.h.some(y=>y.x[9]>1&&y.s),ganda=new Set(o.h.map(y=>y.x[4])).size>1;
+    if(x[4]<100)t.push("Harga di report hanya "+rp(x[4])+", harga sebenarnya dicek di kasir.");
+    if(x[9]===4)t.push("Ada promo potongan harga, tetapi nilainya kosong di report.");
+    if(x[9]===1)t.push("Promo jumlah: "+x[10].map(y=>`beli ${nf(y[0])} = ${rp(y[1])}/unit`).join(", ")+".");
     if(o.tgl<hi)t.push(`Harga per ${fd(o.tgl)}, belum diperbarui hari ini.`);
     if(h.p[1]&&h.p[1]>st.tgl||h.p[2]&&h.p[2]<st.tgl)t.push(`Diskon barang ini berlaku ${fd(h.p[1])} – ${fd(h.p[2])}, tidak pada tanggal bayar.`);
     if(b.q>o.stok)t.push(`Stok di laporan ${nf(o.stok)}.`);
-    if(h.qty)t.push("Ada promo jumlah atau kombinasi yang belum dihitung.");
-    return `<div class="brg"><div><b>${esc(o.nm)}</b><span class="m">${esc(o.no)}${o.bc?" · "+esc(o.bc):""}</span><span class="m">${h.disc?`<s>${rp(h.h)}</s> −${nf(h.disc)}% = `:""}${rp(h.net)}</span>
+    return `<div class="brg"><div><b>${esc(o.nm)}</b><span class="m">${esc(o.no)}${o.bc?" · "+esc(o.bc):""}</span><span class="m">${g.disc?`<s>${rp(x[4])}</s> −${nf(g.disc)}% = `:""}${rp(g.net)}</span>
       <div class="qty"><button type="button" data-q="-1" data-no="${esc(o.no)}" aria-label="Kurangi">−</button><input type="number" inputmode="decimal" min="0" step="any" value="${b.q}" data-qi="${esc(o.no)}" aria-label="Jumlah ${esc(o.nm)}"><button type="button" data-q="1" data-no="${esc(o.no)}" aria-label="Tambah">+</button></div></div>
       <div class="n" style="display:grid"><span class="jml">${rp(j.net)}</span><button type="button" class="hps" data-del="${esc(o.no)}" aria-label="Hapus ${esc(o.nm)}"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
-      ${o.h.length>1?`<label class="tanda">Report memuat ${o.h.length} harga untuk barang ini. Pastikan di kasir.<select data-v="${esc(o.no)}">${o.h.map((x,i)=>`<option value="${i}"${i===(b.v||0)?" selected":""}>${rp(x.net)} (normal ${rp(x.h)})</option>`).join("")}</select></label>`:""}${t.length?`<span class="tanda">${t.join(" ")}</span>`:""}</div>`}).join("")
+      ${o.h.length>1?`<label class="tanda">${ber?(x[9]===3?"Promo ini dihitung dari total belanja.":"Promo ini bersyarat kombinasi barang.")+" Syaratnya tidak ada di report, tanyakan ke kasir.":""}${ganda?" Report memuat dua harga normal. Pastikan di kasir.":""}<select data-v="${esc(o.no)}">${o.h.map((y,i)=>`<option value="${i}"${i===(b.v||0)?" selected":""}>${rp(hr(y).net)} (${y.x[9]>1?(y.s?(y.x[6]?"syarat terpenuhi":"gratis bila syarat terpenuhi"):"tanpa promo"):"normal "+rp(y.x[4])})</option>`).join("")}</select></label>`:""}${t.length?`<span class="tanda">${t.join(" ")}</span>`:""}</div>`}).join("")
     :Object.keys(D.kat).length?'<p class="kosong">Belum ada barang. Cari lalu ketuk barangnya.</p>':"";
   const pr=promoBayar(T.net),pot=pr?pr.pot:0,adaAturan=bulan.includes(st.tgl.slice(0,7)),kb=kartuBank();
   const S=PROMO.map(p=>({p,...KASIR.potongan(p,T.net,st.tgl)})),dapat=S.filter(x=>!x.sebab).sort((a,b)=>b.pot-a.pot),kurang=S.filter(x=>x.sebab==="min").sort((a,b)=>a.kurang-b.kurang),
@@ -162,7 +166,7 @@ function hitung(){
     ${!adaAturan?`<p class="note warn">Aturan promo bank untuk ${BLN[+st.tgl.slice(5,7)-1]} ${st.tgl.slice(0,4)} belum diisi. Cek booklet promo.</p>`:pr&&A.length?`<p class="note${pr.pot?" ok":" warn"}">${esc(pr.teks)}</p>`:st.cara==="cash"||st.cara==="transfer"?'<p class="note">Tidak ada promo untuk metode ini di booklet.</p>':""}
     </div><div class="kotak" id="total"><p class="jum"><span>Total</span><span>${rp(T.normal)}</span></p><p class="jum"><span>Diskon barang</span><span>−${rp(T.normal-T.net)}</span></p>${pot?`<p class="jum pot"><span>Promo bank</span><span>−${rp(pot)}</span></p>`:""}
     <p class="jum besar"><span>Perkiraan bayar</span><span>${rp(T.net-pot)}</span></p><p class="jum"><span class="m">${A.length} SKU, ${nf(A.reduce((s,a)=>s+a.b.q,0))} qty</span></p>
-    ${T.beda?`<p class="m">Total di kasir bisa beda sampai ${rp(T.beda)} karena diskon di report dibulatkan.</p>`:""}
+    ${T.beda?`<p class="m">Total di kasir bisa beda sampai ${rp(T.beda)} karena pembulatan diskon di report.</p>`:""}
     <p class="m">Belum dihitung: harga non member, voucher, cashback, tebus murah, dan ongkos kirim. Promo bank mengikuti booklet, belum dicocokkan dengan kasir.</p></div>
     ${A.length&&adaAturan?`<div class="kotak"><h2>Promo bank ${fh(st.tgl)}</h2>${dapat.length?`<ul class="pr">${dapat.map(x=>brs(x,`<b>−${rp(x.pot)}</b>`)).join("")}</ul>`:'<p class="m">Belum ada promo yang kena untuk total ini.</p>'}${kurang.length?`<span class="lb" style="margin-top:12px">Belum sampai minimal belanja</span><ul class="pr">${kurang.map(x=>brs(x,"kurang "+rp(x.kurang))).join("")}</ul>`:""}
     ${nanti.length?`<details id="nanti"${buka?" open":""}><summary>Berlaku di hari lain (${nanti.length})</summary><ul class="pr">${nanti.map(x=>brs(x,fh(x.n).replace(/ \d{4}$/,""))).join("")}</ul></details>`:""}</div>`:""}`;
