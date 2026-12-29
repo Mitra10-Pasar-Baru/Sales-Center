@@ -1,10 +1,10 @@
 /* Service worker — Digital Sales Center Mitra10 Pasar Baru
-   - Halaman, links.js, dan folder aplikasi-sales/, inventory/, odol/, simulasi/: ambil dari internet dulu (selalu terbaru).
+   - Halaman, links.js, dan folder aplikasi-sales/, inventory/, odol/, simulasi/, pricetag/: ambil dari internet dulu (selalu terbaru).
      Bila lebih dari 1,5 detik (berkas pendukung: 3 detik) atau offline, pakai salinan terakhir di HP dan perbarui di belakang layar.
    - Gambar promo & ikon: tampil cepat dari cache, diperbarui di latar belakang.
    - Folder absensi/ punya service worker sendiri, tidak disentuh di sini.
    Ubah VERSION bila ingin memaksa semua HP membuang cache lama. */
-const VERSION = 'sc-v52';
+const VERSION = 'sc-v53';
 const TUNGGU_HALAMAN = 1500, TUNGGU_BERKAS = 3000;   // batas menunggu internet (milidetik) sebelum memakai salinan di HP
 let lemah = 0;                    // sampai kapan sinyal dianggap lemah: salinan langsung dipakai tanpa menunggu
 const dariSalinan = new Set();    // halaman (client id) yang dibuka dari salinan
@@ -12,7 +12,7 @@ const CORE = ['./', 'index.html', 'links.js', 'jembatan.js', 'pov.js', 'jembatan
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'];
 
 const scopePath = new URL(self.registration.scope).pathname;
-const DATA = /^(aplikasi-sales|inventory|odol|simulasi)\//;
+const DATA = /^(aplikasi-sales|inventory|odol|simulasi|pricetag)\//;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

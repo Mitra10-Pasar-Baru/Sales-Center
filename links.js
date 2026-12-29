@@ -104,7 +104,9 @@ window.SITE = {
             ]
           }
         },
-        { title: "Annual Promotion Booklet", subtitle: "Booklet promosi tahunan", url: "", embed: true }
+        { title: "Annual Promotion Booklet", subtitle: "Booklet promosi tahunan", url: "", embed: true },
+        /* Folder pricetag/. Untuk Team Leader Sales, Manager (MOD), Store Manager, dan HR (hanya melihat); dijaga juga di database (phj_saya). */
+        { title: "Price Tag & POP", subtitle: "Foto PHJ dan POP, sampling, rekap harian", url: "pricetag/", embed: true, atas: true, karyawan: true, color: "#8a5200" }
       ]
     },
     {
