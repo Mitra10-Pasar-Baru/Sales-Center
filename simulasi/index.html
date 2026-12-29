@@ -70,23 +70,36 @@ const st={brg:[],tgl:hariIni(),cara:"",bank:"",kartu:"",cicil:"penuh"};
 try{const s=JSON.parse(sessionStorage.getItem("simulasi-kasir")||"[]");if(Array.isArray(s))st.brg=s}catch(e){/* abaikan */}
 const ingat=()=>{try{sessionStorage.setItem("simulasi-kasir",JSON.stringify(st.brg))}catch(e){/* abaikan */}};
 
-/* ---------- data harga: isi kategori yang belum berubah dipakai dari HP ---------- */
+/* ---------- data harga: daftar kategori dulu, lalu isinya satu per satu (batas waktu database 8 detik per permintaan).
+   Kategori yang belum berubah dipakai dari HP. ---------- */
+const jeda=ms=>new Promise(ok=>setTimeout(ok,ms)),lambat=e=>e.net||e.sibuk||e.code==="57014";
+async function ulang(nama,arg){for(let n=1;;n++)try{return await SALES.rpc(nama,arg)}catch(e){if(!lambat(e)||n>2)throw e;await jeda(1500*n)}}
+const pesan=e=>e.code==="57014"||e.sibuk?"Server sedang sibuk. Coba lagi sebentar lagi.":e.message;
+let gagalMuat=[],memuat=0;
 async function muat(){
-  const c=await SALES.cached("harga_get",{}),lama=c&&c.v||null;
-  if(lama){pakai(lama);gambar()}
-  try{
-    const punya={};if(lama){for(const k in lama.kat)punya[k]=lama.kat[k].at;punya["*bc"]=lama.bcat}
-    const v=await SALES.rpc("harga_get",{p_punya:punya});
-    if(!v.ok)throw new Error(v.msg);
-    for(const k in v.kat)if(!v.isi[k])v.isi[k]=lama&&lama.isi[k];
-    if(!v.bc&&lama&&v.bcat===lama.bcat)v.bc=lama.bc;
-    await SALES.simpan("harga_get",{},v);pakai(v);gambar();
-  }catch(e){
+  const no=++memuat,c=await SALES.cached("harga_get",{}),lama=c&&c.v&&c.v.kat?c.v:null,simpanan={};
+  const daftar=v=>[...Object.keys(v.kat).sort().map(k=>[k,v.kat[k].at]),...(v.bcat?[["*bc",v.bcat]]:[])];
+  const susun=v=>{const x={...v,isi:{},bc:null};for(const [k] of daftar(v)){const s=simpanan[k];if(s)k==="*bc"?x.bc=s.d:x.isi[k]=s.d}return x};
+  const dariHp=async v=>{for(const [k] of daftar(v))if(!simpanan[k]){const s=await SALES.cached("harga_isi",{p_kat:k});if(s&&s.v)simpanan[k]=s.v}};
+  if(lama){await dariHp(lama);if(no!==memuat)return;pakai(susun(lama));gambar()}
+  let v;
+  try{v=await ulang("harga_get",{p_punya:{}});if(!v.ok)throw new Error(v.msg)}
+  catch(e){
     if(e instanceof SALES.NoLogin){document.body.innerHTML=SALES.page("Masuk dulu",esc(e.message));return}
-    if(lama&&e.net){$("navS").textContent+=" · tanpa internet";return}
+    if(lama&&lambat(e)){$("navS").textContent+=" · data terakhir di perangkat ini";return}
     $("navS").textContent="";
-    $("main").innerHTML=`<p class="note err">${e.code==="PGRST202"?"Data harga belum disiapkan di database.":esc(e.message)}</p>${e.net?'<button class="btn" onclick="location.reload()">Coba lagi</button>':""}`;
+    $("main").innerHTML=`<p class="note err">${e.code==="PGRST202"?"Data harga belum disiapkan di database.":esc(pesan(e))}</p>${lambat(e)?'<button class="btn" onclick="location.reload()">Coba lagi</button>':""}`;return;
   }
+  await SALES.simpan("harga_get",{},v);await dariHp(v);if(no!==memuat)return;
+  const Q=daftar(v).filter(([k,at])=>!simpanan[k]||simpanan[k].at!==at),n=Q.length;let sudah=0;gagalMuat=[];
+  if(!D)$("main").innerHTML='<p class="kosong">Memuat harga…</p>';
+  const kerja=async()=>{for(let q;q=Q.shift();){const k=q[0];
+    $("navS").textContent=`Memuat harga, ${sudah} dari ${n} bagian…`;
+    try{const x=await ulang("harga_isi",{p_kat:k});if(x){simpanan[k]=x;await SALES.simpan("harga_isi",{p_kat:k},x)}}catch(e){gagalMuat.push(k)}
+    sudah++;if(no===memuat)$("navS").textContent=`Memuat harga, ${sudah} dari ${n} bagian…`}};
+  await Promise.all([kerja(),kerja()]);
+  if(no!==memuat)return;
+  pakai(susun(v));gambar();
 }
 function pakai(v){
   D=v;I=[];IX=new Map();BC=new Map();const bc=v.bc||{};
@@ -122,7 +135,7 @@ function gambar(){
   const K=Object.keys(D.kat).sort(),tg=K.map(k=>D.kat[k].meta.d).sort();
   $("navS").textContent=K.length?`Harga member per ${fd(tg[0])}${tg[0]!==tg[tg.length-1]?" s.d. "+fd(tg[tg.length-1]):""} · ${nf(I.length)} item`:"Belum ada data harga";
   const fokus=document.activeElement&&document.activeElement.id==="q",q=$("q")?$("q").value:"";
-  $("main").innerHTML=`<p class="note"><b>Estimasi, harga final di kasir.</b> Harga yang dipakai adalah harga member.</p><div class="dua"><section>
+  $("main").innerHTML=`<p class="note"><b>Estimasi, harga final di kasir.</b> Harga yang dipakai adalah harga member.</p>${gagalMuat.length?`<p class="note warn">Belum berhasil dimuat: ${gagalMuat.map(k=>k==="*bc"?"barcode":esc(tc(k))).join(", ")}. <button type="button" class="teks" data-muat>Coba lagi</button></p>`:""}<div class="dua"><section>
     ${K.length?`<label class="lb" for="q">Tambah barang</label><input type="search" id="q" placeholder="Nama, kode item, atau barcode" autocomplete="off"><div id="hasil"></div>`:""}<div id="brg"></div></section><section id="bayar"></section></div>
     <details id="upd"><summary>Data harga</summary>${K.length?`<ul>${K.map(k=>{const x=D.kat[k];return `<li>${esc(tc(k))}: ${nf(x.meta.n)} item, laporan ${fd(x.meta.d)}${x.by?", dimasukkan "+esc(tc(x.by)):""}</li>`}).join("")}</ul>`:""}
     ${D.upload?`<p>Pilih file <b>Report Net Sales Price</b>, boleh beberapa kategori sekaligus. Harga kategori yang sama akan diganti.</p><label class="btn" for="file">Pilih file</label><input type="file" id="file" accept=".xlsx,.xls" multiple style="position:absolute;opacity:0;width:1px;height:1px"><div id="msg" aria-live="polite"></div>`:"<p>Update data dilakukan oleh Team Leader, Manager dan Store Manager.</p>"}</details>
@@ -184,6 +197,7 @@ document.addEventListener("click",e=>{
   else if(d.kartu){st.kartu=d.kartu;hitung()}
   else if(d.cicil){st.cicil=d.cicil;hitung()}
   else if(d.pilih){const p=PROMO[+d.pilih];st.cara=p.jenis;st.bank=p.bank;st.kartu=p.kartu||"";if(p.bayar!=="bebas")st.cicil=p.bayar;hitung();$("total").scrollIntoView({block:"center",behavior:"smooth"})}
+  else if("muat" in d)muat();
   else if(d.simpan!=null)simpan();
 });
 document.addEventListener("input",e=>{if(e.target.id==="q")hasil()});
