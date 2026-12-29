@@ -31,6 +31,8 @@ window.SITE = {
            access: "sales" = menu hanya bisa dibuka tim sales, Manager, Store Manager dan HR.
            color = warna ikon sub menu (sama dengan warna halaman laporannya). */
         { title: "Aplikasi Sales", subtitle: "Target harian, stok & pareto, follow up transaksi", url: "aplikasi-sales/", embed: true, color: "#1c2230" },
+        /* Harga dari Report Net Sales Price (diunggah di halamannya), promo bank dari simulasi/promo-bayar.js: ganti setiap bulan. */
+        { title: "Simulasi Kasir", subtitle: "Perkiraan harga member & promo bank sebelum ke kasir", url: "simulasi/", embed: true, color: "#0b4ea2" },
         { title: "Analisa Pareto Sales", subtitle: "Item penyumbang 80% penjualan per brand, kategori & zona", url: "aplikasi-sales/pareto.html#sales", embed: true, color: "#0369a1" },
         { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "aplikasi-sales/laporan.html#dashboard-sales-person", embed: true, color: "#1f6feb" },
         { title: "Target", subtitle: "Target sales toko & per orang", url: "aplikasi-sales/laporan.html#target", embed: true, color: "#6a3fd1" },

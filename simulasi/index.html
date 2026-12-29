@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Simulasi Kasir · Mitra10 Pasar Baru</title>
+<style>
+/* Tema mengikuti Inventory dan laporan Sales Center */
+:root{color-scheme:light;--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;
+--b2:#f4f5f7;--b3:#e3e6ec;--ink:#1c2230;--mute:#5f6675;--ok:#1a7f37;--okSoft:#e5f3e9;--warn:#8a5200;--warnSoft:#fdf2df;--bad:#c62828;--badSoft:#fbeaea;--r:.75rem;--c:#0b4ea2;--cs:#e8f0fb}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 var(--f);overflow-x:clip}
+button,input,select{font-family:var(--f)}
+.nav{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-bottom:3px solid var(--c)}
+.nav .ic{width:36px;height:36px;border-radius:10px;background:var(--cs);color:var(--c);display:grid;place-items:center;flex:none}
+.nav h1{font-size:16px;margin:0;line-height:1.2}.nav small{display:block;font-size:12px;color:var(--mute)}.nav .grow{flex:1}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:1100px;margin:0 auto;padding:14px 14px 90px}
+.dua{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+h2{font-size:15px;margin:0 0 8px}
+.m{display:block;font-size:12px;color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+input[type=search],input[type=date]{font-size:16px;height:44px;padding:0 12px;border:1px solid var(--b3);border-radius:.6rem;background:#fff;color:var(--ink);width:100%}
+.hasil{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--b3);border-radius:var(--r);max-height:340px;overflow:auto}
+.hasil button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;font-size:14px;color:inherit;background:#fff;border:0;border-bottom:1px solid var(--b3);padding:10px 12px;cursor:pointer}
+.hasil li:last-child button{border:0}.hasil button:hover{background:var(--cs)}.hasil b,.brg b{font-weight:600;overflow-wrap:anywhere}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kosong{padding:32px 16px;text-align:center;color:var(--mute);border:1px dashed var(--b3);border-radius:var(--r);margin-top:12px}
+.brg{border-bottom:1px solid var(--b3);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.brg .jml{font-size:16px;font-weight:700}.brg s{color:var(--mute)}
+.qty{display:flex;align-items:center;gap:6px;margin-top:4px}.qty button,.hps{width:44px;height:44px;border-radius:10px;border:1px solid var(--b3);background:#fff;font-size:20px;cursor:pointer;color:var(--ink);display:grid;place-items:center}
+.qty input{width:64px;height:44px;text-align:center;font-size:16px;border:1px solid var(--b3);border-radius:10px}.hps{color:var(--bad);justify-self:end;align-self:end}
+.tanda{font-size:12.5px;color:var(--warn);grid-column:1/-1}.tanda select{font-size:16px;height:40px;border:1px solid var(--b3);border-radius:.5rem;max-width:100%;display:block;margin-top:4px;background:#fff}
+.kotak{border:1px solid var(--b3);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.chips button{font-weight:600;font-size:13px;padding:8px 12px;border-radius:.6rem;border:1px solid var(--b3);background:#fff;color:var(--ink);cursor:pointer;min-height:44px}
+.chips button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.lb{font-size:12.5px;font-weight:600;color:var(--mute);margin:0 0 5px;display:block}
+.jum{display:flex;justify-content:space-between;gap:12px;margin:0 0 5px;font-variant-numeric:tabular-nums}.jum.besar{font-size:22px;font-weight:700;border-top:1px solid var(--b3);padding-top:8px;margin-top:8px;line-height:1.25}.jum.pot{color:var(--ok);font-weight:600}
+.note{font-size:13px;padding:9px 11px;border-radius:.6rem;background:var(--b2);margin:8px 0}.note.warn{background:var(--warnSoft);color:var(--warn)}.note.ok{background:var(--okSoft);color:var(--ok)}.note.err{background:var(--badSoft);color:var(--bad)}
+.pr{list-style:none;margin:0;padding:0}.pr button{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;min-height:44px;text-align:left;font-size:14px;color:inherit;background:none;border:0;border-bottom:1px solid var(--b3);padding:9px 2px;cursor:pointer}.pr button:hover{background:var(--cs)}.pr .n b{color:var(--ok)}
+details summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
+.btn{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:.6rem;border:1px solid var(--c);background:var(--c);color:#fff;cursor:pointer;min-height:44px}.btn.ghost{background:#fff;color:var(--c)}.btn[disabled]{opacity:.5}
+.kepala{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}.kepala h2{margin:0}.teks{background:none;border:0;color:var(--c);font-weight:600;font-size:13px;min-height:44px;cursor:pointer}
+.bawah{display:none}
+@media(max-width:760px){.dua{grid-template-columns:minmax(0,1fr)}.bawah{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--b3);padding:8px 14px calc(8px + env(safe-area-inset-bottom));justify-content:space-between;align-items:center;gap:12px;z-index:9}.bawah b{font-size:19px;font-variant-numeric:tabular-nums}}
+</style>
+</head>
+<body>
+<div class="nav"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v11H4zM7 9V4h10v5M8 13h2M12 13h.01M16 13h.01M8 16h8"/></svg></span><div class="grow"><h1>Simulasi Kasir</h1><small id="navS">Memuat harga…</small></div></div>
+<main id="main"><p class="kosong">Memuat harga…</p></main>
+<script src="../jembatan.js"></script>
+<script src="../aplikasi-sales/sb.js"></script>
+<script src="promo-bayar.js"></script>
+<script src="hitung.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=x=>(+x||0).toLocaleString("id-ID",{maximumFractionDigits:2}),rp=x=>"Rp"+nf(Math.round(x));
+const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"],HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const fd=s=>s?+s.slice(8,10)+" "+BLN[+s.slice(5,7)-1]+" "+s.slice(0,4):"–",fh=s=>HARI[new Date(s+"T00:00:00Z").getUTCDay()]+", "+fd(s);
+const tc=s=>String(s||"").toLowerCase().replace(/(^|[\s(&/-])\w/g,c=>c.toUpperCase());
+const hariIni=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+const {PROMO,BANK,bulan}=PROMO_BAYAR;
+let D=null,I=[],IX=new Map(),BC=new Map();
+const st={brg:[],tgl:hariIni(),cara:"",bank:"",kartu:"",cicil:"penuh"};
+try{const s=JSON.parse(sessionStorage.getItem("simulasi-kasir")||"[]");if(Array.isArray(s))st.brg=s}catch(e){/* abaikan */}
+const ingat=()=>{try{sessionStorage.setItem("simulasi-kasir",JSON.stringify(st.brg))}catch(e){/* abaikan */}};
+
+/* ---------- data harga: isi kategori yang belum berubah dipakai dari HP ---------- */
+async function muat(){
+  const c=await SALES.cached("harga_get",{}),lama=c&&c.v||null;
+  if(lama){pakai(lama);gambar()}
+  try{
+    const punya={};if(lama){for(const k in lama.kat)punya[k]=lama.kat[k].at;punya["*bc"]=lama.bcat}
+    const v=await SALES.rpc("harga_get",{p_punya:punya});
+    if(!v.ok)throw new Error(v.msg);
+    for(const k in v.kat)if(!v.isi[k])v.isi[k]=lama&&lama.isi[k];
+    if(!v.bc&&lama&&v.bcat===lama.bcat)v.bc=lama.bc;
+    await SALES.simpan("harga_get",{},v);pakai(v);gambar();
+  }catch(e){
+    if(e instanceof SALES.NoLogin){document.body.innerHTML=SALES.page("Masuk dulu",esc(e.message));return}
+    if(lama&&e.net){$("navS").textContent+=" · tanpa internet";return}
+    $("navS").textContent="";
+    $("main").innerHTML=`<p class="note err">${e.code==="PGRST202"?"Data harga belum disiapkan di database.":esc(e.message)}</p>${e.net?'<button class="btn" onclick="location.reload()">Coba lagi</button>':""}`;
+  }
+}
+function pakai(v){
+  D=v;I=[];IX=new Map();BC=new Map();const bc=v.bc||{};
+  for(const k in v.kat){const d=v.isi[k];if(!d)continue;
+    for(const x of d.r){let o=IX.get(x[0]);
+      if(!o){o={no:x[0],nm:x[1],br:d.b[x[3]],kat:k,tgl:v.kat[k].meta.d,bc:bc[x[0]]||"",stok:x[8],h:[]};o.cari=(o.no+" "+o.nm+" "+o.br+" "+o.bc).toLowerCase();IX.set(o.no,o);I.push(o)}
+      o.h.push({h:x[4],disc:x[5],net:x[6],p:d.p[x[7]],qty:x[9]})}}
+  for(const o of I)o.h.sort((a,b)=>b.net-a.net);   // dua harga di report: yang lebih tinggi dipakai dulu
+  for(const no in bc)BC.set(String(bc[no]),no);
+}
+
+/* ---------- hitung ---------- */
+const isi=()=>st.brg.filter(b=>IX.has(b.no)).map(b=>{const o=IX.get(b.no),h=o.h[b.v]||o.h[0];return {b,o,h,j:KASIR.baris(h.h,h.disc,h.net,b.q)}});
+const jenis=()=>st.cara==="debit"||st.cara==="kredit"?st.cara:"";
+const kartuBank=()=>[...new Set(PROMO.filter(p=>p.jenis===jenis()&&p.bank===st.bank&&p.kartu).map(p=>p.kartu))];
+function promoBayar(net){
+  if(!jenis()||!st.bank)return null;
+  const P=PROMO.filter(p=>p.jenis===jenis()&&p.bank===st.bank&&(!p.kartu||p.kartu===st.kartu));
+  if(!P.length)return {pot:0,teks:"Tidak ada promo "+jenis()+" "+st.bank+" di booklet."};
+  const cara=jenis()==="debit"?"penuh":st.cicil,R=P.map(p=>({p,...KASIR.potongan(p,net,st.tgl,cara)})).sort((a,b)=>b.pot-a.pot||["cara","min","tanggal"].indexOf(a.sebab)-["cara","min","tanggal"].indexOf(b.sebab)),r=R[0],p=r.p;
+  if(!r.sebab)return {pot:r.pot,p,teks:`Promo ${namaP(p)}: diskon ${p.persen}%, maksimal ${rp(p.maks)}${p.catatan?" ("+p.catatan+")":""}.`};
+  if(r.sebab==="cara")return {pot:0,teks:p.bayar==="cicilan"?"Promo ini wajib cicilan.":"Promo ini hanya untuk full payment."};
+  if(r.sebab==="min")return {pot:0,teks:`Kurang belanja ${rp(r.kurang)} lagi untuk diskon ${p.persen}% (minimal ${rp(p.min)}).`};
+  const n=P.map(x=>KASIR.berikut(x,st.tgl)).filter(Boolean).sort()[0];
+  return {pot:0,teks:`Tidak ada promo ${jenis()} ${st.bank} pada ${fh(st.tgl)}.`+(n?` Berlaku lagi ${fh(n)}.`:"")};
+}
+const namaP=p=>(p.jenis==="debit"?"Debit ":"Kredit ")+p.bank+(p.kartu?" "+p.kartu:""),syarat=p=>({cicilan:"wajib cicilan",penuh:"full payment",bebas:"tidak wajib cicilan"})[p.bayar];
+
+/* ---------- tampilan ---------- */
+const cip=(k,a,v)=>`<div class="chips">${a.map(([x,l])=>`<button type="button" data-${k}="${esc(x)}" aria-pressed="${x===v}">${esc(l)}</button>`).join("")}</div>`;
+function gambar(){
+  const K=Object.keys(D.kat).sort(),tg=K.map(k=>D.kat[k].meta.d).sort();
+  $("navS").textContent=K.length?`Harga member per ${fd(tg[0])}${tg[0]!==tg[tg.length-1]?" s.d. "+fd(tg[tg.length-1]):""} · ${nf(I.length)} item`:"Belum ada data harga";
+  const fokus=document.activeElement&&document.activeElement.id==="q",q=$("q")?$("q").value:"";
+  $("main").innerHTML=`<p class="note"><b>Estimasi, harga final di kasir.</b> Harga yang dipakai adalah harga member.</p><div class="dua"><section>
+    ${K.length?`<label class="lb" for="q">Tambah barang</label><input type="search" id="q" placeholder="Nama, kode item, atau barcode" autocomplete="off"><div id="hasil"></div>`:""}<div id="brg"></div></section><section id="bayar"></section></div>
+    <details id="upd"><summary>Data harga</summary>${K.length?`<ul>${K.map(k=>{const x=D.kat[k];return `<li>${esc(tc(k))}: ${nf(x.meta.n)} item, laporan ${fd(x.meta.d)}${x.by?", dimasukkan "+esc(tc(x.by)):""}</li>`}).join("")}</ul>`:""}
+    ${D.upload?`<p>Pilih file <b>Report Net Sales Price</b>, boleh beberapa kategori sekaligus. Harga kategori yang sama akan diganti.</p><label class="btn" for="file">Pilih file</label><input type="file" id="file" accept=".xlsx,.xls" multiple style="position:absolute;opacity:0;width:1px;height:1px"><div id="msg" aria-live="polite"></div>`:"<p>Update data dilakukan oleh Team Leader, Manager dan Store Manager.</p>"}</details>
+    <div class="bawah"><span>Perkiraan bayar</span><b id="bwh"></b></div>`;
+  if($("q")){$("q").value=q;if(fokus)$("q").focus();hasil()}
+  if(!K.length){$("upd").open=true;document.querySelector(".dua").hidden=document.querySelector(".bawah").hidden=true}
+  hitung();
+}
+function hasil(){
+  const el=$("hasil"),q=$("q").value.trim().toLowerCase();if(q.length<2){el.innerHTML="";return}
+  const w=q.split(/\s+/),R=[];for(const o of I){if(w.every(x=>o.cari.includes(x))){R.push(o);if(R.length>40)break}}
+  const no=BC.get(q)||(/^\d{10}$/.test(q)?q:"");
+  el.innerHTML=R.length?`<ul class="hasil">${R.slice(0,40).map(o=>`<li><button type="button" data-add="${esc(o.no)}"><b>${esc(o.nm)}</b><span class="n"><b>${rp(o.h[0].net)}</b></span><span class="m">${esc(o.no)} · stok ${nf(o.stok)}</span><span class="m n">${o.h[0].disc?`<s>${rp(o.h[0].h)}</s> −${nf(o.h[0].disc)}%`:""}</span></button></li>`).join("")}</ul>${R.length>40?'<p class="m">Masih ada yang lain. Tambahkan kata kunci.</p>':""}`
+    :`<p class="note warn">${no&&!IX.has(no)?`Item ${esc(no)} tidak ada di data harga.`:"Barang tidak ditemukan."} Kategori yang sudah ada harganya: ${Object.keys(D.kat).sort().map(k=>esc(tc(k))).join(", ")}.</p>`;
+}
+function hitung(){
+  const A=isi(),T=KASIR.total(A.map(a=>a.j)),hi=hariIni();
+  $("brg").innerHTML=A.length?`<div class="kepala"><h2>Barang (${A.length})</h2><button type="button" class="teks" data-kosong>Hapus semua</button></div>`+A.map(({b,o,h,j})=>{
+    const t=[];
+    if(o.tgl<hi)t.push(`Harga per ${fd(o.tgl)}, belum diperbarui hari ini.`);
+    if(h.p[1]&&h.p[1]>st.tgl||h.p[2]&&h.p[2]<st.tgl)t.push(`Diskon barang ini berlaku ${fd(h.p[1])} – ${fd(h.p[2])}, tidak pada tanggal bayar.`);
+    if(b.q>o.stok)t.push(`Stok di laporan ${nf(o.stok)}.`);
+    if(h.qty)t.push("Ada promo jumlah atau kombinasi yang belum dihitung.");
+    return `<div class="brg"><div><b>${esc(o.nm)}</b><span class="m">${esc(o.no)}${o.bc?" · "+esc(o.bc):""}</span><span class="m">${h.disc?`<s>${rp(h.h)}</s> −${nf(h.disc)}% = `:""}${rp(h.net)}</span>
+      <div class="qty"><button type="button" data-q="-1" data-no="${esc(o.no)}" aria-label="Kurangi">−</button><input type="number" inputmode="decimal" min="0" step="any" value="${b.q}" data-qi="${esc(o.no)}" aria-label="Jumlah ${esc(o.nm)}"><button type="button" data-q="1" data-no="${esc(o.no)}" aria-label="Tambah">+</button></div></div>
+      <div class="n" style="display:grid"><span class="jml">${rp(j.net)}</span><button type="button" class="hps" data-del="${esc(o.no)}" aria-label="Hapus ${esc(o.nm)}"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+      ${o.h.length>1?`<label class="tanda">Report memuat ${o.h.length} harga untuk barang ini. Pastikan di kasir.<select data-v="${esc(o.no)}">${o.h.map((x,i)=>`<option value="${i}"${i===(b.v||0)?" selected":""}>${rp(x.net)} (normal ${rp(x.h)})</option>`).join("")}</select></label>`:""}${t.length?`<span class="tanda">${t.join(" ")}</span>`:""}</div>`}).join("")
+    :Object.keys(D.kat).length?'<p class="kosong">Belum ada barang. Cari lalu ketuk barangnya.</p>':"";
+  const pr=promoBayar(T.net),pot=pr?pr.pot:0,adaAturan=bulan.includes(st.tgl.slice(0,7)),kb=kartuBank();
+  const S=PROMO.map(p=>({p,...KASIR.potongan(p,T.net,st.tgl)})),dapat=S.filter(x=>!x.sebab).sort((a,b)=>b.pot-a.pot),kurang=S.filter(x=>x.sebab==="min").sort((a,b)=>a.kurang-b.kurang),
+    nanti=S.filter(x=>x.sebab==="tanggal").map(x=>({...x,n:KASIR.berikut(x.p,st.tgl)})).filter(x=>x.n).sort((a,b)=>a.n<b.n?-1:1);
+  const brs=(x,kanan)=>`<li><button type="button" data-pilih="${PROMO.indexOf(x.p)}"><span>${esc(namaP(x.p))}<span class="m">${x.p.persen}%, min ${rp(x.p.min)}, maks ${rp(x.p.maks)}, ${syarat(x.p)}${x.p.catatan?", "+esc(x.p.catatan):""}</span></span><span class="n">${kanan}</span></button></li>`;
+  const buka=$("nanti")&&$("nanti").open;
+  $("bayar").innerHTML=`<div class="kotak"><h2>Pembayaran</h2><label class="lb" for="tgl">Tanggal bayar</label><input type="date" id="tgl" value="${st.tgl}" style="margin-bottom:10px">
+    <span class="lb">Metode</span>${cip("cara",[["cash","Cash"],["debit","Debit Card"],["kredit","Credit Card"],["transfer","Transfer"]],st.cara)}
+    ${jenis()?`<span class="lb">Bank</span>${cip("bank",BANK[jenis()].map(b=>[b,b]),st.bank)}`:""}
+    ${jenis()&&kb.length?`<span class="lb">Jenis kartu</span>${cip("kartu",kb.map(k=>[k,k]),st.kartu)}`:""}
+    ${st.cara==="kredit"?`<span class="lb">Cara bayar</span>${cip("cicil",[["penuh","Full payment"],["cicilan","Cicilan 0%"]],st.cicil)}`:""}
+    ${!adaAturan?`<p class="note warn">Aturan promo bank untuk ${BLN[+st.tgl.slice(5,7)-1]} ${st.tgl.slice(0,4)} belum diisi. Cek booklet promo.</p>`:pr&&A.length?`<p class="note${pr.pot?" ok":" warn"}">${esc(pr.teks)}</p>`:st.cara==="cash"||st.cara==="transfer"?'<p class="note">Tidak ada promo untuk metode ini di booklet.</p>':""}
+    </div><div class="kotak" id="total"><p class="jum"><span>Total</span><span>${rp(T.normal)}</span></p><p class="jum"><span>Diskon barang</span><span>−${rp(T.normal-T.net)}</span></p>${pot?`<p class="jum pot"><span>Promo bank</span><span>−${rp(pot)}</span></p>`:""}
+    <p class="jum besar"><span>Perkiraan bayar</span><span>${rp(T.net-pot)}</span></p><p class="jum"><span class="m">${A.length} SKU, ${nf(A.reduce((s,a)=>s+a.b.q,0))} qty</span></p>
+    ${T.beda?`<p class="m">Total di kasir bisa beda sampai ${rp(T.beda)} karena diskon di report dibulatkan.</p>`:""}
+    <p class="m">Belum dihitung: harga non member, voucher, cashback, tebus murah, dan ongkos kirim. Promo bank mengikuti booklet, belum dicocokkan dengan kasir.</p></div>
+    ${A.length&&adaAturan?`<div class="kotak"><h2>Promo bank ${fh(st.tgl)}</h2>${dapat.length?`<ul class="pr">${dapat.map(x=>brs(x,`<b>−${rp(x.pot)}</b>`)).join("")}</ul>`:'<p class="m">Belum ada promo yang kena untuk total ini.</p>'}${kurang.length?`<span class="lb" style="margin-top:12px">Belum sampai minimal belanja</span><ul class="pr">${kurang.map(x=>brs(x,"kurang "+rp(x.kurang))).join("")}</ul>`:""}
+    ${nanti.length?`<details id="nanti"${buka?" open":""}><summary>Berlaku di hari lain (${nanti.length})</summary><ul class="pr">${nanti.map(x=>brs(x,fh(x.n).replace(/ \d{4}$/,""))).join("")}</ul></details>`:""}</div>`:""}`;
+  $("bwh").textContent=rp(T.net-pot);ingat();
+}
+const ganti=(no,f)=>{const b=st.brg.find(x=>x.no===no);if(b)f(b);st.brg=st.brg.filter(x=>x.q>0);hitung()};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.add){const x=st.brg.find(y=>y.no===d.add);x?x.q++:st.brg.push({no:d.add,v:0,q:1});$("q").value="";hasil();hitung()}
+  else if(d.q)ganti(d.no,x=>{x.q=Math.round((x.q+ +d.q)*1000)/1000});
+  else if(d.del)ganti(d.del,x=>{x.q=0});
+  else if("kosong" in d){st.brg=[];hitung()}
+  else if(d.cara){st.cara=d.cara;if(!jenis()||!BANK[jenis()].includes(st.bank))st.bank="";st.kartu=kartuBank()[0]||"";hitung()}
+  else if(d.bank){st.bank=d.bank;const k=kartuBank();st.kartu=k.includes("Reguler")?"Reguler":k[0]||"";hitung()}
+  else if(d.kartu){st.kartu=d.kartu;hitung()}
+  else if(d.cicil){st.cicil=d.cicil;hitung()}
+  else if(d.pilih){const p=PROMO[+d.pilih];st.cara=p.jenis;st.bank=p.bank;st.kartu=p.kartu||"";if(p.bayar!=="bebas")st.cicil=p.bayar;hitung();$("total").scrollIntoView({block:"center",behavior:"smooth"})}
+  else if(d.simpan!=null)simpan();
+});
+document.addEventListener("input",e=>{if(e.target.id==="q")hasil()});
+document.addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.qi)ganti(t.dataset.qi,x=>{x.q=Math.max(0,+t.value||0)});
+  else if(t.dataset.v)ganti(t.dataset.v,x=>{x.v=+t.value});
+  else if(t.id==="tgl"){st.tgl=t.value||hariIni();hitung()}
+  else if(t.id==="file")baca([...t.files])});
+document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"){const no=BC.get(e.target.value.trim())||e.target.value.trim(),b=IX.has(no)?document.querySelector(`[data-add="${CSS.escape(no)}"]`):null,a=$("hasil").querySelectorAll("[data-add]");if(b)b.click();else if(a.length===1)a[0].click()}});
+
+/* ---------- update data ---------- */
+let xP=null,SIAP=[];
+const loadX=()=>xP||(xP=new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src="../pustaka/xlsx-0.20.3.full.min.js";s.onload=ok;s.onerror=()=>{xP=null;no(new Error("Pustaka Excel gagal dimuat. Periksa koneksi internet."))};document.head.appendChild(s)}));
+async function baca(F){
+  if(!F.length)return;const m=$("msg");m.innerHTML='<p class="note">Membaca file…</p>';let h="";SIAP=[];
+  try{await loadX()}catch(e){m.innerHTML=`<p class="note err">${esc(e.message)}</p>`;return}
+  for(const f of F)try{for(const o of KASIR.olah(XLSX.read(await f.arrayBuffer()))){
+      if(SIAP.some(x=>x.kat===o.kat))throw new Error("kategori "+tc(o.kat)+" sudah dipilih di file lain.");
+      SIAP.push({...o,file:f.name});h+=`<p class="note ok">${esc(tc(o.kat))}: ${nf(o.meta.n)} item, laporan ${fd(o.meta.d)}${o.meta.lain?`. ${nf(o.meta.lain)} baris selain MEMBER dilewati`:""}</p>`}
+    }catch(e){h+=`<p class="note err">${esc(f.name)}: ${esc(e.message)}</p>`}
+  $("file").value="";m.innerHTML=h+(SIAP.length?'<button type="button" class="btn" data-simpan>Simpan</button>':"");
+}
+async function simpan(){
+  const m=$("msg");let h="",gagal=0;
+  for(const o of SIAP){m.innerHTML=h+`<p class="note">Menyimpan ${esc(tc(o.kat))}…</p>`;
+    try{await SALES.simpanUp("harga_upload",{p_kat:o.kat,p_meta:o.meta,p_data:o.data,p_files:[o.file]},"Harga simulasi kasir",[o.file]);h+=`<p class="note ok">${esc(tc(o.kat))} tersimpan.</p>`}
+    catch(e){gagal++;h+=`<p class="note err">${esc(tc(o.kat))}: ${esc(e.message)}</p>`}}
+  SIAP=[];if(gagal<1||h.includes("tersimpan"))await muat();
+  if($("msg")){$("msg").innerHTML=h;$("upd").open=true}
+}
+muat();
+}
+</script>
+</body>
+</html>
