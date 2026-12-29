@@ -18,6 +18,8 @@ declare e employees; l timestamptz;
 begin
   e := pembaca_();
   if e.id is null then return jsonb_build_object('ok', false, 'msg', 'Masuk dulu di Aplikasi Absensi dengan NIK dan kata sandi.'); end if;
+  -- masa uji: hanya Team Leader ke atas, tanpa akun tamu. Saat go live untuk staff, hapus baris ini dan tanda atas/karyawan di links.js.
+  if role_level(e.role) < 2 or tamu_() is not null then return jsonb_build_object('ok', false, 'msg', 'Simulasi Kasir masih tahap uji, sementara hanya untuk Team Leader ke atas.'); end if;
   select updated_at into l from inv_data where key = 'lokasi';
   return jsonb_build_object('ok', true, 'upload', can_upload_(e.role),
     'kat', coalesce((select jsonb_object_agg(h.kat, jsonb_build_object('at', h.updated_at, 'meta', h.meta, 'files', h.files,
