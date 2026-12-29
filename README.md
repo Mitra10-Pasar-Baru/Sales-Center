@@ -158,6 +158,11 @@ Di beranda Manager, kartu terakhir adalah Sales Project (`pjCard()`, panel `pj:a
 
 Salesperson yang resign dicatat di tabel `sales_resign` (kode salesperson); `sales_get` tidak mengirimkannya walau masih ada di file KPI. Migrasi: `0065_sales_resign`.
 
+### Sales yang belum ada di file KPI
+Daftar sales di laporan berasal dari file KPI. Karyawan Sales aktif yang punya penjualan di Salper MTD tetapi belum ada di KPI (misalnya sales baru) ditambahkan database saat Salper diunggah
+(`sales_tanpa_target_`, dipanggil `sales_salper`) dengan tanda `nt: true` dan target 0. Halaman menampilkannya sebagai "Belum ada target" dan tidak mengikutkannya di achievement dan peringkat.
+Baris ini disusun ulang setiap Salper diunggah dan digantikan baris KPI begitu namanya ada di file KPI. Kode yang bukan karyawan Sales aktif tetap hanya masuk total kategori. Migrasi: `aplikasi-sales/0099_sales_tanpa_target.sql`.
+
 ### Kecepatan dan sinyal putus
 `laporan.html` menampilkan data terakhir yang tersimpan di HP (IndexedDB per akun, dihapus saat keluar akun), lalu mengambil semua data sekaligus (`boot()`, `pull()`). Bila gagal, data lama tetap tampil dengan
 keterangan jamnya (`barH()`). Data yang tertinggal (Salper, nota outstanding, KPI bulan baru) diberi tanda oleh `basi()`. Portal mengingat hasil cek akses terakhir (`sc-akses`), isi data tetap dibatasi database.
