@@ -12,7 +12,7 @@ const senin=d=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-(x.
 const ZK={'FLOORING AND WALL':1,BATHROOM:2,PLUMBING:2,APPLIANCES:3,KITCHEN:3,'HOUSEWARE & HOBBIES':3,'PAINT AND SUNDRIES':4,'BUILDING MATERIAL':4,'ELECTRICAL AND LIGHTING':5,HARDWARE:5,TOOLS:5,'DOORS AND WINDOWS':5};
 const PR={TL:'Team Leader',MOD:'MOD',SM:'Store Manager'};
 const CAM='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="4"/></svg>';
-const S={jenis:'phj',tab:'t',f:'todo',z:null,kat:'',q:'',n:40,up:'',ya:null,offline:0};
+const S={jenis:'phj',tab:'t',f:'todo',z:null,kat:'',q:'',n:40,up:'',ya:null,offline:0,pl:null};   // pl: id foto yang dicentang, null bila tidak sedang memilih
 let D=null,I=new Map(),C={TL:{},MOD:{},SM:{}},J=[],ubah=0,jalan=0;
 
 /* ---------- pesan ---------- */
@@ -92,6 +92,7 @@ function gambar(diam){
   $('main').innerHTML=(S.offline?`<div class="fr w1" role="status">Tidak tersambung. Ini daftar terakhir yang tersimpan di HP.</div>`:'')+(S.tab==='t'?tab1():S.tab==='r'?rekap():data());
   if(fo&&$(fo)&&$('main').contains($(fo))){const e=$(fo);e.focus({preventScroll:true});if(fo==='q')e.setSelectionRange(e.value.length,e.value.length)}
   if(diam)scrollTo(0,y);
+  hitungKamera();
 }
 
 function tab1(){
@@ -187,9 +188,9 @@ async function barcode(f,P){
 // baca.js memakai nama kolom aplikasi lama
 const lama=i=>i&&{code:i.c,bc:i.bc,desc:i.n,nw:i.b,old:i.o,jenis:i.j,asli:i};
 function tambahFoto(files,preset){
-  if(!boleh()||!terbuka())return;
-  for(const f of files){const j={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),emp:D.saya.emp,file:f,url:URL.createObjectURL(f),preset:preset||null,peran:peran(),jenis:S.jenis,tgl:D.tgl,at:Date.now(),st:'antri'};J.unshift(j);Q.baru(j)}
-  gambar(1);pompa();
+  if(!boleh()||!terbuka())return[];
+  const a=[];for(const f of files){const j={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),emp:D.saya.emp,file:f,url:URL.createObjectURL(f),preset:preset||null,peran:peran(),jenis:S.jenis,tgl:D.tgl,at:Date.now(),st:'antri'};J.unshift(j);a.push(j);Q.baru(j)}
+  gambar(1);pompa();return a;
 }
 const milik=j=>D&&j.jenis===D.jenis&&(j.tgl===D.tgl||(j.peran==='SM'&&senin(j.tgl)===D.minggu));
 function pompa(){if(navigator.onLine===false||!D)return;while(jalan<3){const j=J.slice().reverse().find(x=>x.st==='antri'&&milik(x));if(!j)break;jalan++;proses(j).catch(e=>{j.st='cek';j.why=pesan(e);Q.put(j)}).finally(()=>{jalan--;gambar(1);pompa()})}}
@@ -236,8 +237,66 @@ async function pulihkan(){
   }
   if(n){toast(n+' foto yang belum selesai dilanjutkan');gambar(1);pompa()}
 }
-const antrean=()=>{const a=J.filter(j=>milik(j)&&j.st!=='arsip');if(!a.length)return'';const L={antri:navigator.onLine===false?'Menunggu koneksi':'Menunggu giliran',baca:'Membaca harga…',simpan:'Menyimpan…'};
-  return `<h2>Foto<span>${a.filter(j=>j.st==='cek').length} perlu dicek</span></h2><div class="ls">${a.map(j=>j.st==='cek'?`<button type="button" class="jb" data-j="${j.id}"><img src="${esc(j.url)}" alt=""><div><b>${esc(j.it?j.it.n:'Item belum dikenali')}</b><small>${esc(j.why||'Cek lalu simpan')}</small></div><span class="c N">Cek</span></button>`:`<div class="jb"><img src="${esc(j.url)}" alt=""><div><b>${esc(j.it?j.it.n:'Mengenali item…')}</b><small>${L[j.st]}</small></div></div>`).join('')}</div>`};
+const takKenal=j=>j.st==='cek'&&!j.it;
+const antrean=()=>{
+  const a=J.filter(j=>milik(j)&&j.st!=='arsip'),ck=a.filter(j=>j.st==='cek');if(!ck.length)S.pl=null;if(!a.length)return'';
+  const L={antri:navigator.onLine===false?'Menunggu koneksi':'Menunggu giliran',baca:'Membaca harga…',simpan:'Menyimpan…'},p=S.pl&&!lihatSaja()?S.pl:null;
+  if(p)for(const id of p)if(!ck.some(j=>j.id===id))p.delete(id);
+  const tk=ck.filter(takKenal),semua=tk.length>0&&tk.every(j=>p&&p.has(j.id)),isi=j=>`<img src="${esc(j.url)}" alt=""><div><b>${esc(j.it?j.it.n:j.st==='cek'?'Item belum dikenali':'Mengenali item…')}</b><small>${esc(j.st==='cek'?j.why||'Cek lalu simpan':L[j.st])}</small></div>`;
+  return `<h2>Foto<span>${ck.length} perlu dicek</span></h2>${p?`<div class="pb">${tk.length?`<button type="button" class="ct" id="pl-semua" role="checkbox" aria-checked="${semua}" data-a="plSemua"><i></i>Semua yang belum dikenali (${tk.length})</button>`:''}<div class="two"><button type="button" class="bt b" data-a="plHapus"${p.size?'':' disabled'}>${!p.size?'Hapus foto':S.ya==='pilih'?`Tekan lagi: hapus ${p.size} foto`:`Hapus ${p.size} foto`}</button><button type="button" class="bt" data-a="plBatal">Batal</button></div></div>`
+    :ck.length&&!lihatSaja()?'<button type="button" class="bt w" id="pl-mulai" data-a="plMulai">Pilih foto untuk dihapus</button>':''}
+  <div class="ls">${a.map(j=>j.st!=='cek'?`<div class="jb">${isi(j)}</div>`:p?`<button type="button" class="jb pj" id="pl-${j.id}" role="checkbox" aria-checked="${p.has(j.id)}" data-a="plSatu" data-v="${j.id}"><i></i>${isi(j)}</button>`:`<button type="button" class="jb" data-j="${j.id}">${isi(j)}<span class="c N">Cek</span></button>`).join('')}</div>`};
+// foto yang sudah terkirim ikut dibuang dari Drive, satu per satu di belakang layar; yang gagal dibersihkan Drive setelah 2 hari
+async function buangBanyak(a){
+  J=J.filter(j=>!a.includes(j));for(const j of a){URL.revokeObjectURL(j.url);Q.del(j.id)}
+  S.pl=null;gambar(1);toast(a.length+' foto dihapus');
+  for(const j of a)if(j.ph)await google('scBuang',j.ph).catch(()=>{});
+}
+
+/* ---------- kamera beruntun: tetap terbuka setelah tiap foto, dibaca di belakang layar ----------
+   Kalau kamera tidak bisa dibuka di halaman (izin ditolak, browser lama), dipakai aplikasi kamera HP seperti biasa. */
+const K={s:null,ke:0,buka:0,gagal:0,ids:[],sibuk:0};
+const adaKamera=()=>!K.gagal&&!!navigator.mediaDevices?.getUserMedia;
+function hidupkan(){
+  const ke=++K.ke;$('kmX').hidden=true;$('kmJ').disabled=true;
+  return navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}}).then(async s=>{
+    if(ke!==K.ke||!K.buka){s.getTracks().forEach(t=>t.stop());return}
+    K.s=s;const v=$('kmV'),t=s.getVideoTracks()[0];
+    try{if(t.getCapabilities?.().focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
+    if(ke!==K.ke)return;
+    t.onended=()=>{if(K.s===s&&!document.hidden)hidupkan()};
+    v.srcObject=s;await v.play().catch(()=>{});if(ke===K.ke)$('kmJ').disabled=false;
+  }).catch(()=>{if(ke!==K.ke||!K.buka)return;K.gagal=1;$('kmX').hidden=false;$('kmX').querySelector('button').focus()});
+}
+function matikan(){K.ke++;K.s?.getTracks().forEach(t=>t.stop());K.s=null;$('kmV').srcObject=null}
+function bukaKamera(){
+  K.buka=1;K.ids=[];$('kmG').hidden=true;$('km').hidden=false;document.body.classList.add('km');for(const e of ['nv','main'])$(e).inert=true;
+  try{history.pushState({km:1},'')}catch{}                 // tombol kembali di HP menutup kamera, bukan halaman
+  hitungKamera();hidupkan();$('kmT').focus();
+}
+function tutupKamera(mundur){
+  if(!K.buka)return;K.buka=0;matikan();$('km').hidden=true;document.body.classList.remove('km');for(const e of ['nv','main'])$(e).inert=false;
+  if(!mundur&&history.state?.km)history.back();
+  gambar(1);document.querySelector('[data-a=cam]')?.focus({preventScroll:true});
+}
+function hitungKamera(){
+  if(!K.buka)return;
+  const n=K.ids.length,a=K.ids.map(id=>J.find(j=>j.id===id)).filter(Boolean),c=a.filter(j=>j.st==='cek').length,b=a.filter(j=>j.st==='antri'||j.st==='baca'||j.st==='simpan').length;
+  $('kmN').textContent=n?`${n} foto${b?`, ${b} diproses`:''}${c?`, ${c} perlu dicek`:''}`:'Arahkan ke '+(S.jenis==='pop'?'POP':'price tag')+', lalu tekan tombol bulat';
+}
+async function jepret(){
+  const v=$('kmV');if(K.sibuk||!K.s||!v.videoWidth)return;
+  if(!boleh())return;if(!terbuka()){toast('Minggu ini sudah ditutup');return}
+  K.sibuk=1;$('kmJ').disabled=true;
+  try{
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+    v.classList.remove('kd');void v.offsetWidth;v.classList.add('kd');
+    const f=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));if(!f)throw new Error('Foto gagal diambil, coba lagi');
+    const [j]=tambahFoto([f]);K.ids.push(j.id);$('kmG').src=j.url;$('kmG').hidden=false;hitungKamera();
+  }catch(e){toast(pesan(e))}finally{K.sibuk=0;$('kmJ').disabled=!K.s;if(K.buka)$('kmJ').focus()}
+}
+document.addEventListener('visibilitychange',()=>{if(!K.buka)return;if(document.hidden)matikan();else if(!K.s&&!K.gagal)hidupkan()});
+addEventListener('popstate',()=>tutupKamera(1));
 
 /* ---------- lembar rincian ---------- */
 let F=null,balik=null;
@@ -326,17 +385,25 @@ document.addEventListener('click',async e=>{
   if(b.dataset.j){const j=J.find(x=>x.id===b.dataset.j);if(j)periksa(j);return}
   if(b.dataset.i){const i=I.get(b.dataset.i);if(i)rinci(i,b.dataset.r);return}
   if(b.dataset.p&&F?.j){const j=F.j;j.it=I.get(b.dataset.p);j.how='dipilih';if(j.o){const w=BACA.verdict(lama(j.it),j.o);j.v=w.v;j.why=w.why}Q.put(j);periksa(j);return}
-  if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.f='todo';S.q='';S.kat='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
+  if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.pl=null;S.f='todo';S.q='';S.kat='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
   else if(a==='tab'){S.tab=v;S.set=null;S.n=40;gambar();scrollTo(0,0);document.querySelector(`#tb [data-v="${v}"]`)?.focus()}
   else if(a==='f'){S.f=v;S.n=40;gambar(1);document.querySelector(`[data-a=f][data-v=${v}]`)?.focus({preventScroll:true})}
   else if(a==='more'){S.n+=40;gambar(1)}
   else if(a==='ulangMuat')muat();
   else if(a==='buka'){S.tab=peran()?'t':'r';S.f='todo';muat(v);scrollTo(0,0)}
-  else if(a==='cam'||a==='gal'||a==='camI'){if(!boleh())return;presetFoto=a==='camI'?F.i:null;if(a==='camI')tutup();$(a==='gal'?'fGal':'fCam').click()}
+  else if(a==='cam'||a==='gal'||a==='camI'){if(!boleh())return;presetFoto=a==='camI'?F.i:null;if(a==='camI')tutup();if(a==='cam'&&adaKamera()){bukaKamera();return}$(a==='gal'?'fGal':'fCam').click()}
   else if(a==='S'||a==='T'||a==='N'||a==='X')tandai(a,b);
   else if(a==='lagi'){const j=F.j;tutup();j.st='antri';j.why='';gambar(1);pompa()}
   else if(a==='buangF'){if(!yakin('buang')){b.textContent='Tekan lagi: hapus';return}const j=F.j;tutup();if(j.ph)google('scBuang',j.ph).catch(()=>{});buang(j)}
   else if(a==='foto'){const el=$('ft');el.innerHTML='<p class="mu">Memuat foto…</p>';google('scFoto',v).then(d=>{if(/^data:image\//.test(d))el.innerHTML=`<img src="${esc(d)}" alt="Foto hasil cek">`}).catch(x=>{el.innerHTML='<p class="mu">Foto belum bisa dimuat: '+esc(pesan(x))+'</p>'})}
+  else if(a==='jepret')jepret();
+  else if(a==='kmTutup')tutupKamera();
+  else if(a==='kmHP'){presetFoto=null;$('fCam').click();tutupKamera()}
+  else if(a==='plMulai'){S.pl=new Set();S.ya=null;gambar(1);($('pl-semua')||document.querySelector('.pj'))?.focus({preventScroll:true})}
+  else if(a==='plBatal'){S.pl=null;S.ya=null;gambar(1);$('pl-mulai')?.focus({preventScroll:true})}
+  else if(a==='plSatu'){S.ya=null;if(!S.pl.delete(v))S.pl.add(v);gambar(1)}
+  else if(a==='plSemua'){S.ya=null;const t=J.filter(j=>milik(j)&&takKenal(j)),ada=t.every(j=>S.pl.has(j.id));t.forEach(j=>ada?S.pl.delete(j.id):S.pl.add(j.id));gambar(1)}
+  else if(a==='plHapus'){if(!boleh())return;if(!yakin('pilih')){gambar(1);return}buangBanyak(J.filter(j=>j.st==='cek'&&S.pl.has(j.id)))}
   else if(a==='x')tutup();
   else if(a==='pdf')pdf();
   else if(a==='up'){if(boleh())$('fUp').click()}
@@ -356,7 +423,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='tgl'){t.blur();S.f='todo';S.n=40;muat(t.value)}
   else if(t.id==='fCam'||t.id==='fGal'){const f=[...t.files];t.value='';if(f.length)tambahFoto(f,presetFoto);presetFoto=null}
   else if(t.id==='fUp'){const f=t.files[0];t.value='';if(f)pilihFile(f)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sh').hidden)tutup()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(K.buka)tutupKamera();else if(!$('sh').hidden)tutup()});
 const segar=()=>{if(!document.hidden&&D&&$('sh').hidden&&!jalan&&!P&&S.tab!=='d')muat(undefined,1)};
 document.addEventListener('visibilitychange',segar);setInterval(segar,60000);
 addEventListener('online',()=>{pompa();segar()});
