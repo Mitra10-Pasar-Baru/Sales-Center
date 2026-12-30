@@ -112,9 +112,9 @@ function tab1(){
   // saringan kategori hanya memengaruhi daftar dan tombol Belum/Selesai; kartu kemajuan tetap menghitung semua tugas
   const ks=[...new Set(semua.map(kt))].sort();if(!ks.includes(S.kat))S.kat='';
   const dk=i=>!S.kat||kt(i)===S.kat,st=S.f==='nol'?nol:a.filter(i=>S.f==='todo'?!cek(i):!!cek(i)),nk={},ak=a.filter(dk),dnk=dn.filter(dk).length;st.forEach(i=>nk[kt(i)]=(nk[kt(i)]||0)+1);
-  const f=st.filter(i=>dk(i)&&ck(i)),adaL=a.some(i=>i.l),g=new Map();
-  f.slice(0,S.n).forEach(i=>{const k=!adaL?kt(i):i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
-  const jml={};f.forEach(i=>{const k=!adaL?kt(i):i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';jml[k]=(jml[k]||0)+1});
+  const f=st.filter(i=>dk(i)&&ck(i)),adaL=a.some(i=>i.l),g=new Map(),kl=i=>!adaL?kt(i):i.l[0]==='D'?lok(i):i.l?'Belum ada di display':'Lokasi belum tercatat';
+  f.slice(0,S.n).forEach(i=>{const k=kl(i);if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
+  const jml={};f.forEach(i=>{const k=kl(i);jml[k]=(jml[k]||0)+1});
   const jd=r==='TL'?(pop?'Pasang dan copot POP':'Foto price tag yang berubah')+(S.z===9?', zona lain':S.z?', Zona '+S.z:', semua zona'):r==='MOD'?'Sampling harian MOD, '+tg(D.tgl):'Sampling mingguan, mulai '+tg(D.minggu);
   if(r==='TL'&&!pop&&D.tgl===D.hari&&!D.stok_t)atas+=`<div class="fr w1"><b>Data stok ${D.stok?'terakhir '+tg(D.stok.t):'belum ada'}</b>Item tanpa stok tidak dipisahkan otomatis. Upload stok hari ini di menu Inventory supaya daftarnya lebih pendek.</div>`;
   const zl=hariIni().some(i=>!i.z);
