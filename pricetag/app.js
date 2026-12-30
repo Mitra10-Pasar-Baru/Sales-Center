@@ -12,7 +12,7 @@ const senin=d=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-(x.
 const ZK={'FLOORING AND WALL':1,BATHROOM:2,PLUMBING:2,APPLIANCES:3,KITCHEN:3,'HOUSEWARE & HOBBIES':3,'PAINT AND SUNDRIES':4,'BUILDING MATERIAL':4,'ELECTRICAL AND LIGHTING':5,HARDWARE:5,TOOLS:5,'DOORS AND WINDOWS':5};
 const PR={TL:'Team Leader',MOD:'MOD',SM:'Store Manager'};
 const CAM='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="4"/></svg>';
-const S={jenis:'phj',tab:'t',f:'todo',z:null,q:'',n:40,up:'',ya:null,offline:0};
+const S={jenis:'phj',tab:'t',f:'todo',z:null,kat:'',q:'',n:40,up:'',ya:null,offline:0};
 let D=null,I=new Map(),C={TL:{},MOD:{},SM:{}},J=[],ubah=0,jalan=0;
 
 /* ---------- pesan ---------- */
@@ -46,6 +46,7 @@ const catat=c=>C[c[2]][c[0]+'|'+c[1]]={r:c[3],p:c[4]||[],ph:c[5],lama:c[6],n:c[7
 const hariIni=()=>[...I.values()].filter(i=>i.t===D.tgl);
 const adaN=i=>['TL','MOD','SM'].map(r=>C[r][i.k]).find(c=>c&&c.r==='N');
 const cek=(i,r=peran())=>C[r]?.[i.k]||adaN(i)||null;
+const kt=i=>i.cat||'Tanpa kategori';
 const kosong=(i,r)=>i.nol&&!cek(i,r);                     // tanpa stok menurut data stok, belum ada yang mengecek
 const telat=(i,c)=>c&&c.r!=='N'&&c.t>i.t+'T'+D.set.jam+':59';
 const sampel=()=>peran()==='MOD'?D.mod:D.sm;
@@ -108,17 +109,21 @@ function tab1(){
   const semua=tugas(),nol=semua.filter(i=>kosong(i)),a=semua.filter(i=>!kosong(i)),dn=a.filter(i=>cek(i)),T=dn.filter(i=>cek(i).r==='T').length,lt=r==='TL'?dn.filter(i=>telat(i,C.TL[i.k])).length:0;
   const q=S.q.toLowerCase().split(/\s+/).filter(Boolean),ck=i=>{const s=(i.n+' '+i.c+' '+i.bc+' '+i.l+' '+i.mb+' '+i.cat+(pop?' '+i.u:'')).toLowerCase();return q.every(w=>s.includes(w))};
   if(S.f==='nol'&&!nol.length)S.f='todo';
-  const f=(S.f==='nol'?nol:a.filter(i=>S.f==='todo'?!cek(i):!!cek(i))).filter(ck),adaL=a.some(i=>i.l),g=new Map();
-  f.slice(0,S.n).forEach(i=>{const k=!adaL?i.cat||'Tanpa kategori':i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
-  const jml={};f.forEach(i=>{const k=!adaL?i.cat||'Tanpa kategori':i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';jml[k]=(jml[k]||0)+1});
+  // saringan kategori hanya memengaruhi daftar dan tombol Belum/Selesai; kartu kemajuan tetap menghitung semua tugas
+  const ks=[...new Set(semua.map(kt))].sort();if(!ks.includes(S.kat))S.kat='';
+  const dk=i=>!S.kat||kt(i)===S.kat,st=S.f==='nol'?nol:a.filter(i=>S.f==='todo'?!cek(i):!!cek(i)),nk={},ak=a.filter(dk),dnk=dn.filter(dk).length;st.forEach(i=>nk[kt(i)]=(nk[kt(i)]||0)+1);
+  const f=st.filter(i=>dk(i)&&ck(i)),adaL=a.some(i=>i.l),g=new Map();
+  f.slice(0,S.n).forEach(i=>{const k=!adaL?kt(i):i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
+  const jml={};f.forEach(i=>{const k=!adaL?kt(i):i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';jml[k]=(jml[k]||0)+1});
   const jd=r==='TL'?(pop?'Pasang dan copot POP':'Foto price tag yang berubah')+(S.z===9?', zona lain':S.z?', Zona '+S.z:', semua zona'):r==='MOD'?'Sampling harian MOD, '+tg(D.tgl):'Sampling mingguan, mulai '+tg(D.minggu);
   if(r==='TL'&&!pop&&D.tgl===D.hari&&!D.stok_t)atas+=`<div class="fr w1"><b>Data stok ${D.stok?'terakhir '+tg(D.stok.t):'belum ada'}</b>Item tanpa stok tidak dipisahkan otomatis. Upload stok hari ini di menu Inventory supaya daftarnya lebih pendek.</div>`;
   const zl=hariIni().some(i=>!i.z);
   return atas+`<div class="tag"><p>${jd}</p><div class="n">${dn.length}<small> dari ${a.length} selesai</small></div><div class="br"><i style="width:${a.length?dn.length/a.length*100:0}%"></i></div>${T} tidak sesuai${lt?`, ${lt} lewat jam ${D.set.jam.replace(':','.')}`:''}${nol.length?`, ${nol.length} tanpa stok (otomatis)`:''}</div>
   ${a.length&&terbuka()&&!lihatSaja()?`${dn.length===a.length?'<div class="fr"><b>Semua sudah selesai</b>Hasilnya sudah masuk rekap.</div>':''}<div class="cam"><button type="button" class="bt r" data-a="cam">${CAM}Foto ${pop?'POP':'price tag'}</button><button type="button" class="bt" data-a="gal">Dari galeri</button></div>`:''}
   <div class="fl"><input id="q" type="search" placeholder="Cari nama, kode, lokasi" aria-label="Cari item" value="${esc(S.q)}" autocomplete="off">${r==='TL'?`<select id="zs" aria-label="Zona">${opsi([[0,'Semua zona'],...[1,2,3,4,5].map(z=>[z,'Zona '+z]),...(zl?[[9,'Zona lain']]:[])],S.z)}</select>`:''}</div>
-  <div class="gr" role="group" aria-label="Saring">${tombol('f','todo','Belum '+(a.length-dn.length),S.f==='todo')}${tombol('f','done','Selesai '+dn.length,S.f==='done')}${nol.length?tombol('f','nol','Tanpa stok '+nol.length,S.f==='nol'):''}</div>
-  ${f.length?[...g].map(([k,v])=>`<h2>${esc(k)}<span>${jml[k]} item</span></h2><div class="ls">${v.map(baris).join('')}</div>`).join('')+(f.length>S.n?`<button type="button" class="bt w" data-a="more">Tampilkan ${Math.min(40,f.length-S.n)} lagi</button>`:''):`<div class="em">${q.length?'Tidak ada item yang cocok.':S.f==='todo'&&a.length?'Tidak ada yang tersisa.':S.f==='done'?'Belum ada yang selesai.':'Tidak ada tugas '+(pop?'POP':'PHJ')+' yang perlu difoto di sini.'}</div>`}`;
+  ${ks.length>1?`<div class="fl"><select id="ks" aria-label="Kategori">${opsi([['','Semua kategori ('+st.length+')'],...ks.map(k=>[k,k+' ('+(nk[k]||0)+')'])],S.kat)}</select></div>`:''}
+  <div class="gr" role="group" aria-label="Saring">${tombol('f','todo','Belum '+(ak.length-dnk),S.f==='todo')}${tombol('f','done','Selesai '+dnk,S.f==='done')}${nol.length?tombol('f','nol','Tanpa stok '+nol.filter(dk).length,S.f==='nol'):''}</div>
+  ${f.length?[...g].map(([k,v])=>`<h2>${esc(k)}<span>${jml[k]} item</span></h2><div class="ls">${v.map(baris).join('')}</div>`).join('')+(f.length>S.n?`<button type="button" class="bt w" data-a="more">Tampilkan ${Math.min(40,f.length-S.n)} lagi</button>`:''):`<div class="em">${q.length?'Tidak ada item yang cocok.':S.f==='todo'&&ak.length?'Tidak ada yang tersisa'+(S.kat?' di kategori ini':'')+'.':S.f==='done'?'Belum ada yang selesai.':'Tidak ada tugas '+(pop?'POP':'PHJ')+' yang perlu difoto di sini.'}</div>`}`;
 }
 const kosongan=()=>`<div class="em"><b>Belum ada data ${S.jenis==='pop'?'promosi':'tarikan PHJ'}</b>Upload filenya di tab Data.</div>`;
 
@@ -321,7 +326,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.j){const j=J.find(x=>x.id===b.dataset.j);if(j)periksa(j);return}
   if(b.dataset.i){const i=I.get(b.dataset.i);if(i)rinci(i,b.dataset.r);return}
   if(b.dataset.p&&F?.j){const j=F.j;j.it=I.get(b.dataset.p);j.how='dipilih';if(j.o){const w=BACA.verdict(lama(j.it),j.o);j.v=w.v;j.why=w.why}Q.put(j);periksa(j);return}
-  if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.f='todo';S.q='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
+  if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.f='todo';S.q='';S.kat='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
   else if(a==='tab'){S.tab=v;S.set=null;S.n=40;gambar();scrollTo(0,0);document.querySelector(`#tb [data-v="${v}"]`)?.focus()}
   else if(a==='f'){S.f=v;S.n=40;gambar(1);document.querySelector(`[data-a=f][data-v=${v}]`)?.focus({preventScroll:true})}
   else if(a==='more'){S.n+=40;gambar(1)}
@@ -347,6 +352,7 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(/^s-/.test(t.id)){S.set=S.set||{};S.set[t.id.slice(2)]=t.value}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='zs'){S.z=+t.value;S.f='todo';S.n=40;gambar(1)}
+  else if(t.id==='ks'){S.kat=t.value;S.n=40;gambar(1)}
   else if(t.id==='tgl'){t.blur();S.f='todo';S.n=40;muat(t.value)}
   else if(t.id==='fCam'||t.id==='fGal'){const f=[...t.files];t.value='';if(f.length)tambahFoto(f,presetFoto);presetFoto=null}
   else if(t.id==='fUp'){const f=t.files[0];t.value='';if(f)pilihFile(f)}});
