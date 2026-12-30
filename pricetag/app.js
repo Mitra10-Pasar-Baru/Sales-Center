@@ -152,17 +152,30 @@ function rinciTL(n,z){
   ${y.length?`<h3>Sudah dicek<span>${y.length} item</span></h3><div class="ls">${y.map(i=>li(i,C.TL[i.k])).join('')}</div>`:''}
   ${s.length?`<h3>Belum dicek di ${zn(z)}<span>${s.length} item</span></h3><div class="ls">${s.slice(0,100).map(i=>li(i,null)).join('')}</div>${s.length>100?`<p class="mu">100 dari ${s.length} item ditampilkan. Daftar lengkap ada di laporan PDF.</p>`:''}`:''}`);
 }
+const kartu=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
+const persen=(x,y)=>y?Math.floor(x/y*100)+'%':'–';
+/* Rekap per kategori seperti aplikasi Sampling PHJ lama. Angka TL dan MOD dari tarikan yang dibuka, SM dari sampel satu minggu,
+   jadi kategori yang minggu ini hanya ada di sampel SM tetap ditampilkan. Baris Total sama dengan kartu ringkasan. */
+function perKategori(h,sk){
+  const k=[...new Set([...h,...sk.filter(i=>cek(i,'SM'))].map(kt))].sort();if(!k.length)return '';
+  const hit=(x,y)=>{const a=x.filter(i=>!kosong(i,'TL')),d=a.filter(i=>cek(i,'TL'));
+    return [x.length,x.length-a.length+a.filter(i=>cek(i,'TL')?.r==='N').length,d.length,persen(d.length,a.length),d.filter(i=>C.TL[i.k]?.r==='T').length,x.filter(i=>C.MOD[i.k]).length,y.filter(i=>cek(i,'SM')).length]};
+  const br=(n,v)=>`<tr><th scope="row">${esc(n)}</th>${v.map((x,j)=>`<td${j===4&&x?' class="T"':''}>${x}</td>`).join('')}</tr>`;
+  return `<h2>Per kategori</h2><div class="tk" tabindex="0" role="region" aria-label="Rekap per kategori"><table><thead><tr>${['Kategori','Item','Tanpa stok','TL selesai','% selesai','Tidak sesuai','MOD cek','SM cek'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${k.map(n=>br(n,hit(h.filter(i=>kt(i)===n),sk.filter(i=>kt(i)===n)))).join('')}</tbody><tfoot>${br('Total',hit(h,sk))}</tfoot></table></div><p class="mu kc">Tidak sesuai dari hasil TL. SM cek dihitung satu minggu.</p>`;
+}
 function rekap(){
   if(!D.tgl)return kosongan();
-  const pop=S.jenis==='pop',h=hariIni(),nol=h.filter(i=>kosong(i,'TL')),a=h.filter(i=>!kosong(i,'TL')),dn=a.filter(i=>cek(i,'TL')),pc=(x,y)=>y?Math.floor(x/y*100)+'%':'–';
+  const pop=S.jenis==='pop',h=hariIni(),nol=h.filter(i=>kosong(i,'TL')),a=h.filter(i=>!kosong(i,'TL')),dn=a.filter(i=>cek(i,'TL'));
   const ada=a.filter(i=>cek(i,'TL')?.r==='N').length,T=dn.filter(i=>C.TL[i.k]?.r==='T').length,L=dn.filter(i=>telat(i,C.TL[i.k])).length;
   const mk=(D.mod?.k||[]).map(k=>I.get(k)).filter(Boolean),sk=(D.sm?.k||[]).map(k=>I.get(k)).filter(Boolean),md=mk.filter(i=>cek(i,'MOD')).length,sd=sk.filter(i=>cek(i,'SM')).length,tar=Math.ceil(D.nm*D.set.sm/100);
+  const sesuai=dn.filter(i=>C.TL[i.k]?.r==='S').length,salah=(x,r)=>x.filter(i=>C[r][i.k]?.r==='T').length,katM=x=>new Set(x.map(kt)).size,J=pop?'POP':'PHJ';
   const X=['TL','MOD','SM'].flatMap(r=>(r==='SM'?sk:h).filter(i=>C[r][i.k]?.r==='T').map(i=>[i,C[r][i.k],r]));
   const br=D.daftar.find(x=>x.tgl===D.tgl)||{};
-  return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp"><div><b>${pc(dn.length,a.length)}</b><span>${dn.length} dari ${a.length} selesai</span></div><div><b>${T}</b><span>Tidak sesuai</span></div><div><b>${pop?h.filter(i=>i.j==='copot').length:nol.length+ada}</b><span>${pop?'Harus dicopot':'Tanpa stok'}</span></div></div>
-  ${L?`<div class="fr w1">${L} item selesai lewat batas pasang ${D.set.jam.replace(':','.')}.</div>`:''}
-  <h2>Progres Team Leader<span>selesai / perlu dicek</span></h2>${progresTL(h)}`}
-  <h2>Sampling</h2><div class="ls"><div><div><b>MOD, harian</b><small>${D.mod?'Dibuat '+esc(D.mod.nama):'Daftar belum dibuat'}</small></div><div class="h">${D.mod?md+' / '+mk.length:'–'}</div></div><div><div><b>Store Manager, minggu ${tg(D.minggu)}</b><small>${D.sm?`Target ${D.set.sm}% = ${tar} item, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`:'Daftar belum dibuat'}</small></div><div class="h">${D.sm?sd+' / '+sk.length:'–'}</div></div></div>
+  return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp">${kartu(persen(dn.length,a.length),`${dn.length} dari ${a.length} selesai`)}${kartu(sesuai,'Sesuai')}${kartu(T,'Tidak sesuai')}${kartu(a.length-dn.length,'Belum dicek')}${kartu(L,'Lewat batas '+D.set.jam.replace(':','.'))}${pop?kartu(h.filter(i=>i.j==='copot').length,'Harus dicopot'):kartu(nol.length+ada,'Tanpa stok')}</div>`}
+  ${perKategori(h,sk)}
+  ${h.length?`<h2>Progres Team Leader<span>selesai / perlu dicek</span></h2>${progresTL(h)}`:''}
+  <h2>Sampling MOD<span>harian, ${tg(D.tgl)}</span></h2>${D.mod?`<div class="kp">${kartu(md+' / '+mk.length,'Diperiksa, '+persen(md,mk.length))}${kartu(katM(mk.filter(i=>cek(i,'MOD')))+' / '+katM(h),'Kategori tersampling')}${kartu(salah(mk,'MOD'),'Tidak sesuai')}</div><p class="mu kc">Daftar dibuat ${esc(D.mod.nama)}.</p>`:'<div class="em">Daftar sampling MOD belum dibuat.</div>'}
+  <h2>Sampling Store Manager<span>minggu ${tg(D.minggu)}</span></h2><div class="kp k2">${kartu(nf(D.nm),`Item ${J} minggu ini yang ada stok`)}${kartu(sd,`Sudah dicek SM, ${persen(sd,D.nm)} dari item ${J}`)}${kartu(nf(tar),`Target ${D.set.sm}%, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`)}${kartu(salah(sk,'SM'),'Tidak sesuai')}</div><p class="mu kc">${D.sm?`Daftar berisi ${sk.length} item, dibuat ${esc(D.sm.nama)}.`:'Daftar sampling minggu ini belum dibuat.'}</p>
   <h2>Tidak sesuai<span>${X.length} item</span></h2>${X.length?`<div class="ls">${X.map(([i,c,r])=>`<button type="button" data-i="${esc(i.k)}" data-r="${r}"><div><b>${esc(i.n)}</b><small>${esc(c.n||'Tanpa catatan')}</small><small>${PR[r]}, ${esc(c.by)}, ${tg(c.t)} ${jam(c.t)}</small></div><div class="h">${rp(i.b)}${c.p.length?`<small>di label ${esc(c.p.slice(0,2).map(rp).join(' / '))}</small>`:''}</div></button>`).join('')}</div>`:'<div class="em">Belum ada temuan.</div>'}
   <button type="button" class="bt w" data-a="pdf"${S.pdf?' disabled':''}>${S.pdf?'Menyiapkan PDF, bisa 20 sampai 60 detik…':'Unduh laporan PDF'}</button>${br.url?`<p class="mu" style="text-align:center">Tersimpan di Drive ${tg(wib(br.arsip))}, <a href="${esc(br.url)}" target="_blank" rel="noopener">buka folder</a></p>`:''}`;
 }
