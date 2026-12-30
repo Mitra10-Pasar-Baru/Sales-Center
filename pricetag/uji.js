@@ -11,5 +11,6 @@ const isi=s=>new TextEncoder().encode(s);
   const it={code:'0100028639',bc:'8990000000017',desc:'UBIN',nw:384517,old:212400,jenis:''};
   for(const [t,v] of [['0100028639 Rp 384.517','S'],['0100028639 Rp 212.400','T'],['0100028639 Rp 999.000',null]]){const x=B.parseOCR(t);A.equal(B.matchItem(x,[it]).it,it);A.equal(B.verdict(it,x).v,v)}
   await A.rejects(async()=>{try{await B.bacaFile(isi('halo'))}catch(e){throw new Error(e)}});
+  for(const [t,n] of [['1399000.001',1399000.001],['1.399',1399],['212,400.00',212400],['-1.399',-1399],['1.699.000',1699000]])A.equal(B.sNum(t),n);
   console.log('LULUS');
 })();

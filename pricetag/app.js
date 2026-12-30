@@ -37,7 +37,7 @@ const TK=['t','c','bc','cat','n','u','o','b','akhir','mb','d','mulai','stok','j'
 function pasang(v){
   if(!v.item&&D&&D.h===v.h&&D.jenis===v.jenis)v.item=D.item;
   D=v;I=new Map();C={TL:{},MOD:{},SM:{}};
-  for(const a of v.item||[]){const i={};TK.forEach((k,x)=>i[k]=a[x]);i.k=i.t+'|'+i.c;i.z=ZK[String(i.cat).toUpperCase()]||0;i.o=+i.o;i.b=+i.b;i.q=i.q==null?null:+i.q;i.l=i.l||'';i.nol=v.jenis==='phj'&&i.q!=null&&i.q<=0;I.set(i.k,i)}
+  for(const a of v.item||[]){const i={};TK.forEach((k,x)=>i[k]=a[x]);i.k=i.t+'|'+i.c;i.z=ZK[String(i.cat).toUpperCase()]||0;i.o=+i.o;i.b=+i.b;i.q=i.q==null?null:+i.q;i.l=i.l||'';i.nol=i.j!=='copot'&&i.q!=null&&i.q<=0;I.set(i.k,i)}
   for(const c of v.cek||[])catat(c);
   if(S.z===null)S.z=+(v.saya.zona||0);
   if(!v.saya.peran)S.tab='r';
@@ -371,7 +371,7 @@ async function unggah(){
   try{
     const lagi=n=>info('Server sibuk, percobaan ke-'+n+'…',' w1');
     const r=p.jenis==='phj'?await SALES.simpanUp('phj_unggah',{p_tgl:p.tgl,p_rows:p.rows,p_site:p.site,p_files:[p.nama]},'Tarikan PHJ',[p.nama],lagi):await SALES.simpanUp('phj_unggah_promo',{p_tgl:p.tgl,p_keys:p.keys,p_rows:p.rows,p_files:[p.nama]},'Report Promosi',[p.nama],lagi);
-    S.up=`<div class="fr"><b>${p.jenis==='phj'?'Tarikan PHJ':'Promosi'} ${tg(r.tgl)} tersimpan</b>${p.jenis==='phj'?nf(r.n)+' item.':`${nf(r.pasang)} pasang, ${nf(r.copot)} copot. ${r.banding?'Dibandingkan dengan '+tg(r.banding)+'.':'Ini file promosi pertama, jadi yang diambil promo yang mulai 2 hari terakhir. Berikutnya dibandingkan dengan file sebelumnya.'}`}</div>`;
+    S.up=`<div class="fr"><b>${p.jenis==='phj'?'Tarikan PHJ':'Promosi'} ${tg(r.tgl)} tersimpan</b>${p.jenis==='phj'?nf(r.n)+' item.':`${nf(r.pasang)} pasang, ${nf(r.copot)} copot. ${r.banding?'Dibandingkan dengan '+tg(r.banding)+'.':'Belum ada file sebelumnya yang lengkap, jadi yang diambil hanya promo yang mulai 2 hari terakhir.'}`}</div>`;
     ubah++;S.jenis=p.jenis;await muat(r.tgl);
   }catch(e){P=p;info(`<b>Belum tersimpan</b>${esc(pesan(e))}<div style="margin-top:10px"><button type="button" class="bt" data-a="simpanUp">Coba simpan lagi</button></div>`,' b1')}
 }
