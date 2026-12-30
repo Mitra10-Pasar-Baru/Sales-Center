@@ -128,17 +128,40 @@ function tab1(){
 }
 const kosongan=()=>`<div class="em"><b>Belum ada data ${S.jenis==='pop'?'promosi':'tarikan PHJ'}</b>Upload filenya di tab Data.</div>`;
 
+/* Progres Team Leader: target dihitung per zona (satu zona bisa dipegang dua TL), hasil dihitung per nama yang mengecek.
+   D.tl = [[nama, zona]] dari database; nama yang mengecek di luar zonanya tetap ditampilkan di zona item itu. */
+const zn=z=>z?'Zona '+z:'Lainnya';
+const lewat=()=>wib(Date.now()).slice(0,19)>D.tgl+'T'+D.set.jam+':59';
+const pukul=t=>(t.slice(0,10)!==D.tgl?tg(t)+' ':'')+jam(t);
+const hasilTL=(x,nama)=>x.filter(i=>C.TL[i.k]?.by===nama).sort((p,q)=>C.TL[p.k].t.localeCompare(C.TL[q.k].t));
+function progresTL(h){
+  const a=h.filter(i=>!kosong(i,'TL')),nihil=[];
+  const isi=[1,2,3,4,5,0].map(z=>{
+    const x=a.filter(i=>i.z===z);if(!x.length){if(z)nihil.push(z);return ''}
+    const d=x.filter(i=>cek(i,'TL')),s=x.length-d.length,ak=d.map(i=>cek(i,'TL').t).sort().pop(),jamB=D.set.jam.replace(':','.');
+    const nm=[...new Set([...(D.tl||[]).filter(t=>z&&+t[1]===z).map(t=>t[0]),...x.map(i=>C.TL[i.k]?.by).filter(Boolean)])].map(n=>[n,hasilTL(x,n)]).sort((p,q)=>q[1].length-p[1].length);
+    const st=s?lewat()?['T',`Kurang ${s} item, sudah lewat batas ${jamB}`]:['',`Kurang ${s} item, batas ${jamB}`]:['S',`Selesai pukul ${pukul(ak)}, ${ak>D.tgl+'T'+D.set.jam+':59'?'setelah':'sebelum'} batas ${jamB}`];
+    return `<section class="zt"><div class="zh"><b>${zn(z)}</b><b>${d.length} / ${x.length}</b><i><u style="width:${d.length/x.length*100}%"></u></i><small class="${st[0]}">${st[1]}</small></div>${nm.map(([n,y])=>`<button type="button" data-tl="${esc(n)}" data-z="${z}"><div><b>${esc(n)}</b><small>${y.length>1?`Cek pertama ${pukul(C.TL[y[0].k].t)}, terakhir ${pukul(C.TL[y[y.length-1].k].t)}`:y.length?'Dicek pukul '+pukul(C.TL[y[0].k].t):s?'Belum mulai':'Tidak ada hasil, zona sudah selesai'}</small></div><span class="${y.length?'':'mu'}">${y.length}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}</section>`}).join('');
+  return isi+(nihil.length?`<p class="mu">Zona ${nihil.length>1?nihil.slice(0,-1).join(', ')+' dan '+nihil[nihil.length-1]:nihil[0]} tidak ada tugas${D.tgl===D.hari?' hari ini':''}.</p>`:'');
+}
+function rinciTL(n,z){
+  F=null;const x=hariIni().filter(i=>i.z===z&&!kosong(i,'TL')),y=hasilTL(x,n),s=x.filter(i=>!cek(i,'TL')).sort(urut),T=y.filter(i=>C.TL[i.k].r==='T').length;
+  const li=(i,c)=>`<button type="button" data-i="${esc(i.k)}" data-r="TL"><div><b>${esc(i.n)}</b><small>${esc(lok(i))}${c?', '+pukul(c.t):stk(i)}</small></div><div class="h">${rp(i.b)}<small>${chip(i,c)}</small></div></button>`;
+  buka(`<div class="jd"><div><h2>${esc(n)}</h2><p class="mu">${zn(z)}, ${S.jenis==='pop'?'POP':'PHJ'} ${tg(D.tgl)}</p></div><button type="button" class="bt" data-a="x">Tutup</button></div>
+  <div class="kp"><div><b>${y.length}</b><span>Item dicek</span></div><div><b>${T}</b><span>Tidak sesuai</span></div><div><b>${y.length?pukul(C.TL[y[y.length-1].k].t):'–'}</b><span>Cek terakhir</span></div></div>
+  ${y.length?`<h3>Sudah dicek<span>${y.length} item</span></h3><div class="ls">${y.map(i=>li(i,C.TL[i.k])).join('')}</div>`:''}
+  ${s.length?`<h3>Belum dicek di ${zn(z)}<span>${s.length} item</span></h3><div class="ls">${s.slice(0,100).map(i=>li(i,null)).join('')}</div>${s.length>100?`<p class="mu">100 dari ${s.length} item ditampilkan. Daftar lengkap ada di laporan PDF.</p>`:''}`:''}`);
+}
 function rekap(){
   if(!D.tgl)return kosongan();
   const pop=S.jenis==='pop',h=hariIni(),nol=h.filter(i=>kosong(i,'TL')),a=h.filter(i=>!kosong(i,'TL')),dn=a.filter(i=>cek(i,'TL')),pc=(x,y)=>y?Math.floor(x/y*100)+'%':'–';
   const ada=a.filter(i=>cek(i,'TL')?.r==='N').length,T=dn.filter(i=>C.TL[i.k]?.r==='T').length,L=dn.filter(i=>telat(i,C.TL[i.k])).length;
   const mk=(D.mod?.k||[]).map(k=>I.get(k)).filter(Boolean),sk=(D.sm?.k||[]).map(k=>I.get(k)).filter(Boolean),md=mk.filter(i=>cek(i,'MOD')).length,sd=sk.filter(i=>cek(i,'SM')).length,tar=Math.ceil(D.nm*D.set.sm/100);
-  const Z=[1,2,3,4,5,...(h.some(i=>!i.z)?[0]:[])];
   const X=['TL','MOD','SM'].flatMap(r=>(r==='SM'?sk:h).filter(i=>C[r][i.k]?.r==='T').map(i=>[i,C[r][i.k],r]));
   const br=D.daftar.find(x=>x.tgl===D.tgl)||{};
   return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp"><div><b>${pc(dn.length,a.length)}</b><span>${dn.length} dari ${a.length} selesai</span></div><div><b>${T}</b><span>Tidak sesuai</span></div><div><b>${pop?h.filter(i=>i.j==='copot').length:nol.length+ada}</b><span>${pop?'Harus dicopot':'Tanpa stok'}</span></div></div>
   ${L?`<div class="fr w1">${L} item selesai lewat batas pasang ${D.set.jam.replace(':','.')}.</div>`:''}
-  <h2>Per zona<span>selesai / perlu dicek</span></h2>${Z.map(z=>{const x=a.filter(i=>i.z===z),d=x.filter(i=>cek(i,'TL')).length;return `<div class="zb"><span>${z?'Zona '+z:'Lainnya'}</span><i><u style="width:${x.length?d/x.length*100:0}%"></u></i><span>${x.length?d+' / '+x.length:'tidak ada'}</span></div>`}).join('')}`}
+  <h2>Progres Team Leader<span>selesai / perlu dicek</span></h2>${progresTL(h)}`}
   <h2>Sampling</h2><div class="ls"><div><div><b>MOD, harian</b><small>${D.mod?'Dibuat '+esc(D.mod.nama):'Daftar belum dibuat'}</small></div><div class="h">${D.mod?md+' / '+mk.length:'–'}</div></div><div><div><b>Store Manager, minggu ${tg(D.minggu)}</b><small>${D.sm?`Target ${D.set.sm}% = ${tar} item, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`:'Daftar belum dibuat'}</small></div><div class="h">${D.sm?sd+' / '+sk.length:'–'}</div></div></div>
   <h2>Tidak sesuai<span>${X.length} item</span></h2>${X.length?`<div class="ls">${X.map(([i,c,r])=>`<button type="button" data-i="${esc(i.k)}" data-r="${r}"><div><b>${esc(i.n)}</b><small>${esc(c.n||'Tanpa catatan')}</small><small>${PR[r]}, ${esc(c.by)}, ${tg(c.t)} ${jam(c.t)}</small></div><div class="h">${rp(i.b)}${c.p.length?`<small>di label ${esc(c.p.slice(0,2).map(rp).join(' / '))}</small>`:''}</div></button>`).join('')}</div>`:'<div class="em">Belum ada temuan.</div>'}
   <button type="button" class="bt w" data-a="pdf"${S.pdf?' disabled':''}>${S.pdf?'Menyiapkan PDF, bisa 20 sampai 60 detik…':'Unduh laporan PDF'}</button>${br.url?`<p class="mu" style="text-align:center">Tersimpan di Drive ${tg(wib(br.arsip))}, <a href="${esc(br.url)}" target="_blank" rel="noopener">buka folder</a></p>`:''}`;
@@ -301,7 +324,7 @@ addEventListener('popstate',()=>tutupKamera(1));
 /* ---------- lembar rincian ---------- */
 let F=null,balik=null;
 function buka(h){if($('sh').hidden)balik=document.activeElement;$('sh').firstElementChild.innerHTML=h;$('sh').hidden=false;$('sh').querySelector('button')?.focus({preventScroll:true})}
-function tutup(){$('sh').hidden=true;F=null;const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);balik=null;if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
+function tutup(){$('sh').hidden=true;F=null;const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);const n=balik&&balik.dataset&&balik.dataset.tl,z=n&&balik.dataset.z;balik=null;if(n)[...document.querySelectorAll('#main [data-tl]')].find(b=>b.dataset.tl===n&&b.dataset.z===z)?.focus({preventScroll:true});else if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
 const banding=(i,p)=>`<div class="cm"><div><span>${i.j?'Harga promo':'Harga baru'}</span><b>${rp(i.b)}</b></div><div><span>${p?'Terbaca di '+(i.j?'POP':'label'):i.j?'Harga normal':'Harga lama'}</span><b>${p?esc(p.slice(0,4).map(rp).join(' / ')||'Tidak terbaca'):rp(i.o)}</b></div></div>`;
 function rinci(i,r0){
   F={i};const r=r0||peran(),c=cek(i,r),tl=r!=='TL'&&C.TL[i.k],ro=lihatSaja()||!terbuka()||(r0&&r0!==peran())||!kolam().includes(i);
@@ -383,6 +406,7 @@ document.addEventListener('click',async e=>{
   if(e.target===$('sh')){tutup();return}
   const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(b.dataset.j){const j=J.find(x=>x.id===b.dataset.j);if(j)periksa(j);return}
+  if(b.dataset.tl){rinciTL(b.dataset.tl,+b.dataset.z);return}
   if(b.dataset.i){const i=I.get(b.dataset.i);if(i)rinci(i,b.dataset.r);return}
   if(b.dataset.p&&F?.j){const j=F.j;j.it=I.get(b.dataset.p);j.how='dipilih';if(j.o){const w=BACA.verdict(lama(j.it),j.o);j.v=w.v;j.why=w.why}Q.put(j);periksa(j);return}
   if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.pl=null;S.f='todo';S.q='';S.kat='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
