@@ -78,7 +78,7 @@ Menu di PROMOTION, pengganti aplikasi Sampling PHJ yang memakai PIN: foto price 
 - **Data** di tabel `phj_*` (migrasi `pricetag/0100_price_tag.sql`), tidak ada di repo ini. Peran dan nama petugas diambil dari akun, bukan dari halaman. Hasil minggu lalu terkunci.
 - **Tanpa stok otomatis**: `phj_isi_stok_` membaca data stok menu Inventory, hanya bila stoknya bertanggal hari ini dan kategorinya ada di file stok. Item itu tidak disampling.
 - **Sampling**: MOD per hari, SM per minggu, acak per kategori (`phj_sampel_buat`). Persen dan batas jam di tab Data, khusus Store Manager.
-- **File**: Tarikan PHJ (CSV) dan Report Promosi Discount (CSV/Excel), dibaca di browser oleh `baca.js`. POP dibandingkan dengan file promosi sebelumnya (`phj_promo`, 3 terakhir disimpan).
+- **File**: Tarikan PHJ (CSV) dan Report Promosi Discount (CSV/Excel), dibaca di browser oleh `baca.js`. POP pasang = promo baru atau harganya berubah dibanding file promosi sebelumnya (`phj_promo`, 3 terakhir disimpan) dan ada stok. File yang isinya kurang dari separuh tidak dipakai sebagai pembanding; tanpa pembanding, hanya promo yang mulai 2 hari terakhir (`0102_pop_update_hari_ini.sql`).
 - **Google**: baca harga dari foto, arsip foto, dan PDF lewat Apps Script yang sama dengan aplikasi lama (`pricetag/Kode.gs`, fungsi `sc*`). Token akun diperiksa ke database, tanpa PIN.
   Memasang `Kode.gs`: tempel di editor Apps Script, jalankan `ujiSalesCenter` sekali, lalu Kelola deployment > Edit > Versi baru. Bila belum dipasang, item tetap bisa ditandai tanpa foto.
 - Foto yang belum selesai disimpan di HP (IndexedDB) dan dilanjutkan saat halaman dibuka lagi. Laporan hari sebelumnya diarsip ke Drive (akhiran `_SC`) saat ada yang membuka halaman.

@@ -12,7 +12,7 @@ const senin=d=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-(x.
 const ZK={'FLOORING AND WALL':1,BATHROOM:2,PLUMBING:2,APPLIANCES:3,KITCHEN:3,'HOUSEWARE & HOBBIES':3,'PAINT AND SUNDRIES':4,'BUILDING MATERIAL':4,'ELECTRICAL AND LIGHTING':5,HARDWARE:5,TOOLS:5,'DOORS AND WINDOWS':5};
 const PR={TL:'Team Leader',MOD:'MOD',SM:'Store Manager'};
 const CAM='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/><circle cx="12" cy="13" r="4"/></svg>';
-const S={jenis:'phj',tab:'t',f:'todo',z:null,q:'',n:40,up:'',ya:null,offline:0};
+const S={jenis:'phj',tab:'t',f:'todo',z:null,kat:'',q:'',n:40,up:'',ya:null,offline:0,pl:null};   // pl: id foto yang dicentang, null bila tidak sedang memilih
 let D=null,I=new Map(),C={TL:{},MOD:{},SM:{}},J=[],ubah=0,jalan=0;
 
 /* ---------- pesan ---------- */
@@ -37,7 +37,7 @@ const TK=['t','c','bc','cat','n','u','o','b','akhir','mb','d','mulai','stok','j'
 function pasang(v){
   if(!v.item&&D&&D.h===v.h&&D.jenis===v.jenis)v.item=D.item;
   D=v;I=new Map();C={TL:{},MOD:{},SM:{}};
-  for(const a of v.item||[]){const i={};TK.forEach((k,x)=>i[k]=a[x]);i.k=i.t+'|'+i.c;i.z=ZK[String(i.cat).toUpperCase()]||0;i.o=+i.o;i.b=+i.b;i.q=i.q==null?null:+i.q;i.l=i.l||'';i.nol=v.jenis==='phj'&&i.q!=null&&i.q<=0;I.set(i.k,i)}
+  for(const a of v.item||[]){const i={};TK.forEach((k,x)=>i[k]=a[x]);i.k=i.t+'|'+i.c;i.z=ZK[String(i.cat).toUpperCase()]||0;i.o=+i.o;i.b=+i.b;i.q=i.q==null?null:+i.q;i.l=i.l||'';i.nol=i.j!=='copot'&&i.q!=null&&i.q<=0;I.set(i.k,i)}
   for(const c of v.cek||[])catat(c);
   if(S.z===null)S.z=+(v.saya.zona||0);
   if(!v.saya.peran)S.tab='r';
@@ -46,6 +46,7 @@ const catat=c=>C[c[2]][c[0]+'|'+c[1]]={r:c[3],p:c[4]||[],ph:c[5],lama:c[6],n:c[7
 const hariIni=()=>[...I.values()].filter(i=>i.t===D.tgl);
 const adaN=i=>['TL','MOD','SM'].map(r=>C[r][i.k]).find(c=>c&&c.r==='N');
 const cek=(i,r=peran())=>C[r]?.[i.k]||adaN(i)||null;
+const kt=i=>i.cat||'Tanpa kategori';
 const kosong=(i,r)=>i.nol&&!cek(i,r);                     // tanpa stok menurut data stok, belum ada yang mengecek
 const telat=(i,c)=>c&&c.r!=='N'&&c.t>i.t+'T'+D.set.jam+':59';
 const sampel=()=>peran()==='MOD'?D.mod:D.sm;
@@ -91,6 +92,7 @@ function gambar(diam){
   $('main').innerHTML=(S.offline?`<div class="fr w1" role="status">Tidak tersambung. Ini daftar terakhir yang tersimpan di HP.</div>`:'')+(S.tab==='t'?tab1():S.tab==='r'?rekap():data());
   if(fo&&$(fo)&&$('main').contains($(fo))){const e=$(fo);e.focus({preventScroll:true});if(fo==='q')e.setSelectionRange(e.value.length,e.value.length)}
   if(diam)scrollTo(0,y);
+  hitungKamera();
 }
 
 function tab1(){
@@ -108,32 +110,72 @@ function tab1(){
   const semua=tugas(),nol=semua.filter(i=>kosong(i)),a=semua.filter(i=>!kosong(i)),dn=a.filter(i=>cek(i)),T=dn.filter(i=>cek(i).r==='T').length,lt=r==='TL'?dn.filter(i=>telat(i,C.TL[i.k])).length:0;
   const q=S.q.toLowerCase().split(/\s+/).filter(Boolean),ck=i=>{const s=(i.n+' '+i.c+' '+i.bc+' '+i.l+' '+i.mb+' '+i.cat+(pop?' '+i.u:'')).toLowerCase();return q.every(w=>s.includes(w))};
   if(S.f==='nol'&&!nol.length)S.f='todo';
-  const f=(S.f==='nol'?nol:a.filter(i=>S.f==='todo'?!cek(i):!!cek(i))).filter(ck),adaL=a.some(i=>i.l),g=new Map();
-  f.slice(0,S.n).forEach(i=>{const k=!adaL?i.cat||'Tanpa kategori':i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
-  const jml={};f.forEach(i=>{const k=!adaL?i.cat||'Tanpa kategori':i.l[0]==='D'?'Display '+i.l.slice(0,3):i.l?'Belum ada di display':'Lokasi belum tercatat';jml[k]=(jml[k]||0)+1});
+  // saringan kategori hanya memengaruhi daftar dan tombol Belum/Selesai; kartu kemajuan tetap menghitung semua tugas
+  const ks=[...new Set(semua.map(kt))].sort();if(!ks.includes(S.kat))S.kat='';
+  const dk=i=>!S.kat||kt(i)===S.kat,st=S.f==='nol'?nol:a.filter(i=>S.f==='todo'?!cek(i):!!cek(i)),nk={},ak=a.filter(dk),dnk=dn.filter(dk).length;st.forEach(i=>nk[kt(i)]=(nk[kt(i)]||0)+1);
+  const f=st.filter(i=>dk(i)&&ck(i)),adaL=a.some(i=>i.l),g=new Map(),kl=i=>!adaL?kt(i):i.l[0]==='D'?lok(i):i.l?'Belum ada di display':'Lokasi belum tercatat';
+  f.slice(0,S.n).forEach(i=>{const k=kl(i);if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
+  const jml={};f.forEach(i=>{const k=kl(i);jml[k]=(jml[k]||0)+1});
   const jd=r==='TL'?(pop?'Pasang dan copot POP':'Foto price tag yang berubah')+(S.z===9?', zona lain':S.z?', Zona '+S.z:', semua zona'):r==='MOD'?'Sampling harian MOD, '+tg(D.tgl):'Sampling mingguan, mulai '+tg(D.minggu);
   if(r==='TL'&&!pop&&D.tgl===D.hari&&!D.stok_t)atas+=`<div class="fr w1"><b>Data stok ${D.stok?'terakhir '+tg(D.stok.t):'belum ada'}</b>Item tanpa stok tidak dipisahkan otomatis. Upload stok hari ini di menu Inventory supaya daftarnya lebih pendek.</div>`;
   const zl=hariIni().some(i=>!i.z);
   return atas+`<div class="tag"><p>${jd}</p><div class="n">${dn.length}<small> dari ${a.length} selesai</small></div><div class="br"><i style="width:${a.length?dn.length/a.length*100:0}%"></i></div>${T} tidak sesuai${lt?`, ${lt} lewat jam ${D.set.jam.replace(':','.')}`:''}${nol.length?`, ${nol.length} tanpa stok (otomatis)`:''}</div>
   ${a.length&&terbuka()&&!lihatSaja()?`${dn.length===a.length?'<div class="fr"><b>Semua sudah selesai</b>Hasilnya sudah masuk rekap.</div>':''}<div class="cam"><button type="button" class="bt r" data-a="cam">${CAM}Foto ${pop?'POP':'price tag'}</button><button type="button" class="bt" data-a="gal">Dari galeri</button></div>`:''}
   <div class="fl"><input id="q" type="search" placeholder="Cari nama, kode, lokasi" aria-label="Cari item" value="${esc(S.q)}" autocomplete="off">${r==='TL'?`<select id="zs" aria-label="Zona">${opsi([[0,'Semua zona'],...[1,2,3,4,5].map(z=>[z,'Zona '+z]),...(zl?[[9,'Zona lain']]:[])],S.z)}</select>`:''}</div>
-  <div class="gr" role="group" aria-label="Saring">${tombol('f','todo','Belum '+(a.length-dn.length),S.f==='todo')}${tombol('f','done','Selesai '+dn.length,S.f==='done')}${nol.length?tombol('f','nol','Tanpa stok '+nol.length,S.f==='nol'):''}</div>
-  ${f.length?[...g].map(([k,v])=>`<h2>${esc(k)}<span>${jml[k]} item</span></h2><div class="ls">${v.map(baris).join('')}</div>`).join('')+(f.length>S.n?`<button type="button" class="bt w" data-a="more">Tampilkan ${Math.min(40,f.length-S.n)} lagi</button>`:''):`<div class="em">${q.length?'Tidak ada item yang cocok.':S.f==='todo'&&a.length?'Tidak ada yang tersisa.':S.f==='done'?'Belum ada yang selesai.':'Tidak ada tugas '+(pop?'POP':'PHJ')+' yang perlu difoto di sini.'}</div>`}`;
+  ${ks.length>1?`<div class="fl"><select id="ks" aria-label="Kategori">${opsi([['','Semua kategori ('+st.length+')'],...ks.map(k=>[k,k+' ('+(nk[k]||0)+')'])],S.kat)}</select></div>`:''}
+  <div class="gr" role="group" aria-label="Saring">${tombol('f','todo','Belum '+(ak.length-dnk),S.f==='todo')}${tombol('f','done','Selesai '+dnk,S.f==='done')}${nol.length?tombol('f','nol','Tanpa stok '+nol.filter(dk).length,S.f==='nol'):''}</div>
+  ${f.length?[...g].map(([k,v])=>`<h2>${esc(k)}<span>${jml[k]} item</span></h2><div class="ls">${v.map(baris).join('')}</div>`).join('')+(f.length>S.n?`<button type="button" class="bt w" data-a="more">Tampilkan ${Math.min(40,f.length-S.n)} lagi</button>`:''):`<div class="em">${q.length?'Tidak ada item yang cocok.':S.f==='todo'&&ak.length?'Tidak ada yang tersisa'+(S.kat?' di kategori ini':'')+'.':S.f==='done'?'Belum ada yang selesai.':'Tidak ada tugas '+(pop?'POP':'PHJ')+' yang perlu difoto di sini.'}</div>`}`;
 }
 const kosongan=()=>`<div class="em"><b>Belum ada data ${S.jenis==='pop'?'promosi':'tarikan PHJ'}</b>Upload filenya di tab Data.</div>`;
 
+/* Progres Team Leader: target dihitung per zona (satu zona bisa dipegang dua TL), hasil dihitung per nama yang mengecek.
+   D.tl = [[nama, zona]] dari database; nama yang mengecek di luar zonanya tetap ditampilkan di zona item itu. */
+const zn=z=>z?'Zona '+z:'Lainnya';
+const lewat=()=>wib(Date.now()).slice(0,19)>D.tgl+'T'+D.set.jam+':59';
+const pukul=t=>(t.slice(0,10)!==D.tgl?tg(t)+' ':'')+jam(t);
+const hasilTL=(x,nama)=>x.filter(i=>C.TL[i.k]?.by===nama).sort((p,q)=>C.TL[p.k].t.localeCompare(C.TL[q.k].t));
+function progresTL(h){
+  const a=h.filter(i=>!kosong(i,'TL')),nihil=[];
+  const isi=[1,2,3,4,5,0].map(z=>{
+    const x=a.filter(i=>i.z===z);if(!x.length){if(z)nihil.push(z);return ''}
+    const d=x.filter(i=>cek(i,'TL')),s=x.length-d.length,ak=d.map(i=>cek(i,'TL').t).sort().pop(),jamB=D.set.jam.replace(':','.');
+    const nm=[...new Set([...(D.tl||[]).filter(t=>z&&+t[1]===z).map(t=>t[0]),...x.map(i=>C.TL[i.k]?.by).filter(Boolean)])].map(n=>[n,hasilTL(x,n)]).sort((p,q)=>q[1].length-p[1].length);
+    const st=s?lewat()?['T',`Kurang ${s} item, sudah lewat batas ${jamB}`]:['',`Kurang ${s} item, batas ${jamB}`]:['S',`Selesai pukul ${pukul(ak)}, ${ak>D.tgl+'T'+D.set.jam+':59'?'setelah':'sebelum'} batas ${jamB}`];
+    return `<section class="zt"><div class="zh"><b>${zn(z)}</b><b>${d.length} / ${x.length}</b><i><u style="width:${d.length/x.length*100}%"></u></i><small class="${st[0]}">${st[1]}</small></div>${nm.map(([n,y])=>`<button type="button" data-tl="${esc(n)}" data-z="${z}"><div><b>${esc(n)}</b><small>${y.length>1?`Cek pertama ${pukul(C.TL[y[0].k].t)}, terakhir ${pukul(C.TL[y[y.length-1].k].t)}`:y.length?'Dicek pukul '+pukul(C.TL[y[0].k].t):s?'Belum mulai':'Tidak ada hasil, zona sudah selesai'}</small></div><span class="${y.length?'':'mu'}">${y.length}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}</section>`}).join('');
+  return isi+(nihil.length?`<p class="mu">Zona ${nihil.length>1?nihil.slice(0,-1).join(', ')+' dan '+nihil[nihil.length-1]:nihil[0]} tidak ada tugas${D.tgl===D.hari?' hari ini':''}.</p>`:'');
+}
+function rinciTL(n,z){
+  F=null;const x=hariIni().filter(i=>i.z===z&&!kosong(i,'TL')),y=hasilTL(x,n),s=x.filter(i=>!cek(i,'TL')).sort(urut),T=y.filter(i=>C.TL[i.k].r==='T').length;
+  const li=(i,c)=>`<button type="button" data-i="${esc(i.k)}" data-r="TL"><div><b>${esc(i.n)}</b><small>${esc(lok(i))}${c?', '+pukul(c.t):stk(i)}</small></div><div class="h">${rp(i.b)}<small>${chip(i,c)}</small></div></button>`;
+  buka(`<div class="jd"><div><h2>${esc(n)}</h2><p class="mu">${zn(z)}, ${S.jenis==='pop'?'POP':'PHJ'} ${tg(D.tgl)}</p></div><button type="button" class="bt" data-a="x">Tutup</button></div>
+  <div class="kp"><div><b>${y.length}</b><span>Item dicek</span></div><div><b>${T}</b><span>Tidak sesuai</span></div><div><b>${y.length?pukul(C.TL[y[y.length-1].k].t):'–'}</b><span>Cek terakhir</span></div></div>
+  ${y.length?`<h3>Sudah dicek<span>${y.length} item</span></h3><div class="ls">${y.map(i=>li(i,C.TL[i.k])).join('')}</div>`:''}
+  ${s.length?`<h3>Belum dicek di ${zn(z)}<span>${s.length} item</span></h3><div class="ls">${s.slice(0,100).map(i=>li(i,null)).join('')}</div>${s.length>100?`<p class="mu">100 dari ${s.length} item ditampilkan. Daftar lengkap ada di laporan PDF.</p>`:''}`:''}`);
+}
+const kartu=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
+const persen=(x,y)=>y?Math.floor(x/y*100)+'%':'–';
+/* Rekap per kategori seperti aplikasi Sampling PHJ lama. Angka TL dan MOD dari tarikan yang dibuka, SM dari sampel satu minggu,
+   jadi kategori yang minggu ini hanya ada di sampel SM tetap ditampilkan. Baris Total sama dengan kartu ringkasan. */
+function perKategori(h,sk){
+  const k=[...new Set([...h,...sk.filter(i=>cek(i,'SM'))].map(kt))].sort();if(!k.length)return '';
+  const hit=(x,y)=>{const a=x.filter(i=>!kosong(i,'TL')),d=a.filter(i=>cek(i,'TL'));
+    return [x.length,x.length-a.length+a.filter(i=>cek(i,'TL')?.r==='N').length,d.length,persen(d.length,a.length),d.filter(i=>C.TL[i.k]?.r==='T').length,x.filter(i=>C.MOD[i.k]).length,y.filter(i=>cek(i,'SM')).length]};
+  const br=(n,v)=>`<tr><th scope="row">${esc(n)}</th>${v.map((x,j)=>`<td${j===4&&x?' class="T"':''}>${x}</td>`).join('')}</tr>`;
+  return `<h2>Per kategori</h2><div class="tk" tabindex="0" role="region" aria-label="Rekap per kategori"><table><thead><tr>${['Kategori','Item','Tanpa stok','TL selesai','% selesai','Tidak sesuai','MOD cek','SM cek'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${k.map(n=>br(n,hit(h.filter(i=>kt(i)===n),sk.filter(i=>kt(i)===n)))).join('')}</tbody><tfoot>${br('Total',hit(h,sk))}</tfoot></table></div><p class="mu kc">Tidak sesuai dari hasil TL. SM cek dihitung satu minggu.</p>`;
+}
 function rekap(){
   if(!D.tgl)return kosongan();
-  const pop=S.jenis==='pop',h=hariIni(),nol=h.filter(i=>kosong(i,'TL')),a=h.filter(i=>!kosong(i,'TL')),dn=a.filter(i=>cek(i,'TL')),pc=(x,y)=>y?Math.floor(x/y*100)+'%':'–';
+  const pop=S.jenis==='pop',h=hariIni(),nol=h.filter(i=>kosong(i,'TL')),a=h.filter(i=>!kosong(i,'TL')),dn=a.filter(i=>cek(i,'TL'));
   const ada=a.filter(i=>cek(i,'TL')?.r==='N').length,T=dn.filter(i=>C.TL[i.k]?.r==='T').length,L=dn.filter(i=>telat(i,C.TL[i.k])).length;
   const mk=(D.mod?.k||[]).map(k=>I.get(k)).filter(Boolean),sk=(D.sm?.k||[]).map(k=>I.get(k)).filter(Boolean),md=mk.filter(i=>cek(i,'MOD')).length,sd=sk.filter(i=>cek(i,'SM')).length,tar=Math.ceil(D.nm*D.set.sm/100);
-  const Z=[1,2,3,4,5,...(h.some(i=>!i.z)?[0]:[])];
+  const sesuai=dn.filter(i=>C.TL[i.k]?.r==='S').length,salah=(x,r)=>x.filter(i=>C[r][i.k]?.r==='T').length,katM=x=>new Set(x.map(kt)).size,J=pop?'POP':'PHJ';
   const X=['TL','MOD','SM'].flatMap(r=>(r==='SM'?sk:h).filter(i=>C[r][i.k]?.r==='T').map(i=>[i,C[r][i.k],r]));
   const br=D.daftar.find(x=>x.tgl===D.tgl)||{};
-  return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp"><div><b>${pc(dn.length,a.length)}</b><span>${dn.length} dari ${a.length} selesai</span></div><div><b>${T}</b><span>Tidak sesuai</span></div><div><b>${pop?h.filter(i=>i.j==='copot').length:nol.length+ada}</b><span>${pop?'Harus dicopot':'Tanpa stok'}</span></div></div>
-  ${L?`<div class="fr w1">${L} item selesai lewat batas pasang ${D.set.jam.replace(':','.')}.</div>`:''}
-  <h2>Per zona<span>selesai / perlu dicek</span></h2>${Z.map(z=>{const x=a.filter(i=>i.z===z),d=x.filter(i=>cek(i,'TL')).length;return `<div class="zb"><span>${z?'Zona '+z:'Lainnya'}</span><i><u style="width:${x.length?d/x.length*100:0}%"></u></i><span>${x.length?d+' / '+x.length:'tidak ada'}</span></div>`}).join('')}`}
-  <h2>Sampling</h2><div class="ls"><div><div><b>MOD, harian</b><small>${D.mod?'Dibuat '+esc(D.mod.nama):'Daftar belum dibuat'}</small></div><div class="h">${D.mod?md+' / '+mk.length:'–'}</div></div><div><div><b>Store Manager, minggu ${tg(D.minggu)}</b><small>${D.sm?`Target ${D.set.sm}% = ${tar} item, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`:'Daftar belum dibuat'}</small></div><div class="h">${D.sm?sd+' / '+sk.length:'–'}</div></div></div>
+  return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp">${kartu(persen(dn.length,a.length),`${dn.length} dari ${a.length} selesai`)}${kartu(sesuai,'Sesuai')}${kartu(T,'Tidak sesuai')}${kartu(a.length-dn.length,'Belum dicek')}${kartu(L,'Lewat batas '+D.set.jam.replace(':','.'))}${pop?kartu(h.filter(i=>i.j==='copot').length,'Harus dicopot'):kartu(nol.length+ada,'Tanpa stok')}</div>`}
+  ${perKategori(h,sk)}
+  ${h.length?`<h2>Progres Team Leader<span>selesai / perlu dicek</span></h2>${progresTL(h)}`:''}
+  <h2>Sampling MOD<span>harian, ${tg(D.tgl)}</span></h2>${D.mod?`<div class="kp">${kartu(md+' / '+mk.length,'Diperiksa, '+persen(md,mk.length))}${kartu(katM(mk.filter(i=>cek(i,'MOD')))+' / '+katM(h),'Kategori tersampling')}${kartu(salah(mk,'MOD'),'Tidak sesuai')}</div><p class="mu kc">Daftar dibuat ${esc(D.mod.nama)}.</p>`:'<div class="em">Daftar sampling MOD belum dibuat.</div>'}
+  <h2>Sampling Store Manager<span>minggu ${tg(D.minggu)}</span></h2><div class="kp k2">${kartu(nf(D.nm),`Item ${J} minggu ini yang ada stok`)}${kartu(sd,`Sudah dicek SM, ${persen(sd,D.nm)} dari item ${J}`)}${kartu(nf(tar),`Target ${D.set.sm}%, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`)}${kartu(salah(sk,'SM'),'Tidak sesuai')}</div><p class="mu kc">${D.sm?`Daftar berisi ${sk.length} item, dibuat ${esc(D.sm.nama)}.`:'Daftar sampling minggu ini belum dibuat.'}</p>
   <h2>Tidak sesuai<span>${X.length} item</span></h2>${X.length?`<div class="ls">${X.map(([i,c,r])=>`<button type="button" data-i="${esc(i.k)}" data-r="${r}"><div><b>${esc(i.n)}</b><small>${esc(c.n||'Tanpa catatan')}</small><small>${PR[r]}, ${esc(c.by)}, ${tg(c.t)} ${jam(c.t)}</small></div><div class="h">${rp(i.b)}${c.p.length?`<small>di label ${esc(c.p.slice(0,2).map(rp).join(' / '))}</small>`:''}</div></button>`).join('')}</div>`:'<div class="em">Belum ada temuan.</div>'}
   <button type="button" class="bt w" data-a="pdf"${S.pdf?' disabled':''}>${S.pdf?'Menyiapkan PDF, bisa 20 sampai 60 detik…':'Unduh laporan PDF'}</button>${br.url?`<p class="mu" style="text-align:center">Tersimpan di Drive ${tg(wib(br.arsip))}, <a href="${esc(br.url)}" target="_blank" rel="noopener">buka folder</a></p>`:''}`;
 }
@@ -182,9 +224,9 @@ async function barcode(f,P){
 // baca.js memakai nama kolom aplikasi lama
 const lama=i=>i&&{code:i.c,bc:i.bc,desc:i.n,nw:i.b,old:i.o,jenis:i.j,asli:i};
 function tambahFoto(files,preset){
-  if(!boleh()||!terbuka())return;
-  for(const f of files){const j={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),emp:D.saya.emp,file:f,url:URL.createObjectURL(f),preset:preset||null,peran:peran(),jenis:S.jenis,tgl:D.tgl,at:Date.now(),st:'antri'};J.unshift(j);Q.baru(j)}
-  gambar(1);pompa();
+  if(!boleh()||!terbuka())return[];
+  const a=[];for(const f of files){const j={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),emp:D.saya.emp,file:f,url:URL.createObjectURL(f),preset:preset||null,peran:peran(),jenis:S.jenis,tgl:D.tgl,at:Date.now(),st:'antri'};J.unshift(j);a.push(j);Q.baru(j)}
+  gambar(1);pompa();return a;
 }
 const milik=j=>D&&j.jenis===D.jenis&&(j.tgl===D.tgl||(j.peran==='SM'&&senin(j.tgl)===D.minggu));
 function pompa(){if(navigator.onLine===false||!D)return;while(jalan<3){const j=J.slice().reverse().find(x=>x.st==='antri'&&milik(x));if(!j)break;jalan++;proses(j).catch(e=>{j.st='cek';j.why=pesan(e);Q.put(j)}).finally(()=>{jalan--;gambar(1);pompa()})}}
@@ -231,13 +273,71 @@ async function pulihkan(){
   }
   if(n){toast(n+' foto yang belum selesai dilanjutkan');gambar(1);pompa()}
 }
-const antrean=()=>{const a=J.filter(j=>milik(j)&&j.st!=='arsip');if(!a.length)return'';const L={antri:navigator.onLine===false?'Menunggu koneksi':'Menunggu giliran',baca:'Membaca harga…',simpan:'Menyimpan…'};
-  return `<h2>Foto<span>${a.filter(j=>j.st==='cek').length} perlu dicek</span></h2><div class="ls">${a.map(j=>j.st==='cek'?`<button type="button" class="jb" data-j="${j.id}"><img src="${esc(j.url)}" alt=""><div><b>${esc(j.it?j.it.n:'Item belum dikenali')}</b><small>${esc(j.why||'Cek lalu simpan')}</small></div><span class="c N">Cek</span></button>`:`<div class="jb"><img src="${esc(j.url)}" alt=""><div><b>${esc(j.it?j.it.n:'Mengenali item…')}</b><small>${L[j.st]}</small></div></div>`).join('')}</div>`};
+const takKenal=j=>j.st==='cek'&&!j.it;
+const antrean=()=>{
+  const a=J.filter(j=>milik(j)&&j.st!=='arsip'),ck=a.filter(j=>j.st==='cek');if(!ck.length)S.pl=null;if(!a.length)return'';
+  const L={antri:navigator.onLine===false?'Menunggu koneksi':'Menunggu giliran',baca:'Membaca harga…',simpan:'Menyimpan…'},p=S.pl&&!lihatSaja()?S.pl:null;
+  if(p)for(const id of p)if(!ck.some(j=>j.id===id))p.delete(id);
+  const tk=ck.filter(takKenal),semua=tk.length>0&&tk.every(j=>p&&p.has(j.id)),isi=j=>`<img src="${esc(j.url)}" alt=""><div><b>${esc(j.it?j.it.n:j.st==='cek'?'Item belum dikenali':'Mengenali item…')}</b><small>${esc(j.st==='cek'?j.why||'Cek lalu simpan':L[j.st])}</small></div>`;
+  return `<h2>Foto<span>${ck.length} perlu dicek</span></h2>${p?`<div class="pb">${tk.length?`<button type="button" class="ct" id="pl-semua" role="checkbox" aria-checked="${semua}" data-a="plSemua"><i></i>Semua yang belum dikenali (${tk.length})</button>`:''}<div class="two"><button type="button" class="bt b" data-a="plHapus"${p.size?'':' disabled'}>${!p.size?'Hapus foto':S.ya==='pilih'?`Tekan lagi: hapus ${p.size} foto`:`Hapus ${p.size} foto`}</button><button type="button" class="bt" data-a="plBatal">Batal</button></div></div>`
+    :ck.length&&!lihatSaja()?'<button type="button" class="bt w" id="pl-mulai" data-a="plMulai">Pilih foto untuk dihapus</button>':''}
+  <div class="ls">${a.map(j=>j.st!=='cek'?`<div class="jb">${isi(j)}</div>`:p?`<button type="button" class="jb pj" id="pl-${j.id}" role="checkbox" aria-checked="${p.has(j.id)}" data-a="plSatu" data-v="${j.id}"><i></i>${isi(j)}</button>`:`<button type="button" class="jb" data-j="${j.id}">${isi(j)}<span class="c N">Cek</span></button>`).join('')}</div>`};
+// foto yang sudah terkirim ikut dibuang dari Drive, satu per satu di belakang layar; yang gagal dibersihkan Drive setelah 2 hari
+async function buangBanyak(a){
+  J=J.filter(j=>!a.includes(j));for(const j of a){URL.revokeObjectURL(j.url);Q.del(j.id)}
+  S.pl=null;gambar(1);toast(a.length+' foto dihapus');
+  for(const j of a)if(j.ph)await google('scBuang',j.ph).catch(()=>{});
+}
+
+/* ---------- kamera beruntun: tetap terbuka setelah tiap foto, dibaca di belakang layar ----------
+   Kalau kamera tidak bisa dibuka di halaman (izin ditolak, browser lama), dipakai aplikasi kamera HP seperti biasa. */
+const K={s:null,ke:0,buka:0,gagal:0,ids:[],sibuk:0};
+const adaKamera=()=>!K.gagal&&!!navigator.mediaDevices?.getUserMedia;
+function hidupkan(){
+  const ke=++K.ke;$('kmX').hidden=true;$('kmJ').disabled=true;
+  return navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}}).then(async s=>{
+    if(ke!==K.ke||!K.buka){s.getTracks().forEach(t=>t.stop());return}
+    K.s=s;const v=$('kmV'),t=s.getVideoTracks()[0];
+    try{if(t.getCapabilities?.().focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
+    if(ke!==K.ke)return;
+    t.onended=()=>{if(K.s===s&&!document.hidden)hidupkan()};
+    v.srcObject=s;await v.play().catch(()=>{});if(ke===K.ke)$('kmJ').disabled=false;
+  }).catch(()=>{if(ke!==K.ke||!K.buka)return;K.gagal=1;$('kmX').hidden=false;$('kmX').querySelector('button').focus()});
+}
+function matikan(){K.ke++;K.s?.getTracks().forEach(t=>t.stop());K.s=null;$('kmV').srcObject=null}
+function bukaKamera(){
+  K.buka=1;K.ids=[];$('kmG').hidden=true;$('km').hidden=false;document.body.classList.add('km');for(const e of ['nv','main'])$(e).inert=true;
+  try{history.pushState({km:1},'')}catch{}                 // tombol kembali di HP menutup kamera, bukan halaman
+  hitungKamera();hidupkan();$('kmT').focus();
+}
+function tutupKamera(mundur){
+  if(!K.buka)return;K.buka=0;matikan();$('km').hidden=true;document.body.classList.remove('km');for(const e of ['nv','main'])$(e).inert=false;
+  if(!mundur&&history.state?.km)history.back();
+  gambar(1);document.querySelector('[data-a=cam]')?.focus({preventScroll:true});
+}
+function hitungKamera(){
+  if(!K.buka)return;
+  const n=K.ids.length,a=K.ids.map(id=>J.find(j=>j.id===id)).filter(Boolean),c=a.filter(j=>j.st==='cek').length,b=a.filter(j=>j.st==='antri'||j.st==='baca'||j.st==='simpan').length;
+  $('kmN').textContent=n?`${n} foto${b?`, ${b} diproses`:''}${c?`, ${c} perlu dicek`:''}`:'Arahkan ke '+(S.jenis==='pop'?'POP':'price tag')+', lalu tekan tombol bulat';
+}
+async function jepret(){
+  const v=$('kmV');if(K.sibuk||!K.s||!v.videoWidth)return;
+  if(!boleh())return;if(!terbuka()){toast('Minggu ini sudah ditutup');return}
+  K.sibuk=1;$('kmJ').disabled=true;
+  try{
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+    v.classList.remove('kd');void v.offsetWidth;v.classList.add('kd');
+    const f=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));if(!f)throw new Error('Foto gagal diambil, coba lagi');
+    const [j]=tambahFoto([f]);K.ids.push(j.id);$('kmG').src=j.url;$('kmG').hidden=false;hitungKamera();
+  }catch(e){toast(pesan(e))}finally{K.sibuk=0;$('kmJ').disabled=!K.s;if(K.buka)$('kmJ').focus()}
+}
+document.addEventListener('visibilitychange',()=>{if(!K.buka)return;if(document.hidden)matikan();else if(!K.s&&!K.gagal)hidupkan()});
+addEventListener('popstate',()=>tutupKamera(1));
 
 /* ---------- lembar rincian ---------- */
 let F=null,balik=null;
 function buka(h){if($('sh').hidden)balik=document.activeElement;$('sh').firstElementChild.innerHTML=h;$('sh').hidden=false;$('sh').querySelector('button')?.focus({preventScroll:true})}
-function tutup(){$('sh').hidden=true;F=null;const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);balik=null;if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
+function tutup(){$('sh').hidden=true;F=null;const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);const n=balik&&balik.dataset&&balik.dataset.tl,z=n&&balik.dataset.z;balik=null;if(n)[...document.querySelectorAll('#main [data-tl]')].find(b=>b.dataset.tl===n&&b.dataset.z===z)?.focus({preventScroll:true});else if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
 const banding=(i,p)=>`<div class="cm"><div><span>${i.j?'Harga promo':'Harga baru'}</span><b>${rp(i.b)}</b></div><div><span>${p?'Terbaca di '+(i.j?'POP':'label'):i.j?'Harga normal':'Harga lama'}</span><b>${p?esc(p.slice(0,4).map(rp).join(' / ')||'Tidak terbaca'):rp(i.o)}</b></div></div>`;
 function rinci(i,r0){
   F={i};const r=r0||peran(),c=cek(i,r),tl=r!=='TL'&&C.TL[i.k],ro=lihatSaja()||!terbuka()||(r0&&r0!==peran())||!kolam().includes(i);
@@ -307,7 +407,7 @@ async function unggah(){
   try{
     const lagi=n=>info('Server sibuk, percobaan ke-'+n+'…',' w1');
     const r=p.jenis==='phj'?await SALES.simpanUp('phj_unggah',{p_tgl:p.tgl,p_rows:p.rows,p_site:p.site,p_files:[p.nama]},'Tarikan PHJ',[p.nama],lagi):await SALES.simpanUp('phj_unggah_promo',{p_tgl:p.tgl,p_keys:p.keys,p_rows:p.rows,p_files:[p.nama]},'Report Promosi',[p.nama],lagi);
-    S.up=`<div class="fr"><b>${p.jenis==='phj'?'Tarikan PHJ':'Promosi'} ${tg(r.tgl)} tersimpan</b>${p.jenis==='phj'?nf(r.n)+' item.':`${nf(r.pasang)} pasang, ${nf(r.copot)} copot. ${r.banding?'Dibandingkan dengan '+tg(r.banding)+'.':'Ini file promosi pertama, jadi yang diambil promo yang mulai 2 hari terakhir. Berikutnya dibandingkan dengan file sebelumnya.'}`}</div>`;
+    S.up=`<div class="fr"><b>${p.jenis==='phj'?'Tarikan PHJ':'Promosi'} ${tg(r.tgl)} tersimpan</b>${p.jenis==='phj'?nf(r.n)+' item.':`${nf(r.pasang)} pasang, ${nf(r.copot)} copot. ${r.banding?'Dibandingkan dengan '+tg(r.banding)+'.':'Belum ada file sebelumnya yang lengkap, jadi yang diambil hanya promo yang mulai 2 hari terakhir.'}`}</div>`;
     ubah++;S.jenis=p.jenis;await muat(r.tgl);
   }catch(e){P=p;info(`<b>Belum tersimpan</b>${esc(pesan(e))}<div style="margin-top:10px"><button type="button" class="bt" data-a="simpanUp">Coba simpan lagi</button></div>`,' b1')}
 }
@@ -319,19 +419,28 @@ document.addEventListener('click',async e=>{
   if(e.target===$('sh')){tutup();return}
   const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(b.dataset.j){const j=J.find(x=>x.id===b.dataset.j);if(j)periksa(j);return}
+  if(b.dataset.tl){rinciTL(b.dataset.tl,+b.dataset.z);return}
   if(b.dataset.i){const i=I.get(b.dataset.i);if(i)rinci(i,b.dataset.r);return}
   if(b.dataset.p&&F?.j){const j=F.j;j.it=I.get(b.dataset.p);j.how='dipilih';if(j.o){const w=BACA.verdict(lama(j.it),j.o);j.v=w.v;j.why=w.why}Q.put(j);periksa(j);return}
-  if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.f='todo';S.q='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
+  if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.pl=null;S.f='todo';S.q='';S.kat='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
   else if(a==='tab'){S.tab=v;S.set=null;S.n=40;gambar();scrollTo(0,0);document.querySelector(`#tb [data-v="${v}"]`)?.focus()}
   else if(a==='f'){S.f=v;S.n=40;gambar(1);document.querySelector(`[data-a=f][data-v=${v}]`)?.focus({preventScroll:true})}
   else if(a==='more'){S.n+=40;gambar(1)}
   else if(a==='ulangMuat')muat();
   else if(a==='buka'){S.tab=peran()?'t':'r';S.f='todo';muat(v);scrollTo(0,0)}
-  else if(a==='cam'||a==='gal'||a==='camI'){if(!boleh())return;presetFoto=a==='camI'?F.i:null;if(a==='camI')tutup();$(a==='gal'?'fGal':'fCam').click()}
+  else if(a==='cam'||a==='gal'||a==='camI'){if(!boleh())return;presetFoto=a==='camI'?F.i:null;if(a==='camI')tutup();if(a==='cam'&&adaKamera()){bukaKamera();return}$(a==='gal'?'fGal':'fCam').click()}
   else if(a==='S'||a==='T'||a==='N'||a==='X')tandai(a,b);
   else if(a==='lagi'){const j=F.j;tutup();j.st='antri';j.why='';gambar(1);pompa()}
   else if(a==='buangF'){if(!yakin('buang')){b.textContent='Tekan lagi: hapus';return}const j=F.j;tutup();if(j.ph)google('scBuang',j.ph).catch(()=>{});buang(j)}
   else if(a==='foto'){const el=$('ft');el.innerHTML='<p class="mu">Memuat foto…</p>';google('scFoto',v).then(d=>{if(/^data:image\//.test(d))el.innerHTML=`<img src="${esc(d)}" alt="Foto hasil cek">`}).catch(x=>{el.innerHTML='<p class="mu">Foto belum bisa dimuat: '+esc(pesan(x))+'</p>'})}
+  else if(a==='jepret')jepret();
+  else if(a==='kmTutup')tutupKamera();
+  else if(a==='kmHP'){presetFoto=null;$('fCam').click();tutupKamera()}
+  else if(a==='plMulai'){S.pl=new Set();S.ya=null;gambar(1);($('pl-semua')||document.querySelector('.pj'))?.focus({preventScroll:true})}
+  else if(a==='plBatal'){S.pl=null;S.ya=null;gambar(1);$('pl-mulai')?.focus({preventScroll:true})}
+  else if(a==='plSatu'){S.ya=null;if(!S.pl.delete(v))S.pl.add(v);gambar(1)}
+  else if(a==='plSemua'){S.ya=null;const t=J.filter(j=>milik(j)&&takKenal(j)),ada=t.every(j=>S.pl.has(j.id));t.forEach(j=>ada?S.pl.delete(j.id):S.pl.add(j.id));gambar(1)}
+  else if(a==='plHapus'){if(!boleh())return;if(!yakin('pilih')){gambar(1);return}buangBanyak(J.filter(j=>j.st==='cek'&&S.pl.has(j.id)))}
   else if(a==='x')tutup();
   else if(a==='pdf')pdf();
   else if(a==='up'){if(boleh())$('fUp').click()}
@@ -347,10 +456,11 @@ document.addEventListener('input',e=>{const t=e.target;
   else if(/^s-/.test(t.id)){S.set=S.set||{};S.set[t.id.slice(2)]=t.value}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='zs'){S.z=+t.value;S.f='todo';S.n=40;gambar(1)}
+  else if(t.id==='ks'){S.kat=t.value;S.n=40;gambar(1)}
   else if(t.id==='tgl'){t.blur();S.f='todo';S.n=40;muat(t.value)}
   else if(t.id==='fCam'||t.id==='fGal'){const f=[...t.files];t.value='';if(f.length)tambahFoto(f,presetFoto);presetFoto=null}
   else if(t.id==='fUp'){const f=t.files[0];t.value='';if(f)pilihFile(f)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sh').hidden)tutup()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(K.buka)tutupKamera();else if(!$('sh').hidden)tutup()});
 const segar=()=>{if(!document.hidden&&D&&$('sh').hidden&&!jalan&&!P&&S.tab!=='d')muat(undefined,1)};
 document.addEventListener('visibilitychange',segar);setInterval(segar,60000);
 addEventListener('online',()=>{pompa();segar()});

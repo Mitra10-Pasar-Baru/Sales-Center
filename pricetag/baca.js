@@ -60,7 +60,7 @@ function sNum(v){
   let t=String(v??'').trim().replace(/[^\d.,-]/g,'');if(!t)return 0;
   const seps=t.match(/[.,]/g)||[];const lc=t.lastIndexOf(','),ld=t.lastIndexOf('.');let dec=-1;
   if(lc>=0&&ld>=0)dec=Math.max(lc,ld);
-  else if(seps.length===1){const i=Math.max(lc,ld);if(t.length-i-1!==3)dec=i} // satu pemisah + 3 digit = ribuan
+  else if(seps.length===1){const i=Math.max(lc,ld);if(t.length-i-1!==3||i>3+(t[0]==='-'))dec=i} // satu pemisah + 3 digit = ribuan, kecuali angka di depannya lebih dari 3 digit (1399000.001)
   const int=(dec<0?t:t.slice(0,dec)).replace(/[.,]/g,''),fr=dec<0?'':t.slice(dec+1).replace(/[.,]/g,'');
   const n=Number(int+(fr?'.'+fr:''));return isFinite(n)?n:0;
 }
