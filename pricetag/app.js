@@ -152,7 +152,7 @@ function rinciTL(n,z){
   ${y.length?`<h3>Sudah dicek<span>${y.length} item</span></h3><div class="ls">${y.map(i=>li(i,C.TL[i.k])).join('')}</div>`:''}
   ${s.length?`<h3>Belum dicek di ${zn(z)}<span>${s.length} item</span></h3><div class="ls">${s.slice(0,100).map(i=>li(i,null)).join('')}</div>${s.length>100?`<p class="mu">100 dari ${s.length} item ditampilkan. Daftar lengkap ada di laporan PDF.</p>`:''}`:''}`);
 }
-const kartu=(n,l)=>`<div><b>${n}</b><span>${l}</span></div>`;
+const kartu=(n,l,k)=>k?`<button type="button" data-rk="${esc(k)}"><b>${n}</b><span>${l}<i aria-hidden="true"> ›</i></span></button>`:`<div><b>${n}</b><span>${l}</span></div>`;
 const persen=(x,y)=>y?Math.floor(x/y*100)+'%':'–';
 /* Rekap per kategori seperti aplikasi Sampling PHJ lama. Angka TL dan MOD dari tarikan yang dibuka, SM dari sampel satu minggu,
    jadi kategori yang minggu ini hanya ada di sampel SM tetap ditampilkan. Baris Total sama dengan kartu ringkasan. */
@@ -160,22 +160,59 @@ function perKategori(h,sk){
   const k=[...new Set([...h,...sk.filter(i=>cek(i,'SM'))].map(kt))].sort();if(!k.length)return '';
   const hit=(x,y)=>{const a=x.filter(i=>!kosong(i,'TL')),d=a.filter(i=>cek(i,'TL'));
     return [x.length,x.length-a.length+a.filter(i=>cek(i,'TL')?.r==='N').length,d.length,persen(d.length,a.length),d.filter(i=>C.TL[i.k]?.r==='T').length,x.filter(i=>C.MOD[i.k]).length,y.filter(i=>cek(i,'SM')).length]};
-  const br=(n,v)=>`<tr><th scope="row">${esc(n)}</th>${v.map((x,j)=>`<td${j===4&&x?' class="T"':''}>${x}</td>`).join('')}</tr>`;
+  const br=(n,v)=>`<tr><th scope="row"><button type="button" data-rk="${n==='Total'?'semua':'kat:'+esc(n)}">${esc(n)}</button></th>${v.map((x,j)=>`<td${j===4&&x?' class="T"':''}>${x}</td>`).join('')}</tr>`;
   return `<h2>Per kategori</h2><div class="tk" tabindex="0" role="region" aria-label="Rekap per kategori"><table><thead><tr>${['Kategori','Item','Tanpa stok','TL selesai','% selesai','Tidak sesuai','MOD cek','SM cek'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${k.map(n=>br(n,hit(h.filter(i=>kt(i)===n),sk.filter(i=>kt(i)===n)))).join('')}</tbody><tfoot>${br('Total',hit(h,sk))}</tfoot></table></div><p class="mu kc">Tidak sesuai dari hasil TL. SM cek dihitung satu minggu.</p>`;
 }
+/* Isi setiap angka di tab Rekap. Kartu menghitung dari sini dan rinciannya menampilkan daftar yang sama, jadi jumlahnya selalu cocok. */
+function kelompok(){
+  const h=hariIni(),a=h.filter(i=>!kosong(i,'TL')),s=(x,r,v)=>x.filter(i=>C[r][i.k]?.r===v),ambil=x=>(x?.k||[]).map(k=>I.get(k)).filter(Boolean),mk=ambil(D.mod),sk=ambil(D.sm),selesai=a.filter(i=>cek(i,'TL'));
+  return {h,a,mk,sk,selesai,sesuai:s(a,'TL','S'),salah:s(a,'TL','T'),belum:a.filter(i=>!cek(i,'TL')),lewat:selesai.filter(i=>telat(i,C.TL[i.k])),copot:h.filter(i=>i.j==='copot'),nol:h.filter(i=>kosong(i,'TL')||cek(i,'TL')?.r==='N'),semua:h,
+    mod:mk,modCek:mk.filter(i=>cek(i,'MOD')),modSalah:s(mk,'MOD','T'),sm:sk,smCek:sk.filter(i=>cek(i,'SM')),smSalah:s(sk,'SM','T')};
+}
+const judul=k=>({selesai:'Selesai dicek',sesuai:'Sesuai',salah:'Tidak sesuai',belum:'Belum dicek',lewat:'Lewat batas '+D.set.jam.replace(':','.'),copot:'Harus dicopot',nol:'Tanpa stok',semua:'Semua item',mod:'Sampling MOD',modSalah:'Tidak sesuai, MOD',modKat:'Kategori tersampling',sm:'Daftar sampling Store Manager',smCek:'Sudah dicek Store Manager',smSalah:'Tidak sesuai, Store Manager'})[k]||k.slice(4);
+
+/* ---------- rincian angka rekap ---------- */
+let R=null;   // daftar yang sedang dibuka: k isi, r peran, kat, q, s status, n jumlah tampil, y posisi gulir
+const status=(i,r)=>cek(i,r)?.r||(i.nol?'N':'B');
+function isiR(){
+  const G=kelompok(),kat=/^kat:/.test(R.k)&&R.k.slice(4);let x=G[R.k]||[];R.r=/^mod/.test(R.k)?'MOD':/^sm/.test(R.k)?'SM':'TL';
+  if(kat!==false){x=G.h.filter(i=>kt(i)===kat);if(!x.length){x=G.smCek.filter(i=>kt(i)===kat);R.r='SM'}}
+  const t=i=>cek(i,R.r)?.t||'';return x.slice().sort((p,q)=>t(q).localeCompare(t(p))||urut(p,q));
+}
+function bukaRekap(k,kat){
+  F=null;R={k,kat:kat||'',q:'',s:'',n:40,y:0};gambarR();
+}
+function gambarR(){
+  F=null;const x=isiR(),ket=R.r==='SM'?'minggu '+tg(D.minggu):tg(D.tgl),kepala=`<div class="jd"><div><h2>${esc(judul(R.k))}</h2><p class="mu">${S.jenis==='pop'?'POP':'PHJ'} ${ket}</p></div><button type="button" class="bt" data-a="x">Tutup</button></div>`;
+  if(R.k==='modKat'){
+    const {h,mk}=kelompok(),ks=[...new Set([...h,...mk].map(kt))].sort().map(k=>{const m=mk.filter(i=>kt(i)===k);return [k,m.length,m.filter(i=>cek(i,'MOD')).length]});
+    return buka(`${kepala}<div class="ls">${ks.map(([k,n,d])=>`<${n?`button type="button" data-rm="${esc(k)}"`:'div'}><div><b>${esc(k)}</b><small>${n?`${d} dari ${n} sampel dicek`:'Tidak ada di daftar sampling'}</small></div><span class="c ${d?'S':''}">${d?'Tersampling':'Belum'}</span></${n?'button':'div'}>`).join('')}</div>`);
+  }
+  const ks=[...new Set(x.map(kt))].sort();if(!ks.includes(R.kat))R.kat='';
+  buka(`${kepala}${x.length>5||R.q||R.kat?`<div class="fl"><input type="search" id="rq" placeholder="Cari nama, kode, lokasi" aria-label="Cari item" autocomplete="off" value="${esc(R.q)}"></div>${ks.length>1?`<div class="fl"><select id="rk" aria-label="Kategori">${opsi([['','Semua kategori ('+x.length+')'],...ks.map(k=>[k,k+' ('+x.filter(i=>kt(i)===k).length+')'])],R.kat)}</select></div>`:''}`:''}<div id="rb" class="pb"></div>`);
+  daftarR();
+}
+function daftarR(){
+  const x=isiR(),q=R.q.toLowerCase().split(/\s+/).filter(Boolean),f=x.filter(i=>{if(R.kat&&kt(i)!==R.kat)return false;const s=[i.n,i.c,i.bc,i.l,i.mb,i.cat,i.j?i.u:''].join(' ').toLowerCase();return q.every(w=>s.includes(w))});
+  const cp=x.length&&x.every(i=>i.j==='copot'),ss=[['B','Belum dicek'],['S',cp?'Sudah dicopot':'Sesuai'],['T',cp?'Belum dicopot':'Tidak sesuai'],['N','Tanpa stok']].filter(([s])=>x.some(i=>status(i,R.r)===s));
+  const y=R.s?f.filter(i=>status(i,R.r)===R.s):f;
+  const li=i=>{const c=cek(i,R.r);return `<button type="button" data-i="${esc(i.k)}" data-r="${R.r}"><div><b>${esc(i.n)}</b><small>${esc(i.c)}, ${esc(lok(i))}${stk(i)}${i.t!==D.tgl?', '+(i.j?'promosi ':'tarikan ')+tg(i.t):''}</small>${chip(i,c)}${c?` <small style="display:inline">${pukul(c.t)}, ${esc(c.by)}</small>${c.r==='T'&&c.n?`<small>${esc(c.n)}</small>`:''}`:''}</div><div class="h">${rp(i.b)}<small>${i.j?'normal':'dari'} ${rp(i.o)}</small></div></button>`};
+  $('rb').innerHTML=`${ss.length>1?`<div class="gr" role="group" aria-label="Status">${tombol('rs','','Semua '+f.length,!R.s)}${ss.map(([s,l])=>tombol('rs',s,l+' '+f.filter(i=>status(i,R.r)===s).length,R.s===s)).join('')}</div>`:''}
+  ${y.length?`<p class="mu">${nf(y.length)} item</p><div class="ls">${y.slice(0,R.n).map(li).join('')}</div>${y.length>R.n?`<button type="button" class="bt w" data-a="rmore">Tampilkan ${Math.min(40,y.length-R.n)} lagi</button>`:''}`:`<div class="em">${x.length?'Tidak ada item yang cocok.':'Tidak ada item di daftar ini.'}</div>`}`;
+}
+/* dari rincian item kembali ke daftar, di posisi semula */
+function kembali(){const k=F?.i?.k,y=R.y;gambarR();$('sh').firstElementChild.scrollTop=y;[...$('sh').querySelectorAll('[data-i]')].find(b=>b.dataset.i===k)?.focus({preventScroll:true})}
 function rekap(){
   if(!D.tgl)return kosongan();
-  const pop=S.jenis==='pop',h=hariIni(),nol=h.filter(i=>kosong(i,'TL')),a=h.filter(i=>!kosong(i,'TL')),dn=a.filter(i=>cek(i,'TL'));
-  const ada=a.filter(i=>cek(i,'TL')?.r==='N').length,T=dn.filter(i=>C.TL[i.k]?.r==='T').length,L=dn.filter(i=>telat(i,C.TL[i.k])).length;
-  const mk=(D.mod?.k||[]).map(k=>I.get(k)).filter(Boolean),sk=(D.sm?.k||[]).map(k=>I.get(k)).filter(Boolean),md=mk.filter(i=>cek(i,'MOD')).length,sd=sk.filter(i=>cek(i,'SM')).length,tar=Math.ceil(D.nm*D.set.sm/100);
-  const sesuai=dn.filter(i=>C.TL[i.k]?.r==='S').length,salah=(x,r)=>x.filter(i=>C[r][i.k]?.r==='T').length,katM=x=>new Set(x.map(kt)).size,J=pop?'POP':'PHJ';
+  const pop=S.jenis==='pop',{h,a,mk,sk,...G}=kelompok(),dn=G.selesai,md=G.modCek.length,sd=G.smCek.length,tar=Math.ceil(D.nm*D.set.sm/100);
+  const katM=x=>new Set(x.map(kt)).size,J=pop?'POP':'PHJ';
   const X=['TL','MOD','SM'].flatMap(r=>(r==='SM'?sk:h).filter(i=>C[r][i.k]?.r==='T').map(i=>[i,C[r][i.k],r]));
   const br=D.daftar.find(x=>x.tgl===D.tgl)||{};
-  return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp">${kartu(persen(dn.length,a.length),`${dn.length} dari ${a.length} selesai`)}${kartu(sesuai,'Sesuai')}${kartu(T,'Tidak sesuai')}${kartu(a.length-dn.length,'Belum dicek')}${kartu(L,'Lewat batas '+D.set.jam.replace(':','.'))}${pop?kartu(h.filter(i=>i.j==='copot').length,'Harus dicopot'):kartu(nol.length+ada,'Tanpa stok')}</div>`}
+  return `${!h.length?`<div class="em"><b>Tidak ada ${pop?'POP yang berubah':'perubahan harga'}</b>${pop?'Promosi':'Tarikan'} ${tg(D.tgl)} kosong.</div>`:`<div class="kp">${kartu(persen(dn.length,a.length),`${dn.length} dari ${a.length} selesai`,'selesai')}${['sesuai','salah','belum','lewat',pop?'copot':'nol'].map(k=>kartu(G[k].length,judul(k),k)).join('')}</div>`}
   ${perKategori(h,sk)}
   ${h.length?`<h2>Progres Team Leader<span>selesai / perlu dicek</span></h2>${progresTL(h)}`:''}
-  <h2>Sampling MOD<span>harian, ${tg(D.tgl)}</span></h2>${D.mod?`<div class="kp">${kartu(md+' / '+mk.length,'Diperiksa, '+persen(md,mk.length))}${kartu(katM(mk.filter(i=>cek(i,'MOD')))+' / '+katM(h),'Kategori tersampling')}${kartu(salah(mk,'MOD'),'Tidak sesuai')}</div><p class="mu kc">Daftar dibuat ${esc(D.mod.nama)}.</p>`:'<div class="em">Daftar sampling MOD belum dibuat.</div>'}
-  <h2>Sampling Store Manager<span>minggu ${tg(D.minggu)}</span></h2><div class="kp k2">${kartu(nf(D.nm),`Item ${J} minggu ini yang ada stok`)}${kartu(sd,`Sudah dicek SM, ${persen(sd,D.nm)} dari item ${J}`)}${kartu(nf(tar),`Target ${D.set.sm}%, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`)}${kartu(salah(sk,'SM'),'Tidak sesuai')}</div><p class="mu kc">${D.sm?`Daftar berisi ${sk.length} item, dibuat ${esc(D.sm.nama)}.`:'Daftar sampling minggu ini belum dibuat.'}</p>
+  <h2>Sampling MOD<span>harian, ${tg(D.tgl)}</span></h2>${D.mod?`<div class="kp">${kartu(md+' / '+mk.length,'Diperiksa, '+persen(md,mk.length),'mod')}${kartu(katM(mk.filter(i=>cek(i,'MOD')))+' / '+katM(h),'Kategori tersampling','modKat')}${kartu(G.modSalah.length,'Tidak sesuai','modSalah')}</div><p class="mu kc">Daftar dibuat ${esc(D.mod.nama)}.</p>`:'<div class="em">Daftar sampling MOD belum dibuat.</div>'}
+  <h2>Sampling Store Manager<span>minggu ${tg(D.minggu)}</span></h2><div class="kp k2">${kartu(nf(D.nm),`Item ${J} minggu ini yang ada stok`)}${kartu(sd,`Sudah dicek SM, ${persen(sd,D.nm)} dari item ${J}`,'smCek')}${kartu(nf(tar),`Target ${D.set.sm}%, ${sd>=tar&&tar?'tercapai':'belum tercapai'}`,'sm')}${kartu(G.smSalah.length,'Tidak sesuai','smSalah')}</div><p class="mu kc">${D.sm?`Daftar berisi ${sk.length} item, dibuat ${esc(D.sm.nama)}.`:'Daftar sampling minggu ini belum dibuat.'}</p>
   <h2>Tidak sesuai<span>${X.length} item</span></h2>${X.length?`<div class="ls">${X.map(([i,c,r])=>`<button type="button" data-i="${esc(i.k)}" data-r="${r}"><div><b>${esc(i.n)}</b><small>${esc(c.n||'Tanpa catatan')}</small><small>${PR[r]}, ${esc(c.by)}, ${tg(c.t)} ${jam(c.t)}</small></div><div class="h">${rp(i.b)}${c.p.length?`<small>di label ${esc(c.p.slice(0,2).map(rp).join(' / '))}</small>`:''}</div></button>`).join('')}</div>`:'<div class="em">Belum ada temuan.</div>'}
   <button type="button" class="bt w" data-a="pdf"${S.pdf?' disabled':''}>${S.pdf?'Menyiapkan PDF, bisa 20 sampai 60 detik…':'Unduh laporan PDF'}</button>${br.url?`<p class="mu" style="text-align:center">Tersimpan di Drive ${tg(wib(br.arsip))}, <a href="${esc(br.url)}" target="_blank" rel="noopener">buka folder</a></p>`:''}`;
 }
@@ -337,7 +374,7 @@ addEventListener('popstate',()=>tutupKamera(1));
 /* ---------- lembar rincian ---------- */
 let F=null,balik=null;
 function buka(h){if($('sh').hidden)balik=document.activeElement;$('sh').firstElementChild.innerHTML=h;$('sh').hidden=false;$('sh').querySelector('button')?.focus({preventScroll:true})}
-function tutup(){$('sh').hidden=true;F=null;const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);const n=balik&&balik.dataset&&balik.dataset.tl,z=n&&balik.dataset.z;balik=null;if(n)[...document.querySelectorAll('#main [data-tl]')].find(b=>b.dataset.tl===n&&b.dataset.z===z)?.focus({preventScroll:true});else if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
+function tutup(){$('sh').hidden=true;F=null;R=null;const rk=balik&&balik.dataset&&balik.dataset.rk;if(rk){balik=null;[...document.querySelectorAll('#main [data-rk]')].find(b=>b.dataset.rk===rk)?.focus({preventScroll:true});return}const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);const n=balik&&balik.dataset&&balik.dataset.tl,z=n&&balik.dataset.z;balik=null;if(n)[...document.querySelectorAll('#main [data-tl]')].find(b=>b.dataset.tl===n&&b.dataset.z===z)?.focus({preventScroll:true});else if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
 const banding=(i,p)=>`<div class="cm"><div><span>${i.j?'Harga promo':'Harga baru'}</span><b>${rp(i.b)}</b></div><div><span>${p?'Terbaca di '+(i.j?'POP':'label'):i.j?'Harga normal':'Harga lama'}</span><b>${p?esc(p.slice(0,4).map(rp).join(' / ')||'Tidak terbaca'):rp(i.o)}</b></div></div>`;
 function rinci(i,r0){
   F={i};const r=r0||peran(),c=cek(i,r),tl=r!=='TL'&&C.TL[i.k],ro=lihatSaja()||!terbuka()||(r0&&r0!==peran())||!kolam().includes(i);
@@ -347,7 +384,8 @@ function rinci(i,r0){
   ${!c&&i.nol?`<div class="fr w1"><b>Tanpa stok menurut data ${esc((D.stok_t||'').slice(11,16).replace(':','.'))||'stok'}</b>Kalau barangnya ternyata ada, foto saja. Hasilnya tetap tersimpan.</div>`:''}
   ${ro?'':i.j==='copot'?'<div class="fr w1">Promo sudah berakhir. POP-nya harus diturunkan.</div><div class="two"><button type="button" class="bt g" data-a="S">Sudah dicopot</button><button type="button" class="bt b" data-a="T">Belum dicopot</button></div>'
    :`<button type="button" class="bt r" data-a="camI">${CAM}${c&&c.r!=='N'?'Foto ulang':'Foto item ini'}</button><div class="two"><button type="button" class="bt" data-a="S">Tandai sesuai</button><button type="button" class="bt" data-a="T">Tidak sesuai</button></div>${C[peran()][i.k]?.r==='N'?'<button type="button" class="bt" data-a="X">Batalkan tanda tanpa stok</button>':i.nol&&!c?'':'<button type="button" class="bt" data-a="N">Tidak ada stok</button>'}`}
-  <button type="button" class="bt" data-a="x">Tutup</button>`);
+  ${R?'<div class="two"><button type="button" class="bt" data-a="kembali">Kembali ke daftar</button><button type="button" class="bt" data-a="x">Tutup</button></div>':'<button type="button" class="bt" data-a="x">Tutup</button>'}`);
+  $('sh').firstElementChild.scrollTop=0;
 }
 function periksa(j){
   F={j};const i=j.it;
@@ -362,7 +400,7 @@ async function tandai(r,b){
   if(!boleh())return;
   if(F.j){const j=F.j,n=$('cat')?.value.trim()||(r==='T'?j.why:'');tutup();return simpanFoto(j,r,n)}
   const i=F.i;b.disabled=true;
-  try{await simpan(i,r,{n:r==='N'?'Tidak ada stok':r==='X'?'':i.j==='copot'?(r==='S'?'POP sudah dicopot':'POP belum dicopot'):'Ditandai tanpa foto'});tutup();gambar(1);toast(r==='X'?'Tanda dibatalkan':'Tersimpan atas nama '+D.saya.nama)}
+  try{await simpan(i,r,{n:r==='N'?'Tidak ada stok':r==='X'?'':i.j==='copot'?(r==='S'?'POP sudah dicopot':'POP belum dicopot'):'Ditandai tanpa foto'});if(R&&F?.i===i){gambar(1);kembali()}else if(F?.i===i||$('sh').hidden){tutup();gambar(1)}else gambar(1);toast(r==='X'?'Tanda dibatalkan':'Tersimpan atas nama '+D.saya.nama)}
   catch(e){b.disabled=false;toast('Belum tersimpan: '+pesan(e))}
 }
 
@@ -420,12 +458,17 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
   if(b.dataset.j){const j=J.find(x=>x.id===b.dataset.j);if(j)periksa(j);return}
   if(b.dataset.tl){rinciTL(b.dataset.tl,+b.dataset.z);return}
-  if(b.dataset.i){const i=I.get(b.dataset.i);if(i)rinci(i,b.dataset.r);return}
+  if(b.dataset.rk){bukaRekap(b.dataset.rk);return}
+  if(b.dataset.rm!=null){bukaRekap('mod',b.dataset.rm);return}
+  if(b.dataset.i){const i=I.get(b.dataset.i);if(R)R.y=$('sh').firstElementChild.scrollTop;if(i)rinci(i,b.dataset.r);return}
   if(b.dataset.p&&F?.j){const j=F.j;j.it=I.get(b.dataset.p);j.how='dipilih';if(j.o){const w=BACA.verdict(lama(j.it),j.o);j.v=w.v;j.why=w.why}Q.put(j);periksa(j);return}
   if(a==='jenis'){if(v===S.jenis)return;S.jenis=v;S.pl=null;S.f='todo';S.q='';S.kat='';S.n=40;D&&($('main').innerHTML='<p class="em">Memuat daftar…</p>');muat(null)}
   else if(a==='tab'){S.tab=v;S.set=null;S.n=40;gambar();scrollTo(0,0);document.querySelector(`#tb [data-v="${v}"]`)?.focus()}
   else if(a==='f'){S.f=v;S.n=40;gambar(1);document.querySelector(`[data-a=f][data-v=${v}]`)?.focus({preventScroll:true})}
   else if(a==='more'){S.n+=40;gambar(1)}
+  else if(a==='rs'){R.s=v;R.n=40;daftarR();$('rb').querySelector(`[data-v="${v}"]`)?.focus({preventScroll:true})}
+  else if(a==='rmore'){const n=R.n;R.n+=40;daftarR();$('rb').querySelectorAll('[data-i]')[n]?.focus({preventScroll:true})}
+  else if(a==='kembali')kembali();
   else if(a==='ulangMuat')muat();
   else if(a==='buka'){S.tab=peran()?'t':'r';S.f='todo';muat(v);scrollTo(0,0)}
   else if(a==='cam'||a==='gal'||a==='camI'){if(!boleh())return;presetFoto=a==='camI'?F.i:null;if(a==='camI')tutup();if(a==='cam'&&adaKamera()){bukaKamera();return}$(a==='gal'?'fGal':'fCam').click()}
@@ -452,10 +495,12 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='q'){S.q=t.value;S.n=40;gambar(1)}
+  else if(t.id==='rq'){R.q=t.value;R.n=40;daftarR()}
   else if(t.id==='pq'){const q=t.value.trim().toLowerCase();$('pl').innerHTML=q.length<2?'':kolam().filter(i=>(i.c+' '+i.n).toLowerCase().includes(q)).slice(0,20).map(i=>`<button type="button" data-p="${esc(i.k)}">${esc(i.n)}<br><span class="mu">${esc(i.c)}, ${rp(i.b)}</span></button>`).join('')||'<button type="button" disabled>Tidak ada yang cocok</button>'}
   else if(/^s-/.test(t.id)){S.set=S.set||{};S.set[t.id.slice(2)]=t.value}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='zs'){S.z=+t.value;S.f='todo';S.n=40;gambar(1)}
+  else if(t.id==='rk'){R.kat=t.value;R.n=40;daftarR()}
   else if(t.id==='ks'){S.kat=t.value;S.n=40;gambar(1)}
   else if(t.id==='tgl'){t.blur();S.f='todo';S.n=40;muat(t.value)}
   else if(t.id==='fCam'||t.id==='fGal'){const f=[...t.files];t.value='';if(f.length)tambahFoto(f,presetFoto);presetFoto=null}
