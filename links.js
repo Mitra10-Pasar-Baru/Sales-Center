@@ -36,6 +36,8 @@ window.SITE = {
         { title: "Simulasi Kasir", subtitle: "Perkiraan harga member & promo bank sebelum ke kasir", url: "simulasi/", embed: true, atas: true, karyawan: true, color: "#0b4ea2" },
         { title: "Analisa Pareto Sales", subtitle: "Item penyumbang 80% penjualan per brand, kategori & zona", url: "aplikasi-sales/pareto.html#sales", embed: true, color: "#0369a1" },
         { title: "Dashboard Sales Person", subtitle: "Actual sales per sales person", url: "aplikasi-sales/laporan.html#dashboard-sales-person", embed: true, color: "#1f6feb" },
+        /* Performance tiap salesperson dalam 3 bulan lengkap terakhir. Salesperson hanya melihat dirinya sendiri; dijaga database (analisa_sales). */
+        { title: "Analisa Sales 3 Bulan", subtitle: "Tren, target, penyebab naik turun & bahan bicara per sales", url: "aplikasi-sales/analisa-sales.html", embed: true, karyawan: true, color: "#1f6feb" },
         { title: "Target", subtitle: "Target sales toko & per orang", url: "aplikasi-sales/laporan.html#target", embed: true, color: "#6a3fd1" },
         { title: "Item Fokus", subtitle: "Stok terbanyak dengan margin tinggi per kategori, brand & zona", url: "aplikasi-sales/laporan.html#item-fokus", embed: true, color: "#d97706" },
         { title: "Target Master Brand", subtitle: "Target per master brand", url: "aplikasi-sales/laporan.html#target-master-brand", embed: true, untuk: "brand", color: "#0f766e" },

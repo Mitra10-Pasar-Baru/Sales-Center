@@ -890,7 +890,7 @@ async function proc(k){
       // penjualan per item bulan ini untuk menu Stok & Analisa Pareto (server menyimpan 3 bulan terakhir)
       const it=OLAH.itemJual([R],new Date());p.post.push(["item_jual_simpan",{p_bulan:it.bulan,p_sc:it.sc,p_files:[f.name]}]);
       p.txt+=` Penjualan ${nf(it.n,0)} item untuk menu Stok dan Analisa Pareto ikut diperbarui.`;
-      // baris struk untuk rincian invoice (server menyimpan 3 bulan terakhir)
+      // baris struk untuk rincian invoice (server menyimpan 4 bulan terakhir)
       const sk=OLAH.struk(R,r.upto);if(sk){p.post.push(["struk_simpan",{p_ym:r.key,p_upto:r.upto,p_item:sk.item,p_sales:sk.sales,p_baris:sk.r,p_files:[f.name]}]);p.txt+=` Rincian ${nf(new Set(sk.r.filter(x=>/^M/.test(x[1])).map(x=>x[1])).size,0)} invoice ikut disimpan.`}}
     else if(k==="stok"){const R=[];for(const f of f1)R.push(/\.csv$/i.test(f.name)||/^text\//.test(f.type)?OLAH.csvRows(new TextDecoder("windows-1252").decode(await f.arrayBuffer())):await readWb(f));
       const r=OLAH.itemJual(R,new Date()),nm=f1.map(f=>f.name);
