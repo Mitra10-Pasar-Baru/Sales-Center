@@ -174,13 +174,20 @@ const judul=k=>({selesai:'Selesai dicek',sesuai:'Sesuai',salah:'Tidak sesuai',be
 /* ---------- rincian angka rekap ---------- */
 let R=null;   // daftar yang sedang dibuka: k isi, r peran, kat, q, s status, n jumlah tampil, y posisi gulir
 const status=(i,r)=>cek(i,r)?.r||(i.nol?'N':'B');
+/* Baris kategori dan Total punya tiga isi seperti kolom tabelnya: item hari itu (hasil TL), MOD cek, dan SM cek (satu minggu, bisa dari tanggal lain). */
+function isiBaris(k){
+  const G=kelompok(),d=k==='semua'?()=>true:i=>kt(i)===k.slice(4);
+  return {TL:G.h.filter(d),MOD:G.h.filter(i=>d(i)&&C.MOD[i.k]),SM:G.smCek.filter(d)};
+}
+const barisTabel=k=>k==='semua'||/^kat:/.test(k);
 function isiR(){
-  const G=kelompok(),kat=/^kat:/.test(R.k)&&R.k.slice(4);let x=G[R.k]||[];R.r=/^mod/.test(R.k)?'MOD':/^sm/.test(R.k)?'SM':'TL';
-  if(kat!==false){x=G.h.filter(i=>kt(i)===kat);if(!x.length){x=G.smCek.filter(i=>kt(i)===kat);R.r='SM'}}
+  let x;
+  if(barisTabel(R.k)){const b=isiBaris(R.k);if(!b[R.r]?.length)R.r=b.TL.length?'TL':'SM';x=b[R.r]}
+  else{x=kelompok()[R.k]||[];R.r=/^mod/.test(R.k)?'MOD':/^sm/.test(R.k)?'SM':'TL'}
   const t=i=>cek(i,R.r)?.t||'';return x.slice().sort((p,q)=>t(q).localeCompare(t(p))||urut(p,q));
 }
 function bukaRekap(k,kat){
-  F=null;R={k,kat:kat||'',q:'',s:'',n:40,y:0};gambarR();
+  F=null;R={k,r:'TL',kat:kat||'',q:'',s:'',n:40,y:0};gambarR();
 }
 function gambarR(){
   F=null;const x=isiR(),ket=R.r==='SM'?'minggu '+tg(D.minggu):tg(D.tgl),kepala=`<div class="jd"><div><h2>${esc(judul(R.k))}</h2><p class="mu">${S.jenis==='pop'?'POP':'PHJ'} ${ket}</p></div><button type="button" class="bt" data-a="x">Tutup</button></div>`;
@@ -188,8 +195,8 @@ function gambarR(){
     const {h,mk}=kelompok(),ks=[...new Set([...h,...mk].map(kt))].sort().map(k=>{const m=mk.filter(i=>kt(i)===k);return [k,m.length,m.filter(i=>cek(i,'MOD')).length]});
     return buka(`${kepala}<div class="ls">${ks.map(([k,n,d])=>`<${n?`button type="button" data-rm="${esc(k)}"`:'div'}><div><b>${esc(k)}</b><small>${n?`${d} dari ${n} sampel dicek`:'Tidak ada di daftar sampling'}</small></div><span class="c ${d?'S':''}">${d?'Tersampling':'Belum'}</span></${n?'button':'div'}>`).join('')}</div>`);
   }
-  const ks=[...new Set(x.map(kt))].sort();if(!ks.includes(R.kat))R.kat='';
-  buka(`${kepala}${x.length>5||R.q||R.kat?`<div class="fl"><input type="search" id="rq" placeholder="Cari nama, kode, lokasi" aria-label="Cari item" autocomplete="off" value="${esc(R.q)}"></div>${ks.length>1?`<div class="fl"><select id="rk" aria-label="Kategori">${opsi([['','Semua kategori ('+x.length+')'],...ks.map(k=>[k,k+' ('+x.filter(i=>kt(i)===k).length+')'])],R.kat)}</select></div>`:''}`:''}<div id="rb" class="pb"></div>`);
+  const ks=[...new Set(x.map(kt))].sort(),b=barisTabel(R.k)&&isiBaris(R.k);if(!ks.includes(R.kat))R.kat='';
+  buka(`${kepala}${b&&(b.MOD.length||b.SM.length)?`<div class="gr" role="group" aria-label="Hasil">${[['TL','Item'],['MOD','MOD cek'],['SM','SM cek']].filter(([p])=>b[p].length).map(([p,l])=>tombol('rp',p,l+' '+b[p].length,R.r===p)).join('')}</div>`:''}${x.length>5||R.q||R.kat?`<div class="fl"><input type="search" id="rq" placeholder="Cari nama, kode, lokasi" aria-label="Cari item" autocomplete="off" value="${esc(R.q)}"></div>${ks.length>1?`<div class="fl"><select id="rk" aria-label="Kategori">${opsi([['','Semua kategori ('+x.length+')'],...ks.map(k=>[k,k+' ('+x.filter(i=>kt(i)===k).length+')'])],R.kat)}</select></div>`:''}`:''}<div id="rb" class="pb"></div>`);
   daftarR();
 }
 function daftarR(){
@@ -466,6 +473,7 @@ document.addEventListener('click',async e=>{
   else if(a==='tab'){S.tab=v;S.set=null;S.n=40;gambar();scrollTo(0,0);document.querySelector(`#tb [data-v="${v}"]`)?.focus()}
   else if(a==='f'){S.f=v;S.n=40;gambar(1);document.querySelector(`[data-a=f][data-v=${v}]`)?.focus({preventScroll:true})}
   else if(a==='more'){S.n+=40;gambar(1)}
+  else if(a==='rp'){R.r=v;R.s='';R.n=40;gambarR();$('sh').querySelector(`[data-a=rp][data-v="${v}"]`)?.focus({preventScroll:true})}
   else if(a==='rs'){R.s=v;R.n=40;daftarR();$('rb').querySelector(`[data-v="${v}"]`)?.focus({preventScroll:true})}
   else if(a==='rmore'){const n=R.n;R.n+=40;daftarR();$('rb').querySelectorAll('[data-i]')[n]?.focus({preventScroll:true})}
   else if(a==='kembali')kembali();
