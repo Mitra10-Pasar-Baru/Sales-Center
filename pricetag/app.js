@@ -171,6 +171,23 @@ function kelompok(){
 }
 const judul=k=>({selesai:'Selesai dicek',sesuai:'Sesuai',salah:'Tidak sesuai',belum:'Belum dicek',lewat:'Lewat batas '+D.set.jam.replace(':','.'),copot:'Harus dicopot',nol:'Tanpa stok',semua:'Semua item',mod:'Sampling MOD',modSalah:'Tidak sesuai, MOD',modKat:'Kategori tersampling',sm:'Daftar sampling Store Manager',smCek:'Sudah dicek Store Manager',smSalah:'Tidak sesuai, Store Manager'})[k]||k.slice(4);
 
+/* ---------- semua lokasi WMS ----------
+   Item dari phj_get hanya membawa satu lokasi (i.l). Lokasi lengkap dan jumlahnya diambil dari data menu Inventory, saat rincian dibuka pertama kali. */
+const W={m:null,t:'',at:0,p:null,gagal:''};
+function muatWMS(){
+  if(W.p||(W.m&&Date.now()-W.at<18e5))return;
+  W.p=SALES.rpcC('inv_get',{p_key:'lokasi'}).then(d=>{
+    const m=new Map();for(const x of d&&d.r||[])m.set(x[0],x[5].filter(y=>y[2]>0).map(y=>({l:d.l[y[0]],z:d.z[y[1]]||'',q:y[2]})).sort((a,b)=>(b.l[0]==='D')-(a.l[0]==='D')||b.q-a.q||a.l.localeCompare(b.l)));
+    W.m=m;W.t=d&&d.t||'';W.at=Date.now();W.gagal=''}).catch(e=>{W.gagal=pesan(e)}).finally(()=>{W.p=null;
+      if($('wm')&&F?.i)$('wm').innerHTML=isiWMS(F.i);else if(R&&!F&&$('rb')&&!$('rb').contains(document.activeElement))daftarR()});
+}
+const lokW=i=>{const a=W.m?.get(i.c);return a&&a.length?'WMS '+a.slice(0,3).map(y=>`${y.l} (${nf(y.q)})`).join(', ')+(a.length>3?`, +${a.length-3} lokasi lagi`:''):W.m?'Tidak ada di lokasi WMS':lok(i)};
+function isiWMS(i){
+  if(!W.m)return W.gagal?`<p class="mu">Lokasi WMS belum bisa dimuat: ${esc(W.gagal)}</p>`:'<p class="mu">Memuat lokasi WMS…</p>';
+  const a=W.m.get(i.c)||[];
+  return `<h3>Lokasi WMS<span>data ${tg(W.t)} ${jam(W.t)}</span></h3>${a.length?`<div class="ls">${a.map(y=>`<div><div><b>${esc(lok(y))}</b><small>${esc(y.z)}</small></div><div class="h">${nf(y.q)}</div></div>`).join('')}</div>`:'<p class="mu">Tidak ada di lokasi WMS mana pun.</p>'}`;
+}
+
 /* ---------- rincian angka rekap ---------- */
 let R=null;   // daftar yang sedang dibuka: k isi, r peran, kat, q, s status, n jumlah tampil, y posisi gulir
 const status=(i,r)=>cek(i,r)?.r||(i.nol?'N':'B');
@@ -187,7 +204,7 @@ function isiR(){
   const t=i=>cek(i,R.r)?.t||'';return x.slice().sort((p,q)=>t(q).localeCompare(t(p))||urut(p,q));
 }
 function bukaRekap(k,kat){
-  F=null;R={k,r:'TL',kat:kat||'',q:'',s:'',n:40,y:0};gambarR();
+  F=null;R={k,r:'TL',kat:kat||'',q:'',s:'',n:40,y:0};muatWMS();gambarR();
 }
 function gambarR(){
   F=null;const x=isiR(),ket=R.r==='SM'?'minggu '+tg(D.minggu):tg(D.tgl),kepala=`<div class="jd"><div><h2>${esc(judul(R.k))}</h2><p class="mu">${S.jenis==='pop'?'POP':'PHJ'} ${ket}</p></div><button type="button" class="bt" data-a="x">Tutup</button></div>`;
@@ -200,10 +217,10 @@ function gambarR(){
   daftarR();
 }
 function daftarR(){
-  const x=isiR(),q=R.q.toLowerCase().split(/\s+/).filter(Boolean),f=x.filter(i=>{if(R.kat&&kt(i)!==R.kat)return false;const s=[i.n,i.c,i.bc,i.l,i.mb,i.cat,i.j?i.u:''].join(' ').toLowerCase();return q.every(w=>s.includes(w))});
+  const x=isiR(),q=R.q.toLowerCase().split(/\s+/).filter(Boolean),f=x.filter(i=>{if(R.kat&&kt(i)!==R.kat)return false;const s=[i.n,i.c,i.bc,i.l,...(W.m?.get(i.c)||[]).map(y=>y.l),i.mb,i.cat,i.j?i.u:''].join(' ').toLowerCase();return q.every(w=>s.includes(w))});
   const cp=x.length&&x.every(i=>i.j==='copot'),ss=[['B','Belum dicek'],['S',cp?'Sudah dicopot':'Sesuai'],['T',cp?'Belum dicopot':'Tidak sesuai'],['N','Tanpa stok']].filter(([s])=>x.some(i=>status(i,R.r)===s));
   const y=R.s?f.filter(i=>status(i,R.r)===R.s):f;
-  const li=i=>{const c=cek(i,R.r);return `<button type="button" data-i="${esc(i.k)}" data-r="${R.r}"><div><b>${esc(i.n)}</b><small>${esc(i.c)}, ${esc(lok(i))}${stk(i)}${i.t!==D.tgl?', '+(i.j?'promosi ':'tarikan ')+tg(i.t):''}</small>${chip(i,c)}${c?` <small style="display:inline">${pukul(c.t)}, ${esc(c.by)}</small>${c.r==='T'&&c.n?`<small>${esc(c.n)}</small>`:''}`:''}</div><div class="h">${rp(i.b)}<small>${i.j?'normal':'dari'} ${rp(i.o)}</small></div></button>`};
+  const li=i=>{const c=cek(i,R.r);return `<button type="button" data-i="${esc(i.k)}" data-r="${R.r}"><div><b>${esc(i.n)}</b><small>${esc(i.c)}${stk(i)}${i.t!==D.tgl?', '+(i.j?'promosi ':'tarikan ')+tg(i.t):''}</small><small>${esc(lokW(i))}</small>${chip(i,c)}${c?` <small style="display:inline">${pukul(c.t)}, ${esc(c.by)}</small>${c.r==='T'&&c.n?`<small>${esc(c.n)}</small>`:''}`:''}</div><div class="h">${rp(i.b)}<small>${i.j?'normal':'dari'} ${rp(i.o)}</small></div></button>`};
   $('rb').innerHTML=`${ss.length>1?`<div class="gr" role="group" aria-label="Status">${tombol('rs','','Semua '+f.length,!R.s)}${ss.map(([s,l])=>tombol('rs',s,l+' '+f.filter(i=>status(i,R.r)===s).length,R.s===s)).join('')}</div>`:''}
   ${y.length?`<p class="mu">${nf(y.length)} item</p><div class="ls">${y.slice(0,R.n).map(li).join('')}</div>${y.length>R.n?`<button type="button" class="bt w" data-a="rmore">Tampilkan ${Math.min(40,y.length-R.n)} lagi</button>`:''}`:`<div class="em">${x.length?'Tidak ada item yang cocok.':'Tidak ada item di daftar ini.'}</div>`}`;
 }
@@ -384,8 +401,8 @@ function buka(h){if($('sh').hidden)balik=document.activeElement;$('sh').firstEle
 function tutup(){$('sh').hidden=true;F=null;R=null;const rk=balik&&balik.dataset&&balik.dataset.rk;if(rk){balik=null;[...document.querySelectorAll('#main [data-rk]')].find(b=>b.dataset.rk===rk)?.focus({preventScroll:true});return}const k=balik&&balik.dataset&&(balik.dataset.i||balik.dataset.j);const n=balik&&balik.dataset&&balik.dataset.tl,z=n&&balik.dataset.z;balik=null;if(n)[...document.querySelectorAll('#main [data-tl]')].find(b=>b.dataset.tl===n&&b.dataset.z===z)?.focus({preventScroll:true});else if(k)[...document.querySelectorAll('#main button')].find(b=>b.dataset.i===k||b.dataset.j===k)?.focus({preventScroll:true})}
 const banding=(i,p)=>`<div class="cm"><div><span>${i.j?'Harga promo':'Harga baru'}</span><b>${rp(i.b)}</b></div><div><span>${p?'Terbaca di '+(i.j?'POP':'label'):i.j?'Harga normal':'Harga lama'}</span><b>${p?esc(p.slice(0,4).map(rp).join(' / ')||'Tidak terbaca'):rp(i.o)}</b></div></div>`;
 function rinci(i,r0){
-  F={i};const r=r0||peran(),c=cek(i,r),tl=r!=='TL'&&C.TL[i.k],ro=lihatSaja()||!terbuka()||(r0&&r0!==peran())||!kolam().includes(i);
-  buka(`<h2>${esc(i.n)}</h2><p class="mu">${esc(i.c)}. ${esc(lok(i))}${stk(i)}<br>${esc(i.cat)}${i.mb?', '+esc(i.mb):''}${i.j?'<br>'+esc(i.u)+', '+tg(i.mulai)+' sampai '+tg(i.akhir):''}</p>${banding(i)}
+  F={i};muatWMS();const r=r0||peran(),c=cek(i,r),tl=r!=='TL'&&C.TL[i.k],ro=lihatSaja()||!terbuka()||(r0&&r0!==peran())||!kolam().includes(i);
+  buka(`<h2>${esc(i.n)}</h2><p class="mu">${esc(i.c)}. ${esc(lok(i))}${stk(i)}<br>${esc(i.cat)}${i.mb?', '+esc(i.mb):''}${i.j?'<br>'+esc(i.u)+', '+tg(i.mulai)+' sampai '+tg(i.akhir):''}</p>${banding(i)}<div id="wm" class="pb">${isiWMS(i)}</div>
   ${c?`<p>${chip(i,c)} ${esc(c.by)}, ${tg(c.t)} ${jam(c.t)}${c.p.length?'<br>Terbaca '+esc(c.p.map(rp).join(' / ')):''}${c.n?'<br>'+esc(c.n):''}</p>${c.ph?`<div id="ft"><button type="button" class="bt w" data-a="foto" data-v="${esc(c.ph)}">Lihat foto</button></div>`:''}`:''}
   ${tl?`<p class="mu">Hasil Team Leader: ${chip(i,tl)} ${esc(tl.by)}, ${jam(tl.t)}</p>`:''}
   ${!c&&i.nol?`<div class="fr w1"><b>Tanpa stok menurut data ${esc((D.stok_t||'').slice(11,16).replace(':','.'))||'stok'}</b>Kalau barangnya ternyata ada, foto saja. Hasilnya tetap tersimpan.</div>`:''}
