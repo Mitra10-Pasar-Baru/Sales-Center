@@ -397,6 +397,16 @@ window.startApp = (function(){
       if (bolehInv() !== dulu && location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).length < 2) route();
     }, () => { if (tanyaInv === u) tanyaInv = ''; });
   }
+  // Peran akun (sc-akses) dulu hanya ditanyakan saat menu SALES CENTER dibuka, sehingga sub menu atas:true di menu lain (Price Tag & POP)
+  // tidak tampil di HP yang belum pernah membukanya. Sekarang ditanyakan juga dari Beranda dan menu itu, sekali per akun tiap portal dibuka.
+  let tanyaAtas = '';
+  function cekAtas(){
+    const u = akunInv(); if (!u || u === tanyaAtas || tamu() || POV.kini()) return; tanyaAtas = u;
+    sbRpc('sales_access', {}, true).then(a => {
+      if (akunInv() !== u) return; const dulu = bolehAtas(); ingat(a);
+      if (bolehAtas() !== dulu && location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).length < 2) route();
+    }, () => { if (tanyaAtas === u) tanyaAtas = ''; });
+  }
   // Akun tamu: menu yang punya isi bertanda tamu:true (Absensi) hanya menampilkan isi itu; karyawan tidak melihatnya.
   // Salesperson: sub menu bertanda untuk:"brand" (Master Brand) tidak tampil bagi salesperson Private Brand, dan sebaliknya untuk:"pb".
   const jenisS = a => a && a.scope === 'self' ? (a.t === 'PB' ? 'pb' : a.t === 'SPP' ? 'brand' : '') : '';
@@ -637,7 +647,10 @@ window.startApp = (function(){
   const ymText = ym => BULAN[+ym.slice(5,7)-1] + ' ' + ym.slice(0,4);
   const pubUrl = path => SB_URL + '/storage/v1/object/public/promo/' + path.split('/').map(encodeURIComponent).join('/');
   const PDF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
-  async function token(){
+  // Token masuk hanya boleh diperbarui satu kali: panggilan yang bersamaan menunggu pembaruan yang sama.
+  let tokenP = null;
+  const token = () => tokenP || (tokenP = tokenBaru().finally(() => { tokenP = null; }));
+  async function tokenBaru(){
     let ses = session(); if (!ses) return null;
     if (!ses.expires_at || ses.expires_at*1000 < Date.now() + 60e3) {
       try {
@@ -1086,6 +1099,7 @@ window.startApp = (function(){
     const m = parts[0] && menuById(parts[0]);
     if(m && gate(m)) return;
     if(!m || m.items.some(i => i.inv)) cekInv();
+    if(!m || (!m.access && m.items.some(i => i.atas))) cekAtas();
     if(!m) home();
     else if(parts[1]){
       const it = (tamu() ? tampil(m) : m.items).find(i => slug(i.title) === parts[1]);
