@@ -184,8 +184,8 @@ function muatWMS(){
 const lokW=i=>{const a=W.m?.get(i.c);return a&&a.length?'WMS '+a.slice(0,3).map(y=>`${y.l} (${nf(y.q)})`).join(', ')+(a.length>3?`, +${a.length-3} lokasi lagi`:''):W.m?'Tidak ada di lokasi WMS':lok(i)};
 function isiWMS(i){
   if(!W.m)return W.gagal?`<p class="mu">Lokasi WMS belum bisa dimuat: ${esc(W.gagal)}</p>`:'<p class="mu">Memuat lokasi WMS…</p>';
-  const a=W.m.get(i.c)||[];
-  return `<h3>Lokasi WMS<span>data ${tg(W.t)} ${jam(W.t)}</span></h3>${a.length?`<div class="ls">${a.map(y=>`<div><div><b>${esc(lok(y))}</b><small>${esc(y.z)}</small></div><div class="h">${nf(y.q)}</div></div>`).join('')}</div>`:'<p class="mu">Tidak ada di lokasi WMS mana pun.</p>'}`;
+  const a=W.m.get(i.c)||[],ls=x=>`<div class="ls">${x.map(y=>`<div><div><b>${esc(lok(y))}</b><small>${esc(y.z)}</small></div><div class="h">${nf(y.q)}</div></div>`).join('')}</div>`,n=a.length>6?5:a.length;
+  return `<h3>Lokasi WMS<span>data ${tg(W.t)} ${jam(W.t)}</span></h3>${a.length?ls(a.slice(0,n))+(a.length>n?`<details><summary>${a.length-n} lokasi lagi</summary>${ls(a.slice(n))}</details>`:''):'<p class="mu">Tidak ada di lokasi WMS mana pun.</p>'}`;
 }
 
 /* ---------- rincian angka rekap ---------- */
