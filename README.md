@@ -58,9 +58,12 @@ dan menolak semua perubahan. Tulis ke penyimpanan file ditolak di `jembatan.js`.
   bisa bergeser (pivot TY dan LY di sheet Refresh Invoice tidak sebaris). Brand, IPD/UPT, basket size,
   invoice dan MIPRO juga dihitung dari Salper MTD dengan rumus KPI (disimpan di kolom berakhiran 2, tanda `s2.ext`).
   Insentif MIPRO: salesperson dan kasir 10/15/20% (`MIPRO_INS`), SM/DSM 3/6% dari total toko dibagi rata ke penerima di `MIPRO_SM_DAPAT` (`MIPRO_SM`, hanya dikirim ke akun SM/DSM).
-- **Rincian invoice** (migrasi `0077_struk_rincian`): unggahan Salper MTD juga menyimpan baris struk (`struk_simpan`; tabel `struk_baris`, `struk_item`, `struk_bulan`, 3 bulan terakhir, tanpa nomor member).
+- **Rincian invoice** (migrasi `0077_struk_rincian`): unggahan Salper MTD juga menyimpan baris struk (`struk_simpan`; tabel `struk_baris`, `struk_item`, `struk_bulan`, 4 bulan terakhir, tanpa nomor member).
   Isinya nomor invoice, item per salesperson, serta penjualan harian per brand, PB dan MIPRO. `struk_get(bulan)` mengikuti hak akses: Team Leader ber-zona mendapat barang kategori zonanya dan penjualan timnya, staff mendapat penjualannya sendiri dan brand yang dipegang, akun Project tidak.
   Di `laporan.html`, `rinB(cakupan, saring, hari)` menyisipkan kartunya dan `xSheet` membuka panel `x:`. Data diambil sekali saat panel pertama dibuka, lalu disimpan di HP.
+- **Analisa Sales 3 Bulan** (`aplikasi-sales/analisa-sales.html`, migrasi `0109_analisa_sales`): performance tiap salesperson dari baris struk dan target KPI, memakai 3 bulan lengkap terakhir (bulan berjalan ikut setelah lengkap).
+  `analisa_sales()` mengirim ringkasan dan nilai tengah kelompok, `analisa_sales_rinci(id)` baris struk satu orang. Manager, Store Manager, HR melihat semua, Team Leader zonanya, salesperson dirinya sendiri tanpa nama rekan; akun Project dan tamu tidak.
+  Target dari `laporan`/`harian`; bulan yang KPI-nya tidak diunggah memakai tabel `analisa_target` (Oktober 2026). Bulan struk yang belum ada dilengkapi lewat unggah .csv di halaman itu (Team Leader ke atas), bulan yang sudah ada tidak diubah.
 - File JSON contoh di folder ini (`data.json`, `stok.json`, `os.json`, `laporan.json`) di-gitignore dan tidak dipakai situs.
 
 ## Simulasi Kasir (folder `simulasi/`)
